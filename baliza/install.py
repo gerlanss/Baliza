@@ -1,0 +1,210 @@
+"""Reversible local installer. Does not activate trust or edit user settings."""
+import base64
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from tempfile import NamedTemporaryFile
+
+from . import __version__
+from .git_scope import git
+from .manifest import confined, load
+
+HOOKS=".codex/hooks.json"
+STATE=".baliza/install.json"
+RUNTIME=".baliza/runtime/baliza"
+SKILL=".agents/skills/baliza/SKILL.md"
+SCHEMA=1
+SOURCES=Path(__file__).parent
+FILES=("__init__.py","__main__.py","git_scope.py","manifest.py","rules.py","import_forms.py","hook_runtime.py","install.py")
+SOURCE_SKILL=SOURCES/"resources"/"SKILL.md"
+MATCH={"SessionStart":"^startup$|^resume$", "PostToolUse":"^(Bash|apply_patch|Edit|Write)$", "Stop":None}
+
+def digest(blob):
+    return sha256(blob).hexdigest()
+
+def encoded(data):
+    return (json.dumps(data,ensure_ascii=False,indent=2)+"\n").encode()
+
+def parse(blob):
+    def unique(pairs):
+        obj={}
+        for key,value in pairs:
+            if key in obj:
+                raise ValueError(f"chave duplicada em JSON: {key}")
+            obj[key]=value
+        return obj
+    obj=json.loads(blob,object_pairs_hook=unique)
+    if not isinstance(obj,dict):
+        raise ValueError("configuração deve ser objeto JSON")
+    return obj
+
+def safe(root, name):
+    result=confined(root,name)
+    if result.exists() and not result.is_file():
+        raise ValueError(f"esperado arquivo regular: {name}")
+    return result
+
+def atomic(path,blob):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent,delete=False) as fd:
+        fd.write(blob)
+        temporary=Path(fd.name)
+    try:
+        if path.exists():
+            temporary.chmod(path.stat().st_mode & 0o777)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+def config(root):
+    file=safe(root,HOOKS)
+    raw=file.read_bytes() if file.exists() else None
+    obj=parse(raw) if raw is not None else {"hooks":{}}
+    events=obj.setdefault("hooks",{})
+    if not isinstance(events,dict):
+        raise ValueError("a chave hooks deve ser um objeto")
+    for name in MATCH:
+        if name in events and not isinstance(events[name],list):
+            raise ValueError(f"{name}: esperada lista de grupos")
+    return raw,obj,events
+
+def windows_command(argv):
+    # Windows hooks may run under cmd.exe or PowerShell. Use a bare launcher
+    # and a shell-neutral encoded argv, never interpolate project paths.
+    launch = "py -3" if shutil.which("py") else "python"
+    packed = base64.b64encode(json.dumps(argv[2:],ensure_ascii=True).encode()).decode()
+    payload = f"import base64,json,runpy,sys;sys.argv=json.loads(base64.b64decode('{packed}'));runpy.run_path(sys.argv[0],run_name='__main__')"
+    return f'{launch} -B -I -c "{payload}"'
+
+def hook_groups(root,baseline):
+    script=root/RUNTIME/"hook_runtime.py"
+    groups={}
+    for evt,matcher in MATCH.items():
+        argv=[sys.executable,"-B",str(script),"--root",str(root),"--base",baseline,"--event",evt]
+        cmd=windows_command(argv) if os.name=="nt" else shlex.join(argv)
+        handler={"type":"command","command":cmd,"timeout":12,"statusMessage":"Baliza · projeto"}
+        if os.name=="nt":
+            handler["commandWindows"]=cmd
+        groups[evt]={"hooks":[handler]}
+        if matcher:
+            groups[evt]["matcher"]=matcher
+    return groups
+
+def local_git_root(root):
+    actual=Path(os.fsdecode(git(root,"rev-parse","--show-toplevel").strip())).resolve()
+    if actual!=root:
+        raise ValueError("use --root apontando para a raiz do repositório")
+    if git(root,"rev-parse","--absolute-git-dir").strip()!=git(root,"rev-parse","--path-format=absolute","--git-common-dir").strip():
+        raise ValueError("piloto só instala em clone/cópia Git independente, não em worktree vinculada")
+    return git(root,"rev-parse","--verify","HEAD").decode().strip()
+
+def read_state(root):
+    path=safe(root,STATE)
+    if not path.exists():
+        return None
+    state=parse(path.read_bytes())
+    if state.get("schema")!=SCHEMA or state.get("agent")!="codex":
+        raise ValueError("registro de instalação incompatível")
+    if not re.fullmatch(r"[a-f0-9]{40,64}",state.get("baseline","")):
+        raise ValueError("baseline da instalação inválido")
+    expected={SKILL,*[f"{RUNTIME}/{x}" for x in FILES],f"{RUNTIME}/resources/SKILL.md"}
+    if set(state.get("files",{}))!=expected or set(state.get("groups",{}))!=set(MATCH):
+        raise ValueError("registro incompleto ou com caminhos não gerenciados")
+    return state
+
+def inspect(root,state):
+    raw,obj,groups=config(root)
+    if not state:
+        return {"installed":False,"configuration_present":raw is not None}
+    tracked={x:safe(root,x) for x in state["files"]}
+    drift=[x for x,p in tracked.items() if not p.exists() or digest(p.read_bytes())!=state["files"][x]]
+    mismatches=[evt for evt,group in state["groups"].items() if groups.get(evt,[]).count(group)!=1]
+    current_groups=hook_groups(root,state["baseline"])
+    if current_groups!=state["groups"]:
+        mismatches+=["caminho ou interpretador não corresponde mais"]
+    return {"installed":True,"version":state["version"],"baseline":state["baseline"],
+            "changed_files":drift,"hook_mismatch":mismatches,
+            "codex_in_path":shutil.which("codex") is not None,
+            "trust":"não verificada pela CLI; revise o hook no Codex"}
+
+def transaction(root, changes):
+    paths={item:safe(root,item) for item in changes}
+    old={item:(p.read_bytes() if p.exists() else None) for item,p in paths.items()}
+    applied=[]
+    try:
+        for name,blob in changes.items():
+            p=paths[name]
+            if blob is None: p.unlink(missing_ok=True)
+            else: atomic(p,blob)
+            applied.append(name)
+    except OSError:
+        for name in reversed(applied):
+            try:
+                if old[name] is None: paths[name].unlink(missing_ok=True)
+                else: atomic(paths[name],old[name])
+            except OSError:
+                pass
+        raise
+
+def install(root,apply=False):
+    baseline=local_git_root(root)
+    load(root)
+    state=read_state(root)
+    if state is not None:
+        details=inspect(root,state)
+        if details["changed_files"] or details["hook_mismatch"] or state["version"]!=__version__:
+            raise ValueError("instalação existente mudou ou tem outra versão; revise com doctor antes de alterar")
+        return {"action":"unchanged","agent":"codex","baseline":state["baseline"]}
+    inline=safe(root,".codex/config.toml")
+    if inline.exists() and re.search(r"(?m)^\s*\[{1,2}\s*hooks(?:\.|\])",inline.read_text(encoding="utf-8")):
+        raise ValueError("o projeto declara hooks no config.toml; mantenha um formato por camada e revise manualmente")
+    raw,old,events=config(root)
+    groups=hook_groups(root,baseline)
+    if any(group in events.get(evt,[]) for evt,group in groups.items()):
+        raise ValueError("grupo equivalente sem registro; não será assumido como gerenciado")
+    for evt,group in groups.items():
+        events.setdefault(evt,[]).append(group)
+    hook_blob=encoded(old)
+    files={f"{RUNTIME}/{name}":(SOURCES/name).read_bytes() for name in FILES}
+    files[SKILL]=files[f"{RUNTIME}/resources/SKILL.md"]=SOURCE_SKILL.read_bytes()
+    for name in files:
+        if safe(root,name).exists():
+            raise ValueError(f"arquivo não gerenciado existente: {name}")
+    state={"schema":SCHEMA,"agent":"codex","version":__version__,"baseline":baseline,
+           "groups":groups,"files":{k:digest(v) for k,v in files.items()},
+           "before_hooks":base64.b64encode(raw).decode() if raw is not None else None,
+           "installed_hooks":digest(hook_blob)}
+    if apply:
+        if (safe(root,HOOKS).read_bytes() if safe(root,HOOKS).exists() else None)!=raw:
+            raise ValueError("hooks.json mudou durante o planejamento; rode de novo")
+        transaction(root,{**files,HOOKS:hook_blob,STATE:encoded(state)})
+    return {"action":"installed" if apply else "plan","agent":"codex","files":[*files,HOOKS,STATE],
+            "baseline":baseline,"trust":"o Codex precisa de revisão explícita; não concedida pela CLI"}
+
+def remove(root,apply=False):
+    state=read_state(root)
+    if state is None:
+        return {"action":"unchanged","agent":"codex"}
+    raw,obj,events=config(root)
+    details=inspect(root,state)
+    if details["changed_files"] or details["hook_mismatch"]:
+        raise ValueError("arquivos ou grupos gerenciados mudaram; preservados para revisão com doctor")
+    if raw is not None and digest(raw)==state["installed_hooks"]:
+        current=state["before_hooks"]
+        replacement=base64.b64decode(current,validate=True) if current is not None else None
+    else:
+        for evt,group in state["groups"].items():
+            events[evt].remove(group)
+            if not events[evt]:
+                del events[evt]
+        replacement=encoded(obj)
+    changes={HOOKS:replacement,**{k:None for k in state["files"]},STATE:None}
+    if apply:
+        transaction(root,changes)
+    return {"action":"removed" if apply else "plan-uninstall","agent":"codex","files":list(changes)}

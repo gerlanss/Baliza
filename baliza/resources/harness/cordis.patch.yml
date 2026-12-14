@@ -1,0 +1,5 @@
+- insert:
+    - id: baliza-harness
+      name: '@local/baliza-harness'
+      config:
+        enabled: false

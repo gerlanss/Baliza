@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "name": "orders",
+      "root": "orders",
+      "entry": "orders/__init__.py",
+      "public": ["quote_order"],
+      "depends": [],
+      "tests": ["tests/test_checkout.py"],
+      "responsibility": "Precificar pedidos, em centavos.",
+      "caveat": "Arredondamento não deve mudar na refatoração."
+    },
+    {
+      "name": "payments",
+      "root": "payments",
+      "entry": "payments/__init__.py",
+      "public": ["checkout"],
+      "depends": ["orders"],
+      "tests": ["tests/test_checkout.py"],
+      "responsibility": "Usar a cotação pública para montar a cobrança.",
+      "caveat": "Nenhum pagamento externo ou acesso ao armazenamento de pedidos."
+    }
+  ],
+  "exceptions": [],
+  "urgent_legacy": []
+}
