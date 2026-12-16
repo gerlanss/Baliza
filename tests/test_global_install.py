@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza import __version__, global_hook, preference, profiles, user_install
 
 
@@ -25,6 +26,7 @@ class Registry:
 
 class GlobalInstall(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         tmp = tempfile.TemporaryDirectory(prefix="perfil local ")
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name).resolve()

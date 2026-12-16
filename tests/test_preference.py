@@ -7,7 +7,9 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from isolated_profile import isolate_preferences
 
+from baliza import preference
 from baliza.__main__ import main
 from baliza.onboarding import respond
 from baliza.integration import MAP, RECEIPT
@@ -20,6 +22,7 @@ SOURCE = b"def total(x):\n    return x + 2\n"
 
 class Preference(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
@@ -58,11 +61,16 @@ class Preference(unittest.TestCase):
         self.assertEqual(self.files(), {"price.py": SOURCE})
 
     def test_negative_and_deferred_answers_prevent_writes_and_verification(self):
+        before = self.files()
         with patch("subprocess.run", side_effect=AssertionError("execução indevida")):
-            for text, expected in [("Não", "no"), ("nao", "no"), ("Depois", "later")]:
+            for text, expected in [("Não", "no"), ("nao", "no"), ("Depois", "later"),
+                                   ("Não, obrigado!", "no"), ("Não, não quero integrar", "no"),
+                                   ("sem Baliza", "no"), ("Depois, obrigada.", "later")]:
                 with self.subTest(answer=text):
                     self.cli("preference", "--answer", text)
                     self.assertEqual(self.cli("preference")["status"], expected)
+                    self.assertEqual(self.files(), before)
+                    self.assertFalse((self.root/".baliza").exists())
                     original = self.files()
                     self.cli("integrar", "--auto", "--apply", fails=True)
                     self.cli("integrate", "--annotate", "price.py", "--apply", "--verify",
@@ -77,9 +85,51 @@ class Preference(unittest.TestCase):
                 with patch("os.scandir", side_effect=AssertionError("listagem após recusa")):
                     self.assertEqual(respond(root, answer), "")
                     self.assertEqual(respond(root, "Sim"), "")
-                self.assertEqual((root/PREFERENCE).read_text(encoding="utf8").strip(), answer)
-                self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()},
-                                 {PREFERENCE, ".baliza/preferences/.gitignore"})
+                self.assertEqual(list(root.iterdir()), [])
+                choice = self.cli("preference", root=root)
+                self.assertEqual(choice["answer"], answer)
+                self.assertFalse(Path(choice["file"]).is_relative_to(root))
+                self.assertEqual(preference.integration_prompt(root), "")
+
+    def test_refusal_is_scoped_to_the_exact_root_and_reset_reopens_only_that_root(self):
+        sibling = self.home/"other"/self.root.name
+        sibling.mkdir(parents=True)
+        first = self.cli("preference", "--answer", "Não", "--apply")
+        self.assertEqual(first["status"], "no")
+        self.assertEqual(self.cli("preference", root=sibling)["status"], "ask")
+        self.assertEqual(self.cli("preference", root=self.root/".")["status"], "no")
+        self.cli("preference","--answer","Depois",root=sibling)
+        self.assertEqual(self.cli("preference","--reset")["status"], "ask")
+        self.assertFalse(Path(first["file"]).exists())
+        self.assertEqual(self.cli("preference", root=sibling)["status"], "later")
+        self.assertFalse((self.root/".baliza").exists())
+        self.assertFalse(list(sibling.iterdir()))
+
+    def test_profile_never_authorizes_integration_or_leaves_a_stale_refusal(self):
+        denied = self.cli("preference", "--answer", "Não")
+        path = Path(denied["file"])
+        self.assertTrue(path.is_file())
+        self.assertNotIn(self.root.name, path.name)
+        path.write_bytes(b"sim\n")
+        self.cli("integrate", "--auto", "--apply", fails=True)
+        self.assertFalse((self.root/".baliza").exists())
+        path.write_bytes(b"no\n")
+        self.assertEqual(self.cli("preference","--answer","Sim")["status"],"yes")
+        self.assertFalse(path.exists())
+        self.assertEqual(self.answer.read_bytes(), b"Sim\n")
+
+    def test_profile_unavailable_never_falls_back_to_project(self):
+        isolate_preferences(self, self.root)
+        self.cli("preference", "--answer", "Não", "--apply", fails=True)
+        self.assertEqual(list(self.root.iterdir()), [self.root/"price.py"])
+
+    def test_competing_first_answers_do_not_create_a_local_acceptance(self):
+        path = preference._profile_file(self.root)
+        with preference._first_choice(path):
+            self.cli("preference", "--answer", "Sim", "--apply", fails=True)
+        self.assertFalse(path.with_suffix(".lock").exists())
+        self.assertEqual(self.cli("preference", "--answer", "Não", "--apply")["status"], "no")
+        self.assertFalse((self.root/".baliza").exists())
 
     def test_free_text_keeps_conditions_and_never_becomes_a_blanket_yes(self):
         text = "Sim, mas só o mapa. Não execute comandos como echo teste."
@@ -133,11 +183,13 @@ class Preference(unittest.TestCase):
         for invalid in ("   ", "á"*2100, "sim\x1f"):
             self.cli("preference", "--answer", invalid, fails=True)
             self.assertEqual(self.files(), before)
+            self.assertEqual(self.cli("preference")["status"], "no")
+        self.cli("preference", "--answer", "Sim")
         ignore = self.answer.parent/".gitignore"
         self.assertIn("integracao.txt", ignore.read_text(encoding="utf8"))
         ignore.write_bytes(b"# regra da equipe\n*.local\n")
         before = self.files()
-        self.cli("preference", "--answer", "Sim", fails=True)
+        self.cli("preference", "--answer", "Só o mapa", fails=True)
         self.assertEqual(self.files(), before)
 
     def test_answer_is_per_project_and_reset_preserves_other_state(self):

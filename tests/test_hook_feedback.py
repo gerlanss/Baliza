@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza import hook_runtime as hooks
 from baliza.preference import update
 
@@ -17,6 +18,7 @@ def issue(note="Linha 1: use a entrada pública", *, rule="interface_privada",
 
 class Feedback(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name).resolve()

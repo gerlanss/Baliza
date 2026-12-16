@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {mkdirSync, readdirSync, writeFileSync} from "node:fs";
 const [native, root] = process.argv.slice(2);
 const load = name => import(pathToFileURL(join(native,name)));
-const {cliFallback,missingCli,submitChoice} = await load("bridge.mjs");
+const {cliFallback,integrationPrompt,missingCli,offer,submitChoice,toolsEnabled} = await load("bridge.mjs");
 const {apply} = await load("harness.mjs");
 const {Baliza} = await load("opencode.mjs");
 const command = {command:"baliza sync --apply"};
@@ -65,7 +65,13 @@ assert.equal(unrelated.output,"permission denied");
 for (const answer of ["Não","Depois"]) {
   const folder=join(root,answer);
   mkdirSync(folder);
+  assert.equal(await integrationPrompt(folder),offer);
   assert.equal(await submitChoice(folder,answer),"");
-  assert.deepEqual(readdirSync(folder),[".baliza"]);
-  assert.deepEqual(readdirSync(join(folder,".baliza")),["preferences"]);
+  assert.equal(await integrationPrompt(folder),"");
+  assert.equal(toolsEnabled(folder),false);
+  assert.deepEqual(readdirSync(folder),[]);
 }
+const neighbor=join(root,"Another store");
+mkdirSync(neighbor);
+assert.equal(await integrationPrompt(neighbor),offer);
+assert.deepEqual(readdirSync(neighbor),[]);

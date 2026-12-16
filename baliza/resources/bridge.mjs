@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 const state = JSON.parse(readFileSync(new URL("./project.json", import.meta.url), "utf8"));
@@ -56,6 +58,18 @@ export function declines(parts) {
   });
 }
 
+// Match preference._profile_file. Only the presence of a refusal matters
+// here. Profile contents can never grant permission to run tools.
+function hasRefusal(directory) {
+  const windows = process.platform === "win32";
+  const base = windows ? process.env.LOCALAPPDATA || join(homedir(),"AppData","Local")
+    : process.env.XDG_STATE_HOME || join(homedir(),".local","state");
+  if (!isAbsolute(base)) return false;
+  const path = realpathSync.native(directory);
+  const key = createHash("sha256").update(windows ? path.toLowerCase() : path).digest("hex");
+  return !!lstatSync(join(base,"Baliza","preferences",key+".txt"),{throwIfNoEntry:false});
+}
+
 // Only an absent preference returns null. Invalid or unreadable choices
 // cannot enable tools, even when an old integration receipt still exists.
 function preferenceAllows(location) {
@@ -63,6 +77,7 @@ function preferenceAllows(location) {
     const {file, limit, yes} = state.preference;
     const parts = file.split("/");
     let path = root ?? location;
+    if (hasRefusal(path)) return false;
     for (const dir of parts.slice(0,-1)) {
       path = join(path, dir);
       const info = lstatSync(path, {throwIfNoEntry:false});

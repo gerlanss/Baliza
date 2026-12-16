@@ -91,6 +91,7 @@ for (const [value,status] of [["Não","no"],["Depois","later"],["Só o mapa","cu
   assert.equal(await start(status), "");
   assert.equal(await follow("pending"), "");
   assert.equal(setChoice().answer, value);
+  if (status==="no" || status==="later") assert.ok(!existsSync(resolve(".baliza")));
 }
 assert.equal(setChoice("--reset").status,"ask");
 assert.equal(await first(session()), prompt);

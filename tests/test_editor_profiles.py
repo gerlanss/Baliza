@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 
+from isolated_profile import isolate_preferences
 from baliza import editor_profiles, preference
 from baliza.install import encoded
 
@@ -75,6 +76,7 @@ class Editors(unittest.TestCase):
 
     @unittest.skipUnless(SHELL, "PowerShell indisponível")
     def test_powershell_delivers_context_for_only_the_active_project(self):
+        isolate_preferences(self)
         build = ROOT / "build"
         build.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=build, prefix="Teste d'água & $x ") as tmp:

@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza.install import windows_command
 
 HOME=Path(__file__).resolve().parents[1]
@@ -16,6 +17,7 @@ OLD=b'{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo untouched"}]
 
 class Installer(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         self.tmp=tempfile.TemporaryDirectory(prefix="baliza fixture ")
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)/"clone"

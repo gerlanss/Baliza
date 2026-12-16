@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 
+from isolated_profile import isolate_preferences
 from baliza.__main__ import main
 from baliza.claude import MAX_INPUT, bundle
 from baliza.hook_runtime import MAX_BYTES
@@ -20,6 +21,7 @@ HOME = Path(__file__).resolve().parents[1]
 
 class Claude(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         build = HOME / "build"
         self.assertEqual(build.resolve(), build)
         build.mkdir(exist_ok=True)

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza import hook_runtime, placement, preference, review, structure
 from baliza.__main__ import main
 from baliza.git_scope import git
@@ -29,6 +30,7 @@ def router(count=18):
 
 class DispatchHint(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve()

@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza import hook_runtime as hook, review
 from baliza.__main__ import main
 from baliza.install import last_stop
@@ -20,6 +21,7 @@ COPY = b"const methods = ['PIX','CASH','CARD'];\n"
 
 class Review(TestCase):
     def setUp(self):
+        isolate_preferences(self)
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()

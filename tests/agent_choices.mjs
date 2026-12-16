@@ -14,13 +14,29 @@ const root = process.cwd();
 const pref = resolve(".baliza/preferences/integracao.txt");
 const map = resolve("docs/BALIZA.md");
 const receipt = resolve(".baliza/integration/last.json");
-const choice = (...args) => execFileSync(python, [
+const choice = (...args) => JSON.parse(execFileSync(python, [
   "-B","-m","baliza","--root",root,"preference",...args,
-], {cwd:source});
+], {cwd:source,encoding:"utf8"}));
 const part = text => ({type:"text",text});
 const human = (text, sessionID) => ({info:{role:"user",sessionID,id:"user1"}, parts:[part(text)]});
 const handlers = {};
 apply({workingDirectory:{get:()=>root}, on:(name,fn)=>handlers[name]=fn}, {enabled:true});
+const oc = await Baliza({directory:root});
+async function checkRefusal(status, expected) {
+  const saved = choice();
+  assert.equal(saved.status,status);
+  assert.equal(saved.answer,expected);
+  assert.ok(!existsSync(pref) && !existsSync(map) && !existsSync(receipt));
+  // A fresh chat in either adapter must see the same choice as the CLI.
+  const session = {id:"fresh-"+status,header:{cwd:root},append:()=>assert.fail("Unexpected pause")};
+  const request = human("Review the store",session.id);
+  const initial = {kind:"enter",messages:[{role:"user",source:{kind:"user"},content:request.parts}]};
+  const out = await handlers["agent/pre-step"]({turn:1,step:1,agent:{session}},async()=>initial);
+  assert.deepEqual(out.messages,initial.messages);
+  assert.equal(await turn(session.id,[request]),"");
+  await expectSilent(session);
+  assert.equal(choice("--reset").status,"ask");
+}
 async function answer(text, {prompt=question, status="completed", cwd=root, source="user", extra=[], notice=offer}={}) {
   const events = [
     {type:"user/message",data:{source:{kind:"baliza-integration"},content:[part(notice)]}},
@@ -44,13 +60,10 @@ for (const opts of [{prompt:"Posso prosseguir?"},{prompt:question+" Apagar tudo?
 assert.ok(!(await answer("Sim, mas com uma condição.")).includes("--answer"));
 assert.ok(!existsSync(pref));
 assert.equal(await answer("Não", {prompt:question+"\nResponda Sim, Não, Depois ou escreva livremente."}),"");
-assert.equal(readFileSync(pref,"utf8").trim(),"Não");
+assert.equal(choice().status,"no");
 await answer("Sim");
-assert.equal(readFileSync(pref,"utf8").trim(),"Não");
-assert.ok(!existsSync(map));
-choice("--reset");
+await checkRefusal("no","Não");
 
-const oc = await Baliza({directory:root});
 async function turn(id,messages) {
   await oc["experimental.chat.messages.transform"]({}, {messages});
   const system = [];
@@ -72,13 +85,11 @@ await accept("mixed",[part(question),questionPart]);
 await accept("wrong-tool",[{...questionPart,tool:"read"}]);
 assert.ok(!existsSync(pref));
 assert.equal(await accept("tool",[questionPart]),"");
-assert.equal(readFileSync(pref,"utf8").trim(),"Depois");
-assert.ok(!existsSync(map));
-choice("--reset");
+await checkRefusal("later","Depois");
 await accept("late",[part(question)],human("Sim","late"),()=>choice("--answer","Não"));
-assert.equal(readFileSync(pref,"utf8").trim(),"Não");
-assert.ok(!existsSync(map));
-choice("--reset");
+assert.equal(choice().answer,"Não");
+assert.ok(!existsSync(pref) && !existsSync(map) && !existsSync(receipt));
+assert.equal(choice("--reset").status,"ask");
 
 // The first request can opt out of both the offer and automatic intervention
 // for this conversation. It is not the answer to an offer.

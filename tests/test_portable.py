@@ -167,7 +167,7 @@ class Portable(unittest.TestCase):
     def test_portable_receipts_before_onboarding_are_still_recognized(self):
         self.repo()
         receipt = self.root/".baliza/install.json"
-        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1"):
+        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1", "1.3.2"):
             with self.subTest(version=version):
                 install(self.root, True, portable=True)
                 state = json.loads(receipt.read_bytes())

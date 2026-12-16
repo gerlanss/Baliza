@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza import placement, hook_runtime, preference
 from baliza.__main__ import main
 from baliza.git_scope import git
@@ -15,6 +16,7 @@ from baliza.portable import Project
 
 class Placement(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         folder=tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root=Path(folder.name).resolve()

@@ -1,6 +1,6 @@
 # Baliza
 
-## Baliza 1.3.2
+## Baliza 1.3.3
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
@@ -137,24 +137,26 @@ O primeiro comando mostra o plano. O segundo requer autorização para executar 
 
 ### Uma escolha por projeto
 
-> Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar código e rodar verificações locais. Vale responder com tuas palavras. Vou lembrar a resposta só aqui.
+> Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar código e rodar verificações locais. Vale responder com tuas palavras. A escolha vale só para este projeto.
 
 | Resposta | Efeito |
 | --- | --- |
 | **Sim** | O fluxo inicial cria o mapa em `docs/BALIZA.md` e o registro de reversão em `.baliza/integration/`, inclusive em uma pasta vazia. Não edita fontes nem executa scripts do projeto. |
-| **Não** | Mantém as consultas e verificações disponíveis. A integração fica desativada. |
-| **Depois** | Adia a escolha e silencia novas ofertas até a preferência mudar. |
+| **Não** | Desativa a integração nessa pasta. A Baliza registra a recusa no perfil do usuário, sem criar arquivos no projeto. |
+| **Depois** | Adia a escolha nessa pasta e silencia novas ofertas até a preferência mudar. Também fica no perfil do usuário. |
 | **Texto livre** | Uma resposta condicional como “sim, mas só o mapa” não autoriza aplicação automática. A CLI e a edição manual permitem guardar a condição. Os plugins evitam copiar uma mensagem ambígua da conversa para o disco. |
 
 O Harness e o OpenCode 1 registram uma escolha curta diretamente pelo plugin, sem depender do PATH do terminal. Eles verificam se houve uma oferta da Baliza na mesma sessão e se a IA fez a pergunta prevista sozinha. Só vale a resposta imediata do usuário. O OpenCode também aceita a resposta estruturada da ferramenta `question`. Um “sim” solto, uma mensagem de ferramenta ou uma pergunta misturada com outro pedido não autorizam a integração. Se o modelo mudar a pergunta a ponto de ela não ser reconhecida, a escolha continua pendente.
 
-No “Não” ou “Depois”, o fluxo grava somente `.baliza/preferences/integracao.txt` e a regra local `.gitignore` que o protege. A pasta `.baliza` pode aparecer nas listagens mesmo sem integração. O Harness e o OpenCode encerram o registro sem listar o projeto nem enviar instruções à IA. A escolha salva vale também em conversas novas e prevalece sobre um registro antigo de integração.
+“Não” e “Depois” valem nas próximas conversas do mesmo usuário na mesma raiz. A Baliza usa um hash SHA-256 do caminho completo da pasta como nome do arquivo de preferência. Duas pastas com o mesmo nome em locais diferentes têm decisões independentes. Mover o projeto muda essa identificação. Reutilizar o mesmo caminho mantém a escolha.
+
+No Windows, o arquivo fica em `%LOCALAPPDATA%\Baliza\preferences`. Nos demais sistemas, fica em `$XDG_STATE_HOME/Baliza/preferences/` ou `~/.local/state/Baliza/preferences/`. Uma recusa no perfil prevalece sobre um aceite anterior no projeto. O perfil nunca concede autorização. O Harness e o OpenCode encerram o registro da recusa sem listar o projeto nem enviar instruções à IA.
 
 Para pular a oferta no Harness ou no OpenCode, escreva “sem Baliza” no pedido. Isso silencia o plugin nessa conversa e mantém a preferência em disco intacta. Com a integração autorizada, um mapa manual conflitante é preservado e o agente recebe um aviso de integração pendente.
 
-Para mudar de ideia, basta responder de novo pelo chat ou editar `.baliza/preferences/integracao.txt` em UTF-8. Escreva, por exemplo, `sim` ou `não`. O agente pode esquecer a resposta com `preference --reset`. Uma recusa posterior preserva as mudanças anteriores e mantém `integrate --undo` disponível.
+Para voltar a receber a pergunta, peça à IA que rode `baliza preference --reset` na raiz do projeto e abra uma conversa nova. Para mudar diretamente a preferência, use `baliza preference --answer Sim`. Isso registra a autorização. A integração é feita separadamente com `baliza integrate --auto`. Uma recusa posterior preserva os arquivos existentes e mantém `integrate --undo` disponível.
 
-A gravação pela CLI cria uma regra de exclusão local junto à resposta. O arquivo contém texto simples, sem transcrição da conversa. Não inclua segredos. Se criar o arquivo à mão antes da primeira gravação, mantenha-o fora do Git. A preferência sobrevive à desinstalação dos ganchos.
+A Baliza continua lendo escolhas anteriores e manuais em `.baliza/preferences/integracao.txt` em UTF-8. A CLI cria uma regra de exclusão junto às escolhas gravadas no projeto. Se criar o arquivo à mão, mantenha-o fora do Git. As preferências sobrevivem à desinstalação dos ganchos.
 
 ### Protocolo de integração para agentes
 
@@ -205,7 +207,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.2 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.3 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |

@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza import integration as tx, preference
 from baliza.__main__ import main
 from baliza.install import encoded
@@ -17,6 +18,7 @@ from baliza.project_map import MAP, checked_map
 
 class MapSync(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
@@ -173,7 +175,8 @@ class MapSync(unittest.TestCase):
         with patch.object(map_sync, "generate", side_effect=revoke):
             result = sync(Project(self.root, persist=False), apply=True)
         self.assertNotEqual(result["status"], "updated")
-        self.assertEqual(self.snapshot(), {**before, preference.FILE: b"nao\n"})
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(preference.state(self.root)["status"], "no")
 
     def test_manual_change_and_unprotected_record_are_not_overwritten(self):
         self.integrate()

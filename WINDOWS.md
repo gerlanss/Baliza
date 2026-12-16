@@ -24,7 +24,9 @@ Para atualizar, repita o comando de instalação com a distribuição nova. Para
 
 ## Ativação global
 
-`install --user --apply` registra a Baliza nos perfis padrão detectados pela pasta de configuração ou pelo executável disponível. Abra uma conversa nova na pasta que quer usar. O cliente que já estava aberto pode precisar de reinicialização. O registro global dispensa atalhos e não integra projetos sem uma resposta afirmativa. A cada projeto corresponde uma escolha em `.baliza/preferences/integracao.txt`, compartilhada pelos clientes que abrirem a mesma pasta.
+`install --user --apply` registra a Baliza nos perfis padrão detectados pela pasta de configuração ou pelo executável disponível. Abra uma conversa nova na pasta que quer usar. O cliente que já estava aberto pode precisar de reinicialização. O registro global dispensa atalhos e não integra projetos sem uma resposta afirmativa.
+
+Os clientes do mesmo usuário compartilham a decisão por pasta. “Não” e “Depois” ficam em `%LOCALAPPDATA%\Baliza\preferences\<hash>.txt`, com um identificador diferente para cada caminho. A recusa não cria a pasta `.baliza` no projeto. O aceite continua em `.baliza/preferences/integracao.txt`. Uma recusa no perfil prevalece até a mudança da escolha ou o uso de `baliza preference --reset` na pasta correspondente.
 
 | Cliente | Registro no perfil do usuário | Observação |
 | --- | --- | --- |
@@ -74,7 +76,7 @@ A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks locais adici
 
 ### Projetos multilíngues
 
-A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.3.2`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.3.3`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
@@ -105,7 +107,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Confira a versão `1.3.2` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0, da 1.1.1, da 1.2.0, da 1.3.0 e da 1.3.1. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+Confira a versão `1.3.3` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0, da 1.1.1, da 1.2.0, da 1.3.0, da 1.3.1 e da 1.3.2. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
 
 Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
 

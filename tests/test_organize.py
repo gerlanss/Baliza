@@ -9,6 +9,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from isolated_profile import isolate_preferences
 from baliza.__main__ import main
 from baliza import evidence, organize
 from baliza.portable import Project
@@ -22,6 +23,7 @@ CMD = [sys.executable,"-B","-m","unittest","discover","-s","tests"]
 
 class Organize(unittest.TestCase):
     def setUp(self):
+        isolate_preferences(self)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()

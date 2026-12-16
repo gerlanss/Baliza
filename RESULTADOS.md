@@ -1,5 +1,13 @@
 # Estado do piloto
 
+## Baliza 1.3.3
+
+A suíte passou nos 551 testes. Após ampliar o reconhecimento de recusas e ajustar a proteção contra respostas simultâneas, repetimos a validação com 22 testes de preferências, instalação e adaptadores. Todos passaram.
+
+No DeepSeek Harness em modo headless, usamos perfis descartáveis e respostas programadas em um servidor local. Com “Não” e “Depois”, a pasta do projeto permaneceu vazia. Em uma nova conversa na mesma pasta, seis listagens iguais terminaram sem nova oferta, avisos ou pausas. Em outra pasta, a escolha continuou pendente. Também verificamos as respostas com agradecimentos, como “Não, obrigado!” e “Depois, obrigada.”
+
+Com “Sim”, a Baliza criou o mapa e o recibo e interrompeu a quinta listagem repetida. Os testes do OpenCode usaram eventos simulados.
+
 ## Baliza 1.3.2
 
 A suíte passou nos 548 testes. Após os ajustes de retomada, repetimos sete testes de adaptadores, preferências e instalação. O ensaio abaixo usou o DeepSeek Harness em modo headless, perfis descartáveis e respostas programadas em um servidor local. O PowerShell executou as listagens. O ensaio verifica o comportamento do plugin com uma sequência controlada de mensagens e ferramentas.
