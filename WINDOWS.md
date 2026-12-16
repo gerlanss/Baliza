@@ -1,5 +1,57 @@
 # Testar o piloto no Codex para Windows
 
+## Projetos multilíngues
+
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.0.6`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+
+```powershell
+$projeto = 'C:\caminho\do\projeto'
+python -B -m baliza --root $projeto scan --limit 8
+python -B -m baliza --root $projeto --portable install --dry-run
+```
+
+Para instalar depois de revisar, repita o último comando com `--apply` no lugar de `--dry-run`. A instalação portátil usa ganchos locais e dispensa o manifesto Python. `doctor` e `uninstall` usam o registro da instalação. No fluxo de atualização abaixo, inclua `--portable` antes dos dois comandos `install` e de `check` para esse tipo de projeto. A [matriz de compatibilidade](COMPATIBILIDADE.md) descreve as integrações dos outros clientes.
+
+## Atualizar uma instalação local anterior
+
+Atualizar a pasta da Baliza muda a CLI local. Cada projeto que recebeu `install --apply` usa sua própria cópia em `.baliza/runtime`. Para atualizar essa cópia, abra o PowerShell na raiz da Baliza nova e use o caminho confirmado do projeto.
+
+```powershell
+$projeto = 'C:\caminho\do\projeto'
+python -B -m baliza --version
+python -B -m baliza --root $projeto doctor
+python -B -m baliza --root $projeto uninstall --dry-run
+```
+
+Revise `changed_files`, `hook_mismatch` e a lista de arquivos. Se houve alteração manual em um arquivo gerenciado, preserve-a e reconcilie a mudança antes de continuar. A nova instalação toma o commit atual do projeto como base. Quando a prévia estiver correta, execute os comandos na ordem e pare se qualquer um falhar.
+
+```powershell
+python -B -m baliza --root $projeto uninstall --apply
+python -B -m baliza --root $projeto install --dry-run
+python -B -m baliza --root $projeto install --apply
+python -B -m baliza --root $projeto doctor
+python -B -m baliza --root $projeto check --test-status
+```
+
+Confira a versão `1.0.6` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4 e da 1.0.5. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+
+Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
+
+### Primeira consulta após atualizar
+
+Para preparar o índice e observar o projeto sem disparar avisos de edição, use os comandos abaixo. A consulta de proteções usa o commit atual se nenhuma outra base for informada.
+
+```powershell
+python -B -m baliza --root $projeto health --limit 3
+python -B -m baliza --root $projeto health --tests --changed
+python -B -m baliza --root $projeto check --performance --format text
+python -B -m baliza --root $projeto check --protections --format text
+```
+
+Em `explain` e `impact`, use `--full` quando precisar reler um resultado já visto na mesma sessão. Inclua `.baliza/index.sqlite*` entre os arquivos ignorados no Git do projeto. É um cache local descartável. O instalador não edita o `.gitignore` do projeto.
+
+## Criar um exemplo isolado
+
 Pré-requisitos: Python 3.11+ e Git. Abra o PowerShell **na pasta do ZIP desempacotado**, não no seu repositório de trabalho.
 
 ```powershell

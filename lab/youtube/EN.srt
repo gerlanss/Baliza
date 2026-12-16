@@ -1,0 +1,338 @@
+1
+00:00:00,360 --> 00:00:02,920
+Both apps passed the same 50 checks.
+
+2
+00:00:02,920 --> 00:00:05,820
+Then we put 3 bugs into
+copies of each one.
+
+3
+00:00:05,820 --> 00:00:07,920
+The tests on the left caught just 1.
+
+4
+00:00:07,920 --> 00:00:10,140
+The ones on the right caught all 3.
+
+5
+00:00:10,140 --> 00:00:11,545
+So, what changed?
+
+6
+00:00:12,485 --> 00:00:17,185
+We asked two independent agents to build
+Pawline, a veterinary clinic app.
+
+7
+00:00:17,185 --> 00:00:18,765
+Same model, same brief.
+
+8
+00:00:18,765 --> 00:00:21,325
+Only the agent on the right had Baliza,
+
+9
+00:00:21,325 --> 00:00:23,909
+a tool that reviews
+code as the agent works.
+
+10
+00:00:24,860 --> 00:00:27,900
+We sent the requests less
+than a millisecond apart.
+
+11
+00:00:27,900 --> 00:00:30,560
+Each agent decided how
+to organize the code,
+
+12
+00:00:30,560 --> 00:00:33,268
+what to document,
+and which tests to write.
+
+13
+00:00:34,235 --> 00:00:35,655
+Watch the file trees.
+
+14
+00:00:35,655 --> 00:00:38,555
+On the left, the server
+handles the business rules.
+
+15
+00:00:38,555 --> 00:00:42,686
+On the right, the agent splits out
+a database module and a service layer.
+
+16
+00:00:43,652 --> 00:00:45,435
+Here's what the clinic staff saw.
+
+17
+00:00:45,435 --> 00:00:49,092
+Both apps could book appointments,
+sell products and track stock.
+
+18
+00:00:49,092 --> 00:00:51,889
+But what happens when you
+sell the very last item?
+
+19
+00:00:52,818 --> 00:00:56,818
+Just over 17 minutes in,
+Baliza flagged two missing cases.
+
+20
+00:00:56,818 --> 00:01:00,158
+Adjusting stock to zero,
+and selling the last unit.
+
+21
+00:01:00,158 --> 00:01:03,523
+Nine seconds later, the agent
+saved a test covering both.
+
+22
+00:01:04,735 --> 00:01:08,375
+To check what that edit did,
+we held the app code fixed.
+
+23
+00:01:08,375 --> 00:01:10,855
+We ran the tests from
+just before the alert,
+
+24
+00:01:10,855 --> 00:01:12,766
+then the tests from just after it.
+
+25
+00:01:13,735 --> 00:01:15,357
+We broke each rule separately.
+
+26
+00:01:15,357 --> 00:01:17,675
+The old tests let both stock bugs through.
+
+27
+00:01:17,675 --> 00:01:19,232
+The new test caught both.
+
+28
+00:01:19,232 --> 00:01:22,475
+That gives us a concrete example
+of how one reminder helped.
+
+29
+00:01:23,443 --> 00:01:25,883
+Next, the clinic opened more branches.
+
+30
+00:01:25,883 --> 00:01:31,083
+Now a sale could combine cash and card,
+earn loyalty points and pay a commission.
+
+31
+00:01:31,083 --> 00:01:33,934
+A single change reached
+several parts of each app.
+
+32
+00:01:34,902 --> 00:01:36,682
+Then we added discounts.
+
+33
+00:01:36,682 --> 00:01:40,222
+Refunds had to reverse exactly
+what the customer paid.
+
+34
+00:01:40,222 --> 00:01:45,052
+Through all 3 releases, both apps
+passed every product and browser check.
+
+35
+00:01:45,985 --> 00:01:49,045
+For the last change,
+we started fresh conversations.
+
+36
+00:01:49,045 --> 00:01:52,665
+The new agents inherited the files,
+without the original chat.
+
+37
+00:01:52,665 --> 00:01:55,013
+Their job was to add low stock alerts.
+
+38
+00:01:55,943 --> 00:01:57,833
+Look at the first line on the right.
+
+39
+00:01:57,833 --> 00:02:02,063
+It points straight to the database,
+the business rules, and the tests.
+
+40
+00:02:02,063 --> 00:02:04,142
+Three files had notes like this.
+
+41
+00:02:05,318 --> 00:02:08,401
+On the left, the agent listed
+the files and rewrote the app
+
+42
+00:02:08,401 --> 00:02:10,185
+without reading the source first.
+
+43
+00:02:10,185 --> 00:02:14,498
+On the right, the agent asked to read
+files 78 times, including repeats.
+
+44
+00:02:14,498 --> 00:02:16,401
+Its first test run passed.
+
+45
+00:02:17,360 --> 00:02:19,650
+Both apps passed on fresh installations.
+
+46
+00:02:19,650 --> 00:02:23,272
+But when we brought back a customer
+account from the first release,
+
+47
+00:02:23,272 --> 00:02:25,540
+the access check failed on the left.
+
+48
+00:02:25,540 --> 00:02:29,214
+After a fix, both passed
+the upgrade and refund checks.
+
+49
+00:02:30,318 --> 00:02:32,238
+Count the lines added and removed.
+
+50
+00:02:32,238 --> 00:02:36,338
+The rewrite touched
+2,533 lines on the left,
+
+51
+00:02:36,338 --> 00:02:38,898
+compared with 111 on the right.
+
+52
+00:02:38,898 --> 00:02:43,760
+Delivery took 47 minutes versus just
+over 8, including the review and repair.
+
+53
+00:02:44,693 --> 00:02:47,513
+The project on the right
+actually had more code.
+
+54
+00:02:47,513 --> 00:02:51,793
+Yet its longest Python
+function was 125 lines.
+
+55
+00:02:51,793 --> 00:02:55,346
+On the left, a single
+function reached 317.
+
+56
+00:02:56,277 --> 00:02:58,597
+The left agent finished with more tests.
+
+57
+00:02:58,597 --> 00:03:01,327
+We tried those same 3 defects again.
+
+58
+00:03:01,327 --> 00:03:02,557
+The result held.
+
+59
+00:03:02,557 --> 00:03:05,300
+One caught on the left,
+all 3 on the right.
+
+60
+00:03:06,235 --> 00:03:11,535
+Across all four phases, the right
+side used 45% fewer text tokens.
+
+61
+00:03:11,535 --> 00:03:14,995
+That includes planning,
+code, tests and repairs.
+
+62
+00:03:14,995 --> 00:03:17,813
+We counted each input
+and output token once.
+
+63
+00:03:18,777 --> 00:03:20,697
+Both agents could generate images.
+
+64
+00:03:20,697 --> 00:03:22,377
+Only the one on the right did.
+
+65
+00:03:22,377 --> 00:03:25,309
+We can't tell whether Baliza
+influenced that choice.
+
+66
+00:03:25,309 --> 00:03:28,012
+So we separated the image
+charge from development.
+
+67
+00:03:29,277 --> 00:03:31,727
+At first, the difference
+was less than a cent.
+
+68
+00:03:31,727 --> 00:03:33,777
+Watch the gap widen at handoff.
+
+69
+00:03:33,777 --> 00:03:37,777
+The estimated development
+cost came to $1.40 on the left
+
+70
+00:03:37,777 --> 00:03:39,857
+and 79 cents on the right.
+
+71
+00:03:39,857 --> 00:03:42,760
+That's 43.8% less in this run.
+
+72
+00:03:44,027 --> 00:03:47,105
+One run can't tell us how much
+of that gap came from Baliza.
+
+73
+00:03:47,105 --> 00:03:50,075
+But we can point to the moment
+a reminder became a test,
+
+74
+00:03:50,075 --> 00:03:53,261
+and that test caught two real
+regressions in our experiment.

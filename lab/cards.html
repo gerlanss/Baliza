@@ -1,0 +1,72 @@
+<!doctype html><html lang="en" translate="no"><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;width:1920px;height:1080px;font-family:"Segoe UI",Arial;color:#f1f5ff;background:#0a0e19;overflow:hidden;font-variant-numeric:tabular-nums}main{position:relative;width:100%;height:100%;padding:52px 78px;background:radial-gradient(ellipse at 0% 0%,#1c2741,transparent 66%),radial-gradient(ellipse at 105% 97%,#123533,transparent 58%)}.brand,.top,.tags,.sides,.t,.foot,.meter,.item{display:flex;align-items:center}.brand{font-size:34px;font-weight:650;letter-spacing:-.7px;gap:12px}.brand span{font-weight:350;color:#bcc5e2}.brand svg{width:52px}.top,.foot{justify-content:space-between}.mono,.keys,.letter,.ep,.pill{font:22px Consolas,monospace;text-transform:uppercase;letter-spacing:2.6px;color:#aabbd8}.ep{border:1px solid #3d4b66;border-radius:30px;padding:14px 24px}h1{font-weight:620;font-size:78px;letter-spacing:-2.7px;margin:43px 0 32px;line-height:1.05}.sides{gap:32px;align-items:stretch}.side{flex:1;min-width:0;color:#aeb4ff;border:1px solid #344361;background:#131e30;border-radius:26px;overflow:hidden}.side:last-child{color:#66e6c3}.t{padding:20px 27px;gap:18px;font-size:31px;font-weight:550;line-height:1}.letter{color:#101622;background:#b2b7ff;padding:10px 14px;border-radius:10px;font-weight:bold;font-size:27px}.side:last-child .letter{background:#66e6c3}.item{border-top:1px solid #2d3950;justify-content:space-between;padding:18px 35px;min-height:99px;gap:20px}.item span{font-size:28px;color:#afbed8;max-width:590px}.item b{font-size:47px;font-weight:550}.inside{padding-bottom:8px}.caption{position:absolute;bottom:92px;font-size:33px;line-height:1.34;max-width:1720px;font-weight:400;color:#eff4ff}.foot{position:absolute;bottom:38px;left:78px;right:78px;gap:32px}.foot .mono{font-size:18px;color:#95a5c5}.hr{flex:1;height:1px;background:#3a475e}.hero h1{font-size:114px;margin:116px 0 72px;max-width:1500px}.hero .t{font-size:43px;padding:44px}.hero .letter{font-size:38px}.image .t{padding:14px 21px;font-size:26px}.image .letter{font-size:22px;padding:7px 11px}.image img{width:100%;display:block}.image h1{margin:29px 0;font-size:65px}.image .caption{font-size:29px;bottom:87px}.image .side{background:#192337}.image .sides{gap:44px}.hero b{font-weight:610;color:#67e6c4}.hero em{font-weight:610;font-style:normal;color:#b4baff}.ep::before{content:'●';color:#63daba;margin-right:15px}.side .small{font-size:28px}.clip h1{color:#c4cdff}
+.compact .item{min-height:84px;padding-block:10px}
+.compact .item b{font-size:41px}
+.item.total{background:#ffffff08}
+.item.total span{color:#f1f5ff;font-weight:600}
+.item.total b{font-weight:700}
+html[lang="pt-BR"] .compact .item b{font-size:37px}
+.item b{white-space:nowrap}
+.ep{max-width:1350px}
+.opening .item{min-height:290px;flex-direction:column-reverse;justify-content:center}
+.opening .item b{font:700 125px 'Segoe UI',sans-serif;line-height:1.1;letter-spacing:-6px}
+.opening .item span{font-size:31px}
+.source .aside{padding:15px 30px;line-height:1.14;border-top:1px solid #35435a}
+.source pre{margin:9px 0;font:25px/1.28 Consolas,monospace;white-space:pre-wrap;color:#ebf1fc;overflow-wrap:anywhere}
+.source pre i{font-style:normal;color:#69e3c1}
+.source .mono{letter-spacing:1.5px;font-size:19px}
+.source .path{font:24px/1.21 Consolas,monospace;color:#cbd9ed;display:inline-block;margin-right:25px}
+.source .aside:last-child{min-height:145px}
+.barline{display:grid;grid-template-columns:125px 1fr 230px;gap:16px;align-items:center;border-top:1px solid #30415b;padding:28px 26px;min-height:110px}
+.barline span{font-size:28px;color:#cbd6ef}
+.barline b{font:600 32px Consolas,monospace;text-align:right}
+.barline div{background:#26354a;border-radius:5px;overflow:hidden}
+.barline i{display:block;height:20px;background:currentColor}
+</style>
+<main><header class="top"><div class="brand"><svg viewBox="0 0 50 50"><path d="M4 42 21 7h11L15 42z" fill="#adb1ff"/><path d="m23 42 11-23 12 23H35l-1-4-2 4z" fill="#5ce1c2"/></svg>Baliza<span>Lab</span></div><div class="ep" id="chapter"></div></header>
+<h1></h1><div class="sides"></div><div class="caption"></div>
+<div class="foot"><span class="mono">Pawline &nbsp; / &nbsp; Veterinary SaaS</span><div class="hr"></div><span class="mono">GPT-6.1 Terra &nbsp; / &nbsp; Extra high &nbsp; / &nbsp; API</span></div></main>
+<script>
+const q=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+async function card([chapter,title,caption,rows,images],lang='en',opening=false){
+ const pt=lang==='pt'
+ document.documentElement.lang=pt?'pt-BR':'en'
+ q('.foot span:first-child').textContent=pt?'Pawline   /   Sistema veterinário':'Pawline   /   Veterinary SaaS'
+ q('.foot span:last-child').textContent=pt?'GPT-6.1 Terra   /   Extra alto   /   API':'GPT-6.1 Terra   /   Extra high   /   API'
+ const names=pt?['Sem Baliza','Com Baliza 1.0.6']:['Without Baliza','With Baliza 1.0.6']
+ q('main').className=images?'image':rows.length?'table':'hero'
+ q('main').classList.toggle('opening',opening)
+ q('main').classList.toggle('compact',rows.length>4)
+ q('h1').style.fontSize='';q('.caption').style.fontSize=''
+ q('#chapter').textContent=chapter;q('h1').textContent=title;q('.caption').textContent=caption
+ q('.sides').innerHTML=['A','B'].map((a,i)=>'<div class="side"><div class="t"><span class="letter">'+a+'</span>'+names[i]+'</div>'+(images?'<img src="'+images[i]+'">':'<div class="inside">'+rows.map(r=>'<div class="item"><span>'+esc(r[0])+'</span><b class="'+(String(r[i+1]).length>15?'small':'')+'">'+esc(r[i+1])+'</b></div>').join('')+'</div>')+'</div>').join('')
+ if(images?.chart){
+   q('main').className='bars'
+   const max=Math.max(...images.chart.flat())
+   document.querySelectorAll('.side').forEach((side,i)=>{
+     side.querySelector('img').remove()
+     for(const [j,v] of images.chart[i].entries()){
+       const label=pt?'US$ '+v.toFixed(4).replace('.',','):'$'+v.toFixed(4)
+       side.insertAdjacentHTML('beforeend','<div class="barline"><span>'+(pt?'Fase ':'Phase ')+(j+1)+'</span><div><i style="width:'+(v*100/max)+'%"></i></div><b>'+label+'</b></div>')
+     }
+   })
+ }
+ if(images?.source){
+   q('main').className='source'
+   document.querySelectorAll('.side').forEach((side,i)=>{
+     side.querySelector('img').remove()
+     const lines=images.source[i].map(line=>line.startsWith('#')?'<i>'+esc(line)+'</i>':esc(line))
+     side.insertAdjacentHTML('beforeend','<div class="aside"><div class="mono">app.py &nbsp; / &nbsp; '+(pt?'Linhas':'Lines')+' 1–5</div><pre>'+lines.join('\n')+'</pre></div><div class="aside"><div class="mono">'+(pt?'Arquivos de código':'Source files')+'</div><br>'+images.paths[i].map(p=>'<span class="path">'+esc(p)+'</span>').join('')+'</div>')
+   })
+ }
+ for(const label of document.querySelectorAll('.item span'))if(label.textContent.startsWith('Total '))label.parentElement.classList.add('total')
+ await Promise.all([...document.images].map(im=>im.decode()))
+ const gap=()=>q('.caption').getBoundingClientRect().top-q('.sides').getBoundingClientRect().bottom
+ for(const [sel,min] of [['h1',54],['.caption',25]]){
+   const el=q(sel)
+   while(gap()<24&&parseFloat(getComputedStyle(el).fontSize)>min)
+     el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)-2)+'px'
+ }
+ return gap()
+}
+</script></html>

@@ -1,0 +1,84 @@
+<!doctype html><html lang="en" translate="no" class="notranslate"><meta name="google" content="notranslate"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Baliza Lab · Live broadcast</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070a11;color:white;font:15px "Segoe UI",sans-serif;height:100vh;height:100dvh;
+  display:grid;grid-template-rows:minmax(0,1fr) auto auto;font-variant-numeric:tabular-nums}
+img{display:block;width:100%;height:100%;object-fit:contain}
+footer{min-height:46px;display:flex;align-items:center;justify-content:center;gap:18px;background:#121a28;
+  color:#aebfd4;padding:6px 12px;flex-wrap:wrap}
+button{color:white;border:1px solid #40506a;background:#24324a;border-radius:6px;padding:6px 14px;cursor:pointer}
+button:hover,button[aria-expanded=true]{border-color:#819cca;background:#304565}
+#led{color:#61e0bd}body:fullscreen footer,body:fullscreen section{display:none}
+section{background:#101926;max-height:55vh;overflow:auto;padding:12px 20px;border-block:1px solid #304158}
+.ledger{max-width:1440px;margin:auto}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+th,td{padding:5px 10px;border-bottom:1px solid #28374a}
+th{font-weight:500;color:#aec2de}th:first-child,td:first-child{text-align:left}
+td{font:16px Consolas,monospace}td small{font:14px/1.4 Consolas,monospace;color:#adc1db;display:block}
+.A td:first-child,.A b{color:#b2b4ff}.B td:first-child,.B b{color:#67e4c2}
+td small.uncertain,td .retry{color:#ffc47b}
+td:nth-child(2) b{font-size:20px}
+p{font-size:14px;color:#a6bad6;margin:10px auto 0}
+@media(max-width:920px){footer{gap:6px;font-size:13px}footer .note{display:none}section{padding:8px}
+ button{padding:6px 9px}td,th{padding:4px 8px}td{font-size:14px}td small{font-size:13px}
+ tr>:first-child{position:sticky;left:0;background:#101926}}
+</style><body>
+<img id="screen" alt="Connecting to the two workspaces…">
+<section id="usage" hidden aria-label="API accounting" tabindex="0"><div class="ledger">
+<table><thead><tr><th>API usage · USD</th><th>Confirmed spend</th><th>Input</th><th>Cached</th><th>Cache write</th><th>Output</th>
+<th>Reasoning</th><th>Images</th><th>Request preview</th><th>Estimate</th></tr></thead><tbody id="entries"></tbody></table>
+<p>Confirmed counts come from completed responses. Input includes cache and output includes reasoning.
+Image usage and charges are included in the totals. The base input charge excludes separate cache charges. A dash means unavailable.</p>
+<p>Retries include token checks. Unconfirmed requests may still incur charges. Their usage is excluded from confirmed totals.</p>
+<p>The request preview uses the API input count and a local token estimate for visible output so far.
+The estimated cost excludes cache discounts and hidden reasoning. Only confirmed responses count toward spend.</p></div></section>
+<footer><span id="led">Connecting</span><span class="note">Same clock · Local broadcast · 2 samples/s</span>
+<button id="toggle" hidden aria-controls="usage" aria-expanded="false">API details</button>
+<button onclick="document.body.requestFullscreen()">Full screen</button></footer>
+<script>
+const $=id=>document.getElementById(id)
+const count=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—'
+const usd=(n,places=6)=>Number.isFinite(n)?'$'+n.toFixed(places):'—'
+function entry(arm,m){
+ const name=arm==='A'?'A · Without Baliza':'B · With Baliza'
+ if(!m)return '<tr class="'+arm+'"><td>'+name+'</td><td colspan="9">Awaiting usage data</td></tr>'
+ const statuses={waiting:'Waiting',running:'Running',imaging:'Generating image',retrying:'Retrying',checking:'Checking',complete:'Complete',paused:'Paused',error:'Error',budget:'Paused'}
+ const status=Object.hasOwn(statuses,m.status)?statuses[m.status]:'—'
+ const cell=(value,note)=>'<td>'+value+'<small>'+note+'</small></td>'
+ const retries=Number.isFinite(m.retries)?'<small>'+count(m.retries)+(m.retries===1?' retry':' retries')+'</small>':''
+ const warning=m.uncertain>0?'<small class="uncertain">'+count(m.uncertain)+' unconfirmed</small>':''
+ const preview=m.status==='retrying'
+   ? cell('<span class="retry">Retry '+count(m.retry)+'/5</span>',count(m.retry_delay)+' s delay')+cell('—','—')
+   : cell(count(m.pending_input)+' input (API)',count(m.pending_chars)+' output chars')+
+     cell(count(m.pending_output)+' output tokens',usd(m.pending_cost))
+ return '<tr class="'+arm+'">'+cell(name+retries,'<b>'+status+'</b> · '+count(m.requests)+(m.requests===1?' request':' requests'))+
+   cell('<b>'+usd(m.cost)+'</b>'+warning,count(m.total)+' tokens')+
+   cell(count(m.input),'Base '+usd(m.cost_input))+cell(count(m.cached),usd(m.cost_cached))+
+   cell(count(m.cache_write),m.cache_write==null?'—':usd(m.cost_write))+cell(count(m.output),usd(m.cost_output))+
+   cell(count(m.reasoning),'In output')+cell(count(m.images),usd(m.cost_images))+preview+'</tr>'
+}
+function usage(meters){
+ const active=Boolean(meters?.A||meters?.B)
+ $('toggle').hidden=!active
+ if(!active)$('toggle').setAttribute('aria-expanded','false')
+ $('usage').hidden=$('toggle').getAttribute('aria-expanded')!=='true'
+ $('entries').innerHTML=active?['A','B'].map(arm=>entry(arm,meters[arm])).join(''):''
+}
+$('toggle').onclick=()=>{
+ $('usage').hidden=!$('usage').hidden
+ $('toggle').setAttribute('aria-expanded',String(!$('usage').hidden))
+}
+let seen=0
+async function tick(){
+ try{
+   const s=await (await fetch('/state')).json()
+   if(s.sample>seen){
+     let p=new Image();p.src='/frame.jpg?t='+s.sample;await p.decode()
+     $('screen').src=p.src;usage(s.meters);seen=s.sample
+   }
+   $('led').textContent=!s.playing?'Recording complete':Date.now()/1000-seen>7?'Reconnecting':'● Connected'
+ }catch{$('led').textContent='Reconnecting'}
+ setTimeout(tick,490)
+}
+tick()
+</script></body></html>

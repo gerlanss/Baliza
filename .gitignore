@@ -3,5 +3,13 @@ __pycache__/
 .pytest_cache/
 .venv/
 build/
+/lab/zoom-sample.png
+/.env
+/.env.*
+!/.env.example
 dist/
 *.egg-info/
+.baliza/index.sqlite*
+.baliza/dismissed.json
+.baliza/portable-command.json
+.baliza/portable-command.lock

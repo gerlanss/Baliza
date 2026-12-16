@@ -11,9 +11,12 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
-from . import __version__
+from . import (__version__, RUNTIME_FILES, RUNTIME_033, RUNTIME_042, RUNTIME_050,
+               RUNTIME_060, RUNTIME_070, RUNTIME_PREVIEW1, RUNTIME_PREVIEW2, RUNTIME_PREVIEW3,
+               RUNTIME_090, RUNTIME_100, RUNTIME_101, RUNTIME_102, RUNTIME_103, RUNTIME_104, RUNTIME_105)
 from .git_scope import git
 from .manifest import confined, load
+from .hook_runtime import AUDIT, OUTCOMES, CHECK_TIMEOUT
 
 HOOKS=".codex/hooks.json"
 STATE=".baliza/install.json"
@@ -21,7 +24,11 @@ RUNTIME=".baliza/runtime/baliza"
 SKILL=".agents/skills/baliza/SKILL.md"
 SCHEMA=1
 SOURCES=Path(__file__).parent
-FILES=("__init__.py","__main__.py","git_scope.py","manifest.py","rules.py","import_forms.py","hook_runtime.py","install.py")
+FILES=RUNTIME_FILES
+PORTABLE_LAYOUTS={"0.8.0-preview.1":RUNTIME_PREVIEW1, "0.8.0-preview.2":RUNTIME_PREVIEW2,
+                  "0.8.0-preview.3":RUNTIME_PREVIEW3, "0.9.0":RUNTIME_090, "1.0.0":RUNTIME_100,
+                  "1.0.1":RUNTIME_101, "1.0.2":RUNTIME_102, "1.0.3":RUNTIME_103,
+                  "1.0.4":RUNTIME_104, "1.0.5":RUNTIME_105, __version__:FILES}
 SOURCE_SKILL=SOURCES/"resources"/"SKILL.md"
 MATCH={"SessionStart":"^startup$|^resume$", "PostToolUse":"^(Bash|apply_patch|Edit|Write)$", "Stop":None}
 
@@ -74,21 +81,32 @@ def config(root):
             raise ValueError(f"{name}: esperada lista de grupos")
     return raw,obj,events
 
-def windows_command(argv):
+def windows_command(argv, *, stdlib_only=True):
     # Windows hooks may run under cmd.exe or PowerShell. Use a bare launcher
     # and a shell-neutral encoded argv, never interpolate project paths.
     launch = "py -3" if shutil.which("py") else "python"
     packed = base64.b64encode(json.dumps(argv[2:],ensure_ascii=True).encode()).decode()
     payload = f"import base64,json,runpy,sys;sys.argv=json.loads(base64.b64decode('{packed}'));runpy.run_path(sys.argv[0],run_name='__main__')"
-    return f'{launch} -B -I -c "{payload}"'
+    flags = "-B -I -S" if stdlib_only else "-B -I"
+    return f'{launch} {flags} -c "{payload}"'
 
-def hook_groups(root,baseline):
+def hook_groups(root,baseline,*,version=__version__,portable=False):
     script=root/RUNTIME/"hook_runtime.py"
+    stdlib_only=version=="0.7.0" or version in PORTABLE_LAYOUTS
     groups={}
     for evt,matcher in MATCH.items():
         argv=[sys.executable,"-B",str(script),"--root",str(root),"--base",baseline,"--event",evt]
-        cmd=windows_command(argv) if os.name=="nt" else shlex.join(argv)
-        handler={"type":"command","command":cmd,"timeout":12,"statusMessage":"Baliza · projeto"}
+        if portable:
+            argv.append("--portable")
+        if os.name=="nt":
+            cmd=windows_command(argv,stdlib_only=stdlib_only)
+        else:
+            if stdlib_only:
+                argv[2:2]=["-I","-S"]
+            cmd=shlex.join(argv)
+        handler={"type":"command","command":cmd,"timeout":12 if evt=="SessionStart" else CHECK_TIMEOUT+5}
+        if not stdlib_only and version!="0.6.0":
+            handler.update(timeout=12,statusMessage="Baliza · projeto")
         if os.name=="nt":
             handler["commandWindows"]=cmd
         groups[evt]={"hooks":[handler]}
@@ -113,10 +131,38 @@ def read_state(root):
         raise ValueError("registro de instalação incompatível")
     if not re.fullmatch(r"[a-f0-9]{40,64}",state.get("baseline","")):
         raise ValueError("baseline da instalação inválido")
-    expected={SKILL,*[f"{RUNTIME}/{x}" for x in FILES],f"{RUNTIME}/resources/SKILL.md"}
-    if set(state.get("files",{}))!=expected or set(state.get("groups",{}))!=set(MATCH):
+    layouts=[FILES]
+    if state.get("version") in {"0.3.1","0.3.2","0.3.3","0.4.0","0.4.1"}:
+        layouts.append(RUNTIME_033)
+    if state.get("version") in {"0.4.0","0.4.1","0.4.2"}:
+        layouts.append(RUNTIME_042)
+    if state.get("version") == "0.5.0":
+        layouts.append(RUNTIME_050)
+    if state.get("version") == "0.6.0":
+        layouts.append(RUNTIME_060)
+    if state.get("version") == "0.7.0":
+        layouts.append(RUNTIME_070)
+    if state.get("version") in PORTABLE_LAYOUTS:
+        layouts=[PORTABLE_LAYOUTS[state["version"]]]
+    expected=[{SKILL, f"{RUNTIME}/resources/SKILL.md", *(f"{RUNTIME}/{x}" for x in layout)}
+              for layout in layouts]
+    if state.get("portable") is True and state.get("version") in PORTABLE_LAYOUTS:
+        expected=[{f"{RUNTIME}/{x}" for x in layouts[0]}]
+    if set(state.get("files",{})) not in expected or set(state.get("groups",{}))!=set(MATCH):
         raise ValueError("registro incompleto ou com caminhos não gerenciados")
     return state
+
+def last_stop(root):
+    from .hook_runtime import normalized_stop
+    try:
+        path=safe(root,AUDIT)
+        if not path.is_file():
+            return None
+        with path.open("rb") as handle:
+            raw=handle.read(4097)
+        return normalized_stop(parse(raw),history=True) if len(raw)<=4096 else None
+    except (OSError,ValueError,TypeError,KeyError):
+        return None
 
 def inspect(root,state):
     raw,obj,groups=config(root)
@@ -125,11 +171,11 @@ def inspect(root,state):
     tracked={x:safe(root,x) for x in state["files"]}
     drift=[x for x,p in tracked.items() if not p.exists() or digest(p.read_bytes())!=state["files"][x]]
     mismatches=[evt for evt,group in state["groups"].items() if groups.get(evt,[]).count(group)!=1]
-    current_groups=hook_groups(root,state["baseline"])
+    current_groups=hook_groups(root,state["baseline"],version=state["version"],portable=state.get("portable") is True)
     if current_groups!=state["groups"]:
         mismatches+=["caminho ou interpretador não corresponde mais"]
     return {"installed":True,"version":state["version"],"baseline":state["baseline"],
-            "changed_files":drift,"hook_mismatch":mismatches,
+            "changed_files":drift,"hook_mismatch":mismatches,"last_stop":last_stop(root),
             "codex_in_path":shutil.which("codex") is not None,
             "trust":"não verificada pela CLI; revise o hook no Codex"}
 
@@ -152,27 +198,33 @@ def transaction(root, changes):
                 pass
         raise
 
-def install(root,apply=False):
+def install(root,apply=False,*,portable=False):
     baseline=local_git_root(root)
-    load(root)
+    if portable:
+        from .portable import validate_root
+        validate_root(root)
+    else:
+        load(root)
     state=read_state(root)
     if state is not None:
         details=inspect(root,state)
-        if details["changed_files"] or details["hook_mismatch"] or state["version"]!=__version__:
+        if (details["changed_files"] or details["hook_mismatch"] or state["version"]!=__version__
+                or bool(state.get("portable"))!=portable):
             raise ValueError("instalação existente mudou ou tem outra versão; revise com doctor antes de alterar")
         return {"action":"unchanged","agent":"codex","baseline":state["baseline"]}
     inline=safe(root,".codex/config.toml")
     if inline.exists() and re.search(r"(?m)^\s*\[{1,2}\s*hooks(?:\.|\])",inline.read_text(encoding="utf-8")):
         raise ValueError("o projeto declara hooks no config.toml; mantenha um formato por camada e revise manualmente")
     raw,old,events=config(root)
-    groups=hook_groups(root,baseline)
+    groups=hook_groups(root,baseline,portable=portable)
     if any(group in events.get(evt,[]) for evt,group in groups.items()):
         raise ValueError("grupo equivalente sem registro; não será assumido como gerenciado")
     for evt,group in groups.items():
         events.setdefault(evt,[]).append(group)
     hook_blob=encoded(old)
     files={f"{RUNTIME}/{name}":(SOURCES/name).read_bytes() for name in FILES}
-    files[SKILL]=files[f"{RUNTIME}/resources/SKILL.md"]=SOURCE_SKILL.read_bytes()
+    if not portable:
+        files[SKILL]=files[f"{RUNTIME}/resources/SKILL.md"]=SOURCE_SKILL.read_bytes()
     for name in files:
         if safe(root,name).exists():
             raise ValueError(f"arquivo não gerenciado existente: {name}")
@@ -180,6 +232,8 @@ def install(root,apply=False):
            "groups":groups,"files":{k:digest(v) for k,v in files.items()},
            "before_hooks":base64.b64encode(raw).decode() if raw is not None else None,
            "installed_hooks":digest(hook_blob)}
+    if portable:
+        state["portable"]=True
     if apply:
         if (safe(root,HOOKS).read_bytes() if safe(root,HOOKS).exists() else None)!=raw:
             raise ValueError("hooks.json mudou durante o planejamento; rode de novo")

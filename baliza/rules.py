@@ -4,8 +4,9 @@ import re
 import os
 from dataclasses import dataclass,asdict
 from pathlib import PurePosixPath
+from .concentration import observations
 from .manifest import Manifest, Module, with_header
-from .git_scope import before
+from .git_scope import before, before_many
 from .import_forms import dynamics, entry_reexports, package_target, source_relative_path
 
 WARNING, LIMIT = 700, 1000
@@ -18,8 +19,7 @@ class Finding:
     path: str
     note: str
 
-def names_and_lines(man: Manifest, path: str, text: str, changed: set[str], ref: str|None, findings: list):
-    old=before(man.workspace,ref,path) if path in changed and ref else None
+def names_and_lines(man: Manifest, path: str, text: str, changed: set[str], ref: str|None, findings: list, old: bytes|None):
     if path in changed and (old is None and ref is not None) and path not in man.exclude and GENERIC.search(PurePosixPath(path).stem):
         findings.append(Finding("erro","nome_generico",path,"Nomeie pela responsabilidade do domínio em vez de uso genérico ou sequência."))
     n=len(text.splitlines())
@@ -104,54 +104,208 @@ def cycle_findings(graph: dict[str,set[str]]) -> list[Finding]:
             walk(n)
     return out
 
-def check(man: Manifest, changed: set[str], ref: str|None, audit=False):
-    required={m.entry for m in man.modules.values()}
-    code_paths=set()
-    for m in man.modules.values():
-        code_paths|={p.relative_to(man.workspace).as_posix() for p in man.path(m.root).rglob("*.py") if "__pycache__" not in p.parts}
-    indexed={dotted(p):p for p in sorted(code_paths-man.exclude.keys())}
-    graph={p:set() for p in indexed.values()}
-    findings=[]
-    for path in sorted(code_paths|changed):
-        if not path.endswith(".py") or not man.path(path).is_file():
-            continue
-        text=man.path(path).read_text(encoding="utf-8")
-        names_and_lines(man,path,text,changed,ref,findings)
+@dataclass
+class _Review:
+    man: Manifest
+    changed: set[str]
+    ref: str | None
+    audit: bool
+    concentration: bool
+    required: set[str]
+    indexed: dict[str,str]
+    graph: dict[str,set[str]]
+    analyzed: set[str]
+
+    def inspect(self,path,text,tree,old,findings,lookups):
+        man,changed,ref=self.man,self.changed,self.ref
+        names_and_lines(man,path,text,changed,ref,findings,old)
         if path in man.exclude:
-            continue
+            return
         src=man.match(path)
         if src is None:
             listed = any(path == t or path.startswith(t+"/") for m in man.modules.values() for t in m.tests)
-            if not listed:
-                findings.append(Finding("erro","fora_do_manifesto",path,"Declare a fronteira do módulo ou o caminho de testes no manifesto."))
-            continue
-        if path in required and with_header(text,man.header(src))!=text:
+            if listed:
+                return
+            sev="aviso" if man.unmapped=="warn" else "erro"
+            findings.append(Finding(sev,"fora_do_manifesto",path,"Declare a fronteira do módulo ou o caminho de testes no manifesto."))
+        if path in self.required and with_header(text,man.header(src))!=text:
             findings.append(Finding("erro","mapa_desatualizado",path,"Rode a geração explícita do cabeçalho a partir do manifesto."))
-        try: tree=ast.parse(text,filename=path)
+        try: tree=tree or ast.parse(text,filename=path)
         except SyntaxError as e:
             findings.append(Finding("erro","sintaxe",path,f"Linha {e.lineno}: {e.msg}"))
-            continue
-        if path in required:
+            return
+        self.analyzed.add(path)
+        if self.concentration and (path in changed or (self.audit and not ref)):
+            for note in observations(tree,old,has_base=bool(ref)):
+                findings.append(Finding("aviso","concentracao_logica",path,note))
+        if src is None:
+            findings.extend(library_findings(man,None,path,tree))
+            return
+        if path in self.required:
             missing=src.public-exports_defined(tree)
             if missing:
                 findings.append(Finding("erro","export_inexistente",path,"Símbolo(s) declarado(s) e não definido(s): "+", ".join(sorted(missing))))
+        findings.extend(library_findings(man,src.name,path,tree))
         external_ports={dotted(m.entry):m for m in man.modules.values() if m.name!=src.name}
         findings.extend(private_attribute_uses(tree,external_ports,path))
         pkg = dotted(path) if path.endswith("/__init__.py") else dotted(path).rpartition(".")[0]
-        if path in required:
+        if path in self.required:
             for lineno, local, imported in entry_reexports(tree, src.public):
                 findings.append(Finding("erro","reexport_privado",path,f"Linha {lineno}: {local} expõe {imported}; defina uma operação pública em vez de criar um alias privado."))
+        def named(base,sym,line):
+            if base:
+                lookups[base]=self.indexed.get(base)
+                if sym:
+                    full=f"{base}.{sym}"
+                    lookups[full]=self.indexed.get(full)
+            check_named(man,self.indexed,self.graph,findings,src,path,base,sym,line)
+
         for base, sym, num in targets(tree,dotted(path),path.endswith("/__init__.py")):
-            check_named(man,indexed,graph,findings,src,path,base,sym,num)
+            named(base,sym,num)
+        volatile=False
         for ref_call in dynamics(tree,pkg):
             if ref_call.kind=="file":
-                check_file_loader(man,graph,findings,src,path,ref_call)
+                volatile=True
+                check_file_loader(man,self.graph,findings,src,path,ref_call)
             elif ref_call.module is None:
                 findings.append(Finding("erro","import_dinamico_indeterminado",path,f"Linha {ref_call.line}: use nome literal verificável ou um import estático no contrato."))
             else:
-                check_named(man,indexed,graph,findings,src,path,ref_call.module,ref_call.attribute,ref_call.line)
+                named(ref_call.module,ref_call.attribute,ref_call.line)
+        return volatile
+
+
+def _baseline(path,old):
+    from .index import analyze_source
+    if old is None:
+        return None
+    try:
+        return analyze_source(path,old.decode("utf-8-sig"))
+    except UnicodeError:
+        return {"error":"UnicodeError"}
+
+
+def _advice(man,context,previous,protections,performance):
+    if performance:
+        from .performance import analyze
+        for item in analyze(man,context,previous=previous):
+            if item["confidence"]=="high":
+                yield Finding("aviso","consulta_excessiva",item["path"],
+                               f"Linha {item['line']}: {item['symbol']} · {item['note']}")
+    if protections:
+        from .similarity import missing_guards
+        for path,old in previous.items():
+            if old and old.get("error"):
+                continue
+            if any(op["writes"] for op in context[path]["ops"]):
+                for guard in missing_guards(man,context,path,old["ops"] if old else []):
+                    yield Finding(**guard)
+
+
+def check(man: Manifest, changed: set[str], ref: str|None, audit=False, *, concentration=False,
+          analyzed=None, cache=None, context=None, protections=True, performance=False):
+    required={m.entry for m in man.modules.values()}
+    if cache and cache.inventory is not None:
+        code_paths=cache.inventory
+    else:
+        code_paths={p.relative_to(man.workspace).as_posix() for m in man.modules.values()
+                    for p in man.path(m.root).rglob("*.py") if "__pycache__" not in p.parts}
+    indexed={dotted(p):p for p in sorted(code_paths-man.exclude.keys())}
+    graph={p:set() for p in indexed.values()}
+    findings=[]
+    if analyzed is None:
+        analyzed=set()
+    review=_Review(man,changed,ref,audit,concentration,required,indexed,graph,analyzed)
+    previous={}
+    sources={p for p in changed if p.endswith(".py")}
+    originals={}
+    def original(path):
+        if len(sources)==1:
+            return before(man.workspace,ref,path)
+        if not originals:
+            originals.update(before_many(man.workspace,ref,sources))
+        return originals[path]
+    for path in sorted(code_paths|changed):
+        if not path.endswith(".py"):
+            continue
+        record=cache.records.get(path) if cache else None
+        key=[ref if path in changed else None,path in changed,concentration and path in changed]
+        saved=record.get("inspection") if record else None
+        old=None
+        # Revalide também quem importava um destino criado, removido ou renomeado.
+        reused=(saved and saved["key"]==key and "lookups" in saved and
+                all(indexed.get(name)==value for name,value in saved["lookups"].items()))
+        if reused:
+            graph.setdefault(path,set()).update(saved["edges"])
+            if saved["analyzed"]:
+                analyzed.add(path)
+            findings.extend(Finding(**item) for item in saved["findings"])
+        else:
+            source=man.path(path)
+            if not source.is_file():
+                continue
+            text=cache.texts.get(path) if cache else None
+            if text is None:
+                text=source.read_text(encoding="utf-8-sig")
+            tree=cache.trees.get(path) if cache else None
+            old=original(path) if path in changed and ref else None
+            rows=[]
+            lookups={}
+            volatile=review.inspect(path,text,tree,old,rows,lookups)
+            if cache and old is not None and len(text.splitlines())<=len(old.splitlines()):
+                rows=[r for r in rows if r.rule not in {"tamanho","legado_emergencial"}]
+            findings.extend(rows)
+            if record and not volatile:
+                cache.dirty.add(path)
+                record["inspection"]=dict(key=key,lookups=lookups,edges=sorted(graph.get(path,())),
+                                          analyzed=path in analyzed,findings=[asdict(r) for r in rows])
+        if ref and context is not None and path in changed and path in context:
+            current=context[path]
+            if current["error"] or current["is_test"]:
+                continue
+            if not current.get("cost") and not any(op["writes"] for op in current["ops"]):
+                continue
+            if record and record.get("base")==ref:
+                previous[path]=record["prior"]
+            else:
+                if reused:
+                    old=original(path)
+                previous[path]=_baseline(path,old)
+                if record:
+                    record.update(base=ref,prior=previous[path])
+                    cache.dirty.add(path)
+    if previous:
+        # O gancho precisa deduplicar antes de escolher uma única sugestão nova.
+        for advice in _advice(man,context,previous,protections,performance or bool(cache)):
+            findings.append(advice)
+            if not cache:
+                break
     return [asdict(f) for f in sorted(set(findings+cycle_findings(graph)))]
 
+
+def library_findings(man, owner, path, tree):
+    """A restricted library may be imported only inside its allowed modules."""
+    if not man.libraries:
+        return
+    seen=set()
+    names_and_rows=[]
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Import):
+            names=[(a.name,node.lineno) for a in node.names]
+        elif isinstance(node,ast.ImportFrom) and not node.level and node.module:
+            names=[(node.module,node.lineno)]
+            names.extend((f"{node.module}.{a.name}",node.lineno) for a in node.names)
+        else:
+            continue
+        names_and_rows.extend(names)
+    pkg=dotted(path) if path.endswith("/__init__.py") else dotted(path).rpartition(".")[0]
+    names_and_rows.extend((ref.module,ref.line) for ref in dynamics(tree,pkg) if ref.module)
+    for name,num in names_and_rows:
+        for lib,rule in man.libraries.items():
+            if (name==lib or name.startswith(lib+".")) and owner not in rule["allowed"] and (lib,num) not in seen:
+                seen.add((lib,num))
+                where=", ".join(sorted(rule["allowed"]))
+                extra=f" ({rule['reason']})" if rule["reason"] else ""
+                yield Finding("erro","biblioteca_restrita",path,f"Linha {num}: {lib} só pode ser importada em: {where}{extra}.")
 
 def check_named(man,indexed,graph,findings,src,path,base,sym,num):
     if base is None:

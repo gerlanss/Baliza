@@ -23,7 +23,7 @@ export function apply(ctx,config) {
     sessions.delete(session);
     if (!inProject(ctx.workingDirectory.get(session)) || !Array.isArray(decision.messages) ||
         decision.messages.some(x=>x.source?.kind==="user")) return decision;
-    const note=await inspect(path);
+    const note=await inspect(path, session.id);
     if (!note || input.signal?.aborted) return decision;
     return {...decision,messages:[...decision.messages,{
       id:randomUUID(), role:"user",

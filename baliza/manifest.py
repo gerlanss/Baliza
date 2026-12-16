@@ -1,5 +1,5 @@
 """Manifest reading, workspace confinement, and generated module maps."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
 import json
@@ -29,6 +29,9 @@ class Manifest:
     exclude: dict[str, dict]
     urgent: dict[str, dict]
     sha256: str
+    libraries: dict = field(default_factory=dict)  # lib -> {"allowed": frozenset, "reason": str}
+    unmapped: str = "error"  # error | warn
+    test_directory: str | None = None
 
     def path(self, item: str) -> Path:
         return confined(self.workspace, item)
@@ -96,7 +99,41 @@ def load(workspace: Path) -> Manifest:
     for m in modules.values():
         if not set(m.calls).issubset(modules):
             raise ValueError(f"dependência não declarada em {m.name}")
-    return Manifest(root,modules, policy_files(root,data.get("exceptions",[])), policy_files(root,data.get("urgent_legacy",[]),True), sha256(manifest_bytes).hexdigest())
+    unmapped = data.get("unmapped_files","error")
+    if not isinstance(unmapped,str) or unmapped not in {"error","warn"}:
+        raise ValueError("unmapped_files deve ser 'error' ou 'warn'")
+    return Manifest(root,modules, policy_files(root,data.get("exceptions",[])), policy_files(root,data.get("urgent_legacy",[]),True), sha256(manifest_bytes).hexdigest(), library_rules(data.get("libraries",[]),modules), unmapped, test_directory(root,data.get("test_command")))
+
+def test_directory(root, args):
+    if args is None:
+        return None
+    if (not isinstance(args,list) or len(args)!=6
+        or args[:5]!=["python","-m","unittest","discover","-s"]):
+        raise ValueError("test_command deve ser: python -m unittest discover -s <pasta>")
+    path=args[-1]
+    confined(root,path)
+    if path.split("/")[0].startswith(".") or path.startswith("-"):
+        raise ValueError("test_command deve apontar para uma pasta visível do projeto")
+    return path
+
+
+def library_rules(rows, modules: dict) -> dict:
+    """Per-library import policy: only the listed modules may import the library."""
+    rules = {}
+    if not isinstance(rows,list):
+        raise ValueError("libraries deve ser uma lista")
+    for row in rows:
+        if not isinstance(row,dict):
+            raise ValueError("cada item de libraries deve ser um objeto")
+        lib = row.get("name")
+        if not isinstance(lib,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*",lib) or lib in rules:
+            raise ValueError(f"biblioteca inválida ou duplicada: {lib!r}")
+        allowed = row.get("allowed")
+        if (not isinstance(allowed,list) or not allowed or any(not isinstance(m,str) for m in allowed)
+            or len(set(allowed))!=len(allowed) or not set(allowed).issubset(modules)):
+            raise ValueError(f"módulos permitidos inválidos para a biblioteca {lib}")
+        rules[lib] = {"allowed":frozenset(allowed),"reason":line(row["reason"]) if row.get("reason") else ""}
+    return rules
 
 def policy_files(root: Path, rows: list, emergency=False) -> dict:
     policy = {}

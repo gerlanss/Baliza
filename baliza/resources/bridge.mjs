@@ -13,17 +13,18 @@ export function inProject(location) {
     return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(".."+sep);
   } catch { return false; }
 }
-export function inspect(location) {
+export function inspect(location, sessionId) {
   if (!inProject(location)) return Promise.resolve("");
-  const event = JSON.stringify({ cwd: resolve(location), hook_event_name: "PostToolUse" });
+  const event = JSON.stringify({ cwd: resolve(location), hook_event_name: "PostToolUse",
+    session_id: typeof sessionId === "string" ? sessionId : undefined });
   return new Promise((done) => {
-    const child = spawn(state.python, ["-B","-I",script,"--root",root,"--base",state.baseline,"--event","PostToolUse"],
+    const child = spawn(state.python, ["-B","-I","-S",script,"--root",root,"--base",state.baseline,"--event","PostToolUse",...(state.portable ? ["--portable"] : [])],
       { shell: false, windowsHide: true, stdio:["pipe","pipe","ignore"] });
     let body="";
     let failed=false;
     const fallback = "Baliza não conseguiu verificar a arquitetura. Rode check antes de concluir.";
     child.stdin.on("error",() => {});
-    const timer=setTimeout(() => { failed=true; child.kill(); done(fallback); }, 10000);
+    const timer=setTimeout(() => { failed=true; child.kill(); done(fallback); }, state.timeoutMs);
     child.on("error",() => { failed=true; clearTimeout(timer); done(fallback); });
     child.stdout.setEncoding("utf8").on("data",data => {
       if (body.length+data.length>32768) { failed=true; child.kill(); }

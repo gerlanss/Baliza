@@ -1,0 +1,292 @@
+<!doctype html><html lang="en" translate="no" class="notranslate"><head><meta name="google" content="notranslate"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Baliza Lab · Pawline</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070a11;color:#f1f5ff;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden}main{position:absolute;width:1920px;height:1080px;transform-origin:top left;background:radial-gradient(ellipse at 7% -30%,#202b45,transparent 50%),radial-gradient(ellipse at 98% 110%,#112d34,transparent 47%),#0b101a;padding:0 44px;font-variant-numeric:tabular-nums}
+header,.row,.title,.bar,.foot,.stats,.tools{display:flex;align-items:center}header{height:116px;justify-content:space-between}.mark{font-size:33px;letter-spacing:-1px;font-weight:700;gap:14px}.mark span{font-weight:400;color:#a6b5ce}.mark svg{width:50px;height:50px}.kicker,.tag,.bar,.mono,code,.time,.seq,.foot{font-family:Consolas,'Courier New',monospace}.kicker,.tag{text-transform:uppercase;font-size:16px;letter-spacing:2.4px;color:#91a1bc}.slug{border-left:1px solid #39445c;padding-left:30px;margin-left:32px;line-height:1.35}.slug strong{font-size:22px;font-weight:550}.time{font-size:42px;font-weight:bold;letter-spacing:-1px}.dot{width:10px;height:10px;border-radius:50%;background:#ff785e;margin-right:10px;display:inline-block;box-shadow:0 0 16px #ff655f66}.rec{font:17px Consolas;letter-spacing:1.7px;color:#ff9580;margin-right:24px}.panels{display:grid;grid-template-columns:1fr 1fr;gap:26px}.panel{--c:#a9abff;--rgb:169,171,255;border:1px solid #30394d;background:#111925;border-radius:24px;height:864px;overflow:hidden}.panel.b{--c:#57dfbd;--rgb:87,223,189}.title{height:100px;padding:0 25px;gap:18px;background:linear-gradient(100deg,rgba(var(--rgb),.12),transparent);border-bottom:1px solid #283247}.letter{font-weight:700;color:#0b101a;background:var(--c);border-radius:15px;width:52px;height:52px;text-align:center;font-size:31px;line-height:50px}.title b{font-size:33px;letter-spacing:-.8px;font-weight:650}.status{margin-left:auto;color:var(--c);padding:8px 14px;border-radius:9px;background:rgba(var(--rgb),.08);font:18px Consolas;max-width:340px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.work{display:grid;grid-template-columns:285px 1fr;height:526px}.tree,.pane{overflow:hidden;position:relative;background:#0d1421}.tree{border-right:1px solid #29334a;background:#111a29}.bar{height:52px;font-size:16px;letter-spacing:1.6px;color:#a8b6cc;padding:0 18px;border-bottom:1px solid #283147;text-transform:uppercase;justify-content:space-between}.bar small{font-size:15px;color:var(--c);letter-spacing:.2px}.file{height:32px;padding:0 12px;display:flex;align-items:center;gap:8px;color:#d2dbeb;font:17px Consolas}.file i{font-style:normal;color:#899bba;font-size:15px;margin-left:auto}.fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.active{background:rgba(var(--rgb),.12);box-shadow:inset 3px 0 0 var(--c);color:var(--c)}.file svg{flex-shrink:0}.file.folder{color:#92a3c1}.treebody{padding:10px 0}.file .big{color:#ffba71}.file .over{color:#ff827a}
+.codehead{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;color:var(--c);font:19px Consolas}.codehead span{max-width:435px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.codehead small{color:#8294b3;font-size:15px}.src{font:18px/27px Consolas;color:#d8e2f6;white-space:pre;overflow:hidden}.src b{display:inline-block;width:53px;text-align:right;padding-right:14px;font-weight:400;color:#697fa0;user-select:none}.src div{height:27px}.src .sel{background:rgba(var(--rgb),.07)}.kw{color:#c59aff}.lit{color:#92dfc5}.cm{color:#8c9dba}.num{color:#fcb787}.func{color:#7ac9ff}.screen{height:474px;display:flex;align-items:center;justify-content:center}.screen img{width:100%;max-height:474px;object-fit:contain}.empty{height:474px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#8295b3;font-size:21px;gap:15px}.empty svg{opacity:.5}.stats{height:106px;border-block:1px solid #2d384c;justify-content:space-around;background:#131e2f}.stats div{width:20%;text-align:center;border-right:1px solid #2d384c}.stats div:last-child{border:none}.stats b{font-size:32px;line-height:1.1;display:block;font-weight:620}.stats span{font-size:16px;color:#a9b8d2;display:block;margin-top:6px}.stats div:first-child b{color:var(--c)}.log{padding:14px 22px;line-height:30px}.log div{display:flex;gap:16px;font:18px/31px Consolas;white-space:nowrap}.log time{color:#869bb9}.log strong{font-size:15px;letter-spacing:1px;color:var(--c);min-width:80px}.log span{overflow:hidden;text-overflow:ellipsis;color:#d0d9e9}.foot{height:100px;justify-content:space-between;color:#8194b1;font-size:18px;gap:36px}.steps{display:flex;gap:22px;align-items:center}.step{color:#8397b6}.step.on{color:#fff}.step.on i{color:#0e1a26;background:#ebefff}.step i{font-style:normal;margin-right:8px;font-size:16px;padding:4px 7px;display:inline-block;background:#1c293c;border-radius:7px}.divider{height:1px;flex:1;background:#30415c}.tools{position:fixed;bottom:0;left:0;right:0;height:58px;gap:16px;padding:8px 15px;background:#151f2f}button,select{background:#23324a;color:white;border:1px solid #3b4964;padding:8px 15px;border-radius:8px;cursor:pointer}input{flex:1;accent-color:#62dbbf}.focus .work{grid-template-columns:0 1fr}.focus .screen img{width:auto;height:474px}#clock{min-width:190px;text-align:right}.brand{fill:#f6f9ff}
+.stats{display:grid;grid-template-columns:1fr .96fr 1fr 1.16fr 1.19fr .73fr 1fr 1fr}
+.stats div{width:auto;min-width:0}
+.stats b{font-size:27px;line-height:38px}
+.stats span{display:grid;align-content:center;height:42px;line-height:21px;margin-top:0}
+.stats small{display:block;font-size:15px;color:#92a6c3}
+main{--tree-width:244px;--gutter:55px;--source-font:15px Consolas,'Courier New',monospace}
+.work{grid-template-columns:var(--tree-width) minmax(0,1fr)}
+.tree .bar,.pane .sourcebar{height:40px;padding:0 14px;letter-spacing:1.1px;font-size:15px}
+.tree .bar small,.sourcebar small{font-size:14px}
+.treebody{padding:10px 0}
+.file{height:21px;gap:6px;padding-right:10px;font-size:15px}
+.file i{font-size:14px;color:#9facc2}
+.file svg{width:13px;height:14px}
+.file.folder{color:#aabbda}
+.file.active .fname{font-weight:bold}
+.codehead{height:40px;padding:0 16px;gap:12px;font:16px Consolas,monospace}
+.codehead .location{display:flex;align-items:baseline;min-width:0}
+.codehead span{max-width:none;flex:0 1 auto;color:#9daec9}
+.codehead strong{font-size:17px;flex:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.codehead small{color:#9caecc;white-space:nowrap;flex:none}
+.src{font:var(--source-font);line-height:19px;font-variant-ligatures:none}
+.src div{height:19px}
+.src b{width:var(--gutter);padding-right:11px;font-size:14px;color:#8297b8}
+.src .sel b,.src .tail b{color:var(--c)}
+.src .tail{box-shadow:inset 3px 0 var(--c);background:rgba(var(--rgb),.13)}
+.src .tail:after{content:'';display:inline-block;vertical-align:-2px;width:3px;height:15px;margin-left:2px;background:var(--c)}
+.sourcebar.draft{color:var(--c)}
+.map{display:block;background:radial-gradient(ellipse at 50% 42%,#142238,transparent 74%)}
+.map text{font:16px Consolas,monospace;fill:#e4edff}
+.map text.folder{font:14px Consolas,monospace;fill:#9cafc9}
+.mapkey{display:flex;justify-content:space-evenly;align-items:center;height:44px;border-top:1px solid #283147;background:#101a29;color:#c6d6ef;font:15px 'Segoe UI',sans-serif}
+.mapkey span{display:flex;align-items:center;gap:7px}
+.api header{height:86px}.api .foot{height:68px}.api .panel{height:926px;min-width:0}
+.api .title{height:72px}.api .letter{height:43px;width:43px;line-height:42px;font-size:27px;border-radius:12px}
+.api .title b{font-size:30px}.api .stats{height:88px}.api .log{padding-block:5px}
+.api .log div{line-height:27px}
+.meter{height:146px;background:linear-gradient(110deg,rgba(var(--rgb),.055),transparent 69%),#111b2a;
+  border-bottom:1px solid #303e53;display:grid;grid-template-columns:228px 1fr;grid-template-rows:100px 22px;row-gap:6px;padding:9px 20px}
+.meter.blank{display:grid;grid-template-columns:1fr;grid-template-rows:1fr;place-items:center;font-size:19px;color:#aabbd2}
+.spend{border-right:1px solid #364255;padding-right:20px;display:flex;flex-direction:column;justify-content:space-between}
+.spend .cap{font:15px Consolas;letter-spacing:1.5px;text-transform:uppercase;color:#b1c1db}
+.spend b{font-size:40px;font-weight:650;color:var(--c);line-height:46px;letter-spacing:-1px}
+.spend span{color:#c1d0e7;font:18px Consolas}
+.spend .attempts{font:16px Consolas;white-space:nowrap}
+.meter .uncertain,.pending .retry{color:#ffc47b;font-weight:500}
+.usage{display:grid;grid-template-rows:26px 1fr;padding-left:20px;gap:9px}
+.usage .summary,.pending{display:flex;gap:16px;align-items:center}
+.usage .summary{font:17px Consolas;color:#c2d1e8;white-space:nowrap}
+.summary b{color:#fff;font-size:21px}.usage .state{margin-left:auto;color:var(--c);text-transform:uppercase;letter-spacing:1px;font-size:17px;font-weight:600;background:rgba(var(--rgb),.1);padding:3px 12px;border-radius:7px}
+.usage .warn{color:#ffc47b}.usage .error{color:#ff9993}
+.pending{grid-column:1/-1;font:17px Consolas;color:#b3c6df;white-space:nowrap}
+.pending.stream{justify-content:space-between}
+.pending strong{color:var(--c);font-weight:400}
+.tokens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));line-height:1.1}
+.tokens div{border-right:1px solid #314055;padding-left:14px}
+.tokens div:first-child{padding-left:0}.tokens div:last-child{border:0}
+.tokens span{font-size:16px;color:#b0c1dc}.tokens b{display:block;font-size:21px;font-weight:600;line-height:27px}
+.tokens small{font:16px Consolas;color:#9fb4d1}
+</style></head><body>
+<main id="stage"><header><div class="row"><div class="mark row"><svg viewBox="0 0 50 50"><path d="M4 42 21 7h11L15 42z" fill="#adb1ff"/><path d="m23 42 11-23 12 23H35l-1-4-2 4z" fill="#5ce1c2"/></svg>Baliza<span>Lab</span></div><div class="slug"><div class="kicker">Controlled build &nbsp; / &nbsp; 01</div><strong id="mission">Pawline · Veterinary SaaS</strong></div></div>
+<div class="row"><span class="rec"><i class="dot"></i><span id="rec">RECORDING</span></span><div class="time" id="clock">00:00:00</div></div></header>
+<div class="panels"><div class="panel" id="A"></div><div class="panel b" id="B"></div></div>
+<div class="foot"><div id="steps" class="steps"></div><div class="divider"></div><span id="model">GPT-6.1 Terra &nbsp; / &nbsp; Extra high &nbsp; × 2</span></div></main>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const fm=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(x=>String(x).padStart(2,0)).join(':')
+function size(){let a=$('stage'),h=innerHeight-($('tools')?58:0),k=Math.min(innerWidth/1920,h/1080);a.style.transform='scale('+k+')';a.style.top=(h-k*1080)/2+'px';a.style.left=(innerWidth-k*1920)/2+'px'}
+onresize=size;size()
+const phases=['Open the clinic','Expand','Change rules','Handoff']
+const treeRows=22,codeRows=23
+function icon(folder,c){return '<svg width="15" height="16" viewBox="0 0 16 16"><path fill="none" stroke="'+c+'" stroke-width="1.4" d="'+(folder?'M1 4V2h5l2 2h7v10H1V4h14':'M3 1h7l3 3v11H3z M6 7h4M6 10h4')+'"/></svg>'}
+function tree(d,s){
+ let rows=[],folder='',idx=-1,branches=new Set()
+ for(let [name,n] of Object.entries(d.files)){
+  let bits=name.split('/'),file=bits.pop(),dir=bits.join('/');
+  if(dir&&dir!=folder) {
+   let prefix=''
+   for (let [level,segment] of bits.entries()){
+    prefix+=segment+'/'
+    if(!branches.has(prefix))rows.push('<div class="file folder" style="padding-left:'+Math.min(64,10+level*11)+'px">'+icon(1,'#94a7c7')+'<span class="fname">'+esc(segment)+'</span></div>')
+    branches.add(prefix)
+   }
+  }
+  folder=dir;let hit=name==d.file;if(hit)idx=rows.length;
+  let color=n>1000?'#ff827a':n>=700?'#ffba71':hit?'var(--c)':name.endsWith('.py')?'#75b8ee':name.endsWith('.js')?'#e8c77c':'#a9b8db'
+  rows.push('<div class="file '+(hit?'active':'')+'" style="padding-left:'+Math.min(75,10+bits.length*11)+'px">'+icon(0,color)+'<span class="fname">'+esc(file)+'</span><i class="'+(n>1000?'over':n>=700?'big':'')+'">'+n+'</i></div>')
+ }
+ let focus=idx>=0&&(d.draft||s%20<13)
+ let start=focus?idx-10:Math.floor(s/20)*16%Math.max(1,rows.length)
+ start=Math.max(0,Math.min(rows.length-treeRows,start))
+ let count=Object.keys(d.files).length
+ return '<div class="bar">File tree<small>'+count+(count===1?' file':' files')+'</small></div><div class="treebody">'+rows.slice(start,start+treeRows).join('')+'</div>'
+}
+function colorize(line){return line.split(/("[^"]*"|'[^']*'|#.*$|\/\/.*$|\b(?:function|import|def|class|from|return|const|let|async|if|else|for|in|while|try|except|await|throw|raise|new|True|False|None|not|and|or|with|as|export|yield)\b|\b\d+\b|[\w$]+(?=\())/g).map((x,i)=> i%2?'<span class="'+(/^['"]/.test(x)?'lit':x.startsWith('#')||x.startsWith('//')?'cm':/^\d/.test(x)?'num':line.includes(x+'(')?'func':'kw')+'">'+esc(x)+'</span>':esc(x)).join('')}
+const relations={
+ import:['Imports','#94acff','none'],asset:['Files/assets','#55e2c0','9 4'],
+ http:['HTTP','#ffb16e','none'],test:['Tests','#e0a4ff','4 4'],package:['Package','#a1b4cb','2 5']
+}
+// Put connected files opposite each other, then align neighbors to reduce crossings.
+function columns(ids,links){
+ const sides=[[],[]],adj=new Map(ids.map(name=>[name,[]]))
+ for(const [a,b] of links){adj.get(a).push(b);adj.get(b).push(a)}
+ for(const name of ids){
+  const cost=side=>side.length>=7?Infinity:adj.get(name).filter(n=>side.includes(n)).length*4+side.length
+  sides[cost(sides[0])<=cost(sides[1])?0:1].push(name)
+ }
+ for(let pass=0;pass<4;pass++){
+  const other=sides[1-pass%2]
+  const center=name=>{
+   const indices=adj.get(name).map(n=>other.indexOf(n)).filter(i=>i>=0)
+   return indices.length?indices.reduce((a,b)=>a+b)/indices.length:Infinity
+  }
+  sides[pass%2].sort((a,b)=>center(a)-center(b))
+ }
+ return sides
+}
+function graph(d,arm){
+ const nodes=d.m.graph_nodes??d.m.details?.module_lines??d.files
+ const all=(d.m.graph_links??(d.m.edges||[]).map(([a,b])=>[a,b,'import']))
+   .filter(([a,b,k])=>a!==b&&Object.hasOwn(nodes,a)&&Object.hasOwn(nodes,b)&&Object.hasOwn(relations,k))
+ const degree=new Map(Object.keys(nodes).map(n=>[n,0]))
+ for(const [a,b] of all){degree.set(a,degree.get(a)+1);degree.set(b,degree.get(b)+1)}
+ const ranked=[...degree.keys()].sort((a,b)=>degree.get(b)-degree.get(a)||a.localeCompare(b))
+ // Preserve an example of each detected connection type in the limited viewport.
+ const keep=new Set()
+ for(const kind of Object.keys(relations)){
+  const pair=all.find(e=>e[2]===kind)
+  if(pair)keep.add(pair[0]).add(pair[1])
+ }
+ const ids=ranked.filter(n=>keep.has(n)).concat(ranked.filter(n=>!keep.has(n))).slice(0,14)
+ const links=all.filter(([a,b])=>ids.includes(a)&&ids.includes(b))
+ const pos=new Map(),sides=columns(ids,links)
+ for(const [side,names] of sides.entries()){
+  names.forEach((n,i)=>pos.set(n,{x:ids.length===1?237:side?432:42,
+   y:200+(i-(names.length-1)/2)*Math.min(114,388/names.length),side,ports:[[],[]]}))
+ }
+ const qty=(n,total,label)=>(n<total?n+' / ':'')+total+' '+label+(total===1?'':'s')
+ let head='<div class="bar sourcebar">Connection map<small>'+qty(ids.length,ranked.length,'file')+' · '+qty(links.length,all.length,'link')+'</small></div>'
+ let defs='',legend='',paths='',boxes=''
+ for(const [kind,[label,color,dash]] of Object.entries(relations)){
+  defs+='<marker id="'+arm+kind+'" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="'+color+'"/></marker>'
+  legend+='<span><svg width="29" height="12"><path d="M0 6H22" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'"/><path d="M21 1L29 6L21 11Z" fill="'+color+'"/></svg>'+label+'</span>'
+ }
+ // Fan lines out on separate ports. Same-column references use the outer gutters.
+ links.forEach(([a,b],i)=>{
+  const p=pos.get(a),q=pos.get(b),outer=Number(p.side===q.side)
+  p.ports[outer].push([q.y,i]);q.ports[outer].push([p.y,i])
+ })
+ for(const {ports} of pos.values())for(const group of ports)group.sort((a,b)=>a[0]-b[0])
+ links.forEach(([a,b,k],i)=>{
+  const p=pos.get(a),q=pos.get(b),outer=Number(p.side===q.side)
+  function port(pt){
+   const group=pt.ports[outer],sign=outer===pt.side?1:-1
+   const dy=(group.findIndex(v=>v[1]===i)-(group.length-1)/2)*Math.min(13,34/Math.max(1,group.length-1))
+   const x=pt.x+(sign>0?185:-1),y=pt.y+dy
+   return [x,y,x+sign*(outer?22+Math.abs(p.y-q.y)/14:91)]
+  }
+  const [x,y,c]=port(p),[u,v,h]=port(q),[label,color,dash]=relations[k]
+  paths+='<path class="link '+k+'" d="M'+x+' '+y+' C'+c+' '+y+' '+h+' '+v+' '+u+' '+v+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-dasharray="'+dash+'" marker-end="url(#'+arm+k+')"><title>'+esc(a+' → '+b+' · '+label)+'</title></path>'
+ })
+ for(const [name,{x,y}] of pos){
+  const file=name.split('/').pop(),folder=name.slice(0,-file.length)||'./',active=name===d.file
+  boxes+='<g class="node" transform="translate('+x+' '+y+')"><title>'+esc(name)+'</title>'+
+    '<rect y="-23" width="184" height="46" rx="9" fill="'+(active?'rgba(var(--rgb),.14)':'#142033')+'" stroke="'+(active?'var(--c)':'#3b506c')+'"/>'+
+    '<text x="11" y="-5" class="folder">'+esc(folder.length>20?'…'+folder.slice(-19):folder)+'</text>'+
+    '<text x="11" y="14">'+esc(file.length>18?file.slice(0,11)+'…'+file.slice(-6):file)+'</text></g>'
+ }
+ const empty=links.length?'':'<text x="329" y="41" text-anchor="middle" class="folder">'+(ids.length?'No local links yet':'Waiting for source files')+'</text>'
+ return head+'<svg class="map" width="100%" height="442" viewBox="0 0 658 400"><defs>'+defs+'</defs>'+paths+boxes+empty+'</svg><div class="mapkey">'+legend+'</div>'
+}
+const ruler=document.createElement('canvas').getContext('2d')
+const graphemes=Intl.Segmenter?new Intl.Segmenter('en',{granularity:'grapheme'}):null
+function wrapCode(d){
+ const style=getComputedStyle($('stage'))
+ const width=$('A').clientWidth-parseFloat(style.getPropertyValue('--tree-width'))-parseFloat(style.getPropertyValue('--gutter'))-18
+ ruler.font=style.getPropertyValue('--source-font').trim()
+ const cell=ruler.measureText('0').width,columns=Math.max(1,Math.floor(width/cell))
+ let rows=[]
+ d.code.forEach((raw,k)=>{
+   let text=raw.replaceAll('\t','    '),line=d.line+k
+   if(/^[\x20-\x7e]*$/.test(text)){
+     for(let j=0;j<Math.max(1,text.length);j+=columns)rows.push([line,j,text.slice(j,j+columns)])
+     return
+   }
+   let chunk='',length=0,offset=0
+   for(let unit of graphemes?graphemes.segment(text):text){
+     const char=unit.segment??unit,pixels=ruler.measureText(char).width
+     if(chunk&&length+pixels>width){
+       rows.push([line,offset,chunk]);offset+=chunk.length;chunk='';length=0
+     }
+     chunk+=char;length+=pixels
+   }
+   rows.push([line,offset,chunk])
+ })
+ return rows
+}
+function source(d,s){
+ let heading=d.draft?'Streaming draft':'Saved source'
+ if(!d.code.length)return d.draft?'<div class="bar">Streaming draft</div><div class="empty">Waiting for code</div>':'<div class="bar">Workspace</div><div class="empty">Waiting for the first save</div>'
+ let rows=wrapCode(d),count=d.draft?(Number.isSafeInteger(d.draft_lines)?d.draft_lines:'—'):(d.files[d.file]??0)
+ const last=Math.max(0,rows.length-codeRows)
+ const anchor=Math.min(last,Math.max(0,rows.findIndex(([line])=>d.edits.includes(line))-3))
+ const pages=Math.ceil((last-anchor)/16)+1
+ const i=d.draft?last:Math.min(last,anchor+Math.floor(Math.max(0,s-d.save)/4)%pages*16)
+ let label=rows.length>d.code.length||count===1?'Wrapped':last?'Auto-scroll':''
+ if(d.draft)label=label==='Wrapped'?'Wrapped · Latest':'Latest'
+ let body=rows.slice(i,i+codeRows).map(([line,offset,text],k)=>{
+   let cls=d.draft&&i+k===rows.length-1?'tail':d.edits.includes(line)?'sel':''
+   return '<div class="'+cls+'"><b>'+(offset&&k?'↳':line)+'</b>'+colorize(text)+'</div>'
+ }).join('')
+ const split=d.file.lastIndexOf('/')+1
+ return '<div class="bar sourcebar'+(d.draft?' draft':'')+'">'+heading+'<small>'+label+'</small></div>'+
+   '<div class="codehead"><div class="location"><span>'+esc(d.file.slice(0,split))+'</span><strong>'+esc(d.file.slice(split))+'</strong></div>'+
+   '<small>'+count+(count===1?' line':' lines')+'</small></div><div class="src">'+body+'</div>'
+}
+const count=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—'
+const usd=(n,places=4)=>Number.isFinite(n)?'$'+n.toFixed(places):'—'
+function accounting(m){
+ if(!m)return '<div class="meter blank">Awaiting usage data</div>'
+ let statuses={waiting:'Waiting',running:'Running',imaging:'Imaging',retrying:'Retrying',checking:'Checking',complete:'Complete',paused:'Paused',error:'Error',budget:'Paused'}
+ let state=Object.hasOwn(statuses,m.status)?statuses[m.status]:'—'
+ let level=m.status==='error'?'error':['budget','paused','retrying'].includes(m.status)?'warn':''
+ let breakdown=[['Input',m.input,'Base '+usd(m.cost_input)],['Cached',m.cached,usd(m.cost_cached)],
+   ['Cache write',m.cache_write,m.cache_write==null?'—':usd(m.cost_write)],['Output',m.output,usd(m.cost_output)],
+   ['Reasoning',m.reasoning,'In output']]
+ let parts=breakdown.map(([label,n,cost])=>'<div><span>'+label+'</span><b>'+count(n)+'</b><small>'+cost+'</small></div>').join('')
+ let active=m.status==='running'||m.status!=='retrying'&&(m.pending_chars>0||m.pending_input!=null||m.pending_output!=null||m.pending_cost!=null)
+ let images=Number.isFinite(m.images)
+   ? '<span class="images">'+count(m.images)+(m.images===1?' image':' images')+' · '+usd(m.cost_images)+'</span>'
+   : ''
+ let retries=count(m.retries)+(m.retries===1?' retry':' retries')
+ let summary=m.uncertain>0?'<strong class="uncertain">'+count(m.uncertain)+' unconfirmed</strong>':m.retries>0?retries:''
+ let requests=summary?'<span class="attempts">'+count(m.requests)+' req · '+summary+'</span>':
+   '<span>'+count(m.requests)+(m.requests===1?' request':' requests')+'</span>'
+ let request=m.status==='retrying'
+   ? '<strong class="retry">Retry '+count(m.retry)+'/5</strong><span>'+count(m.retry_delay)+' s delay</span><span>'+retries+' so far, including token checks</span>'
+   : m.status==='imaging'
+   ? '<strong>Generating image</strong><span>Usage will appear when the API responds.</span>'
+   : active
+   ? '<strong>Preview</strong><span>'+count(m.pending_input)+' input tokens (API)</span>'+
+     '<span>'+count(m.pending_chars)+' chars</span><span>Est. '+count(m.pending_output)+' output tokens</span>'+
+     '<strong>Est. '+usd(m.pending_cost)+'</strong>'
+   : 'Input includes cache · Output includes reasoning'
+ return '<div class="meter"><div class="spend"><div class="cap">Confirmed spend · USD</div>'+
+   '<b>'+usd(m.cost)+'</b>'+requests+'</div>'+
+   '<div class="usage"><div class="summary"><span><b>'+count(m.total)+'</b> confirmed tokens</span>'+images+
+   '<span class="state '+level+'">● '+state+'</span></div><div class="tokens">'+parts+'</div></div>'+
+   '<div class="pending'+(active?' stream':'')+'">'+request+'</div></div>'
+}
+function panel(a,d,t,mode,api){
+ // Only the submitted side rests. Explicit replay choices always take precedence.
+ const submitted=d.meter ? d.meter.status==='complete' :
+   d.status==='Submitted'||/^\d+ \/ \d+ checks$/.test(d.status)
+ const held=mode==='auto'&&submitted
+ if(held)mode='graph'
+ let m=d.m,shots=Object.entries(d.shots),slot=Math.floor(t/7)
+ let show=mode=='preview'||(mode=='auto'&&shots.length&&t%30>=14)
+ let pane
+ if(show&&shots.length){let [name,url]=shots[slot%shots.length];pane='<div class="bar">Browser preview<small>'+esc(name)+'</small></div><div class="screen"><img src="'+esc(url)+'"></div>'}
+ else if(mode=='graph'||(mode=='auto'&&(t%30>=8&&t%30<14||!shots.length&&t%30>=23)))pane=graph(d,a)
+ else pane=source(d,t)
+ let tests=d.test||'—'
+ let stats=[[m.lines,'Source lines'],[m.prod,'Source files'],[m.largest,'Largest file','lines'],[m.longest_line,'Longest line','characters'],[m.complexity,'Max Python','branch score'],[m.cycles,'Cycles'],[m.tests,'Tests found'],[tests,'Unit run']]
+ if(!held&&t%45<15){stats[3]=[m.comments,'Code notes'];stats[5]=[m.linked_files,'Files with','path notes']}
+ if(!held&&t%45>=30){
+  let dirs=new Set(),depth=0
+  for (let p of Object.keys(m.details?.module_lines||{})){
+   let path=p.split('/');path.pop();depth=Math.max(depth,path.length)
+   while(path.length){dirs.add(path.join('/'));path.pop()}
+  }
+  stats[3]=[dirs.size,'Source folders'];stats[5]=[depth,'Max folder','depth']
+ }
+ let metrics=stats.map(([n,s,unit])=>'<div><b>'+esc(n?.toLocaleString('en-US')??'—')+'</b><span>'+s+(unit?'<small>'+unit+'</small>':'')+'</span></div>').join('')
+ return '<div class="title"><span class="letter">'+a+'</span><b>'+(a=='A'?'Without Baliza':'With Baliza 1.0.6')+'</b><div class="status">'+esc(d.status)+'</div></div>'+
+   (api?accounting(d.meter):'')+
+   '<div class="work"><div class="tree">'+tree(d,held?0:t)+'</div><div class="pane">'+pane+'</div></div><div class="stats">'+metrics+'</div><div class="log">'+d.log.slice(-3).reverse().map(l=>'<div><time>'+fm(l[0])+'</time><strong>'+esc(l[1])+'</strong><span>'+esc(l[2])+'</span></div>').join('')+'</div>'
+}
+function draw(frame,t,mode='auto',label='RECORDING'){
+ $('rec').textContent=label;$('clock').textContent=fm(t);$('steps').innerHTML=phases.map((x,i)=>'<div class="step '+(i+1==frame.phase?'on':'')+'"><i>0'+(i+1)+'</i>'+x+'</div>').join('')
+ const api=Boolean(frame.A.meter||frame.B.meter)
+ $('stage').classList.toggle('api',api)
+ $('model').textContent=api?'GPT-6.1 Terra • Extra high • API':'GPT-6.1 Terra   /   Extra high   × 2'
+ for(let a of ['A','B'])$(a).innerHTML=panel(a,frame[a],t,mode,api);
+}
+</script><!--PLAYER--><script>
+if(location.protocol==='file:'&&!location.hash&&!window.replay){const a=document.createElement('a');a.href='http://127.0.0.1:8764/';a.style='position:fixed;inset:0;display:grid;place-content:center;background:#0b101a;color:white;font-size:32px';a.textContent='Open the live broadcast →';document.body.append(a)}
+</script></body></html>

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Baliza Lab · Three bugs</title>
+<style>
+*{box-sizing:border-box}
+:root{--a:#afaaff;--b:#53e4c1;--ink:#f4f6fd;--mut:#a8b6cd;--rule:#334056;--bg:#0a1020;--coral:#ff9479}
+html,body,main{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{position:relative;background:radial-gradient(ellipse at 0% 0%,#1b2644,transparent 57%),radial-gradient(ellipse at 92% 104%,#103237,transparent 48%),#090f1e}
+.abs,section,header,footer,.plate,.grid,.wipe{position:absolute}
+.grid{inset:0;background-image:linear-gradient(90deg,#8ba5cb0b 1px,transparent 1px),linear-gradient(0deg,#8ba5cb0b 1px,transparent 1px);background-size:80px 80px;mask-image:linear-gradient(120deg,#000,transparent 85%)}
+header,footer{left:80px;right:80px;display:flex;align-items:center;gap:22px;z-index:5}
+header{top:41px;line-height:1;font-size:37px;font-weight:670;letter-spacing:-1.25px}
+header svg{width:51px;margin-right:-8px}header b{font-weight:350;color:#aebcd6;margin-left:-13px}
+footer{bottom:36px} .mono,.tag,.step,.muted{font:25px Consolas,monospace;letter-spacing:2.6px;text-transform:uppercase;color:var(--mut)}
+.mono{font-size:23px}.line{height:1px;background:var(--rule);flex:1}
+.track{height:5px;border-radius:3px;background:#26334a;overflow:hidden;width:100%}.track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transform-origin:left}
+footer .mono{font-size:19px;white-space:nowrap}
+section{inset:0;overflow:hidden;visibility:hidden}
+.plate{inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+h1,h2,p,pre{margin:0} h1,h2,.big{font-weight:670;line-height:1.02;letter-spacing:-3.4px}
+h1{font-size:83px}h2{font-size:64px;letter-spacing:-2.4px}.big{font-size:142px;letter-spacing:-7px}
+p{font-size:37px;color:var(--mut);line-height:1.33}strong{color:var(--ink);font-weight:600}
+.a{--side:var(--a);color:var(--a)}.b{--side:var(--b);color:var(--b)}.dim{color:var(--mut)}
+.stamp{display:inline-flex;align-items:center;gap:16px;font-size:34px;font-weight:550;letter-spacing:-.8px}
+.stamp i{font:700 28px Consolas;background:var(--side);color:#090f1e;padding:9px 15px;border-radius:10px}
+.sash{position:absolute;top:126px;left:82px;color:var(--b);font:24px Consolas;letter-spacing:3.4px;text-transform:uppercase}
+.title{position:absolute;top:170px;left:78px}
+.wipe{z-index:20;top:0;left:-220px;bottom:0;width:130px;transform:skew(-15deg);background:#69e3c1;box-shadow:-34px 0 #0b1222,-85px 0 #afaaff;visibility:hidden}
+</style></head>
+<body><main data-composition-id="main" data-start="0" data-duration="__TIME__" data-width="1920" data-height="1080" data-fps="__FPS__">
+<div class="grid"></div>
+<header><svg viewBox="0 0 50 50"><path d="M4 42 21 7h11L15 42z" fill="#afaaff"/><path d="m23 42 11-23 12 23H35l-1-4-2 4z" fill="#53e4c1"/></svg>Baliza<b>Lab</b><div class="line"></div><span class="mono">Pawline &nbsp; / &nbsp; Controlled build &nbsp; 01</span></header>
+<footer><span class="mono">GPT-6.1 Terra &nbsp; · &nbsp; Extra high</span><div class="track"><i></i></div><span class="mono">Baliza 1.0.6</span></footer>
+</main>
+<script src="gsap.min.js"></script>
+<script>
+const DATA=__DATA__;
+__SCRIPT__
+</script></body></html>

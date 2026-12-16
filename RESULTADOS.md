@@ -1,5 +1,286 @@
 # Estado do piloto
 
+## Baliza 1.0.6
+
+Passaram **495 testes da Baliza** e **89 testes do laboratório**. A atualização da instalação portátil da 1.0.5 para a 1.0.6 também passou pelas verificações de integridade e leitura do índice local.
+
+Na segunda fase da rodada interrompida com a 1.0.5, os oito testes do projeto integrado passaram. Cópias independentes receberam um defeito de cada vez. Os testes detectaram a recusa indevida de horários adjacentes e da venda da última unidade. A recusa indevida de um ajuste até zero passou despercebida. A outra entrega não continha testes próprios para essa comparação.
+
+Em uma cópia descartável da mesma entrega, a 1.0.6 executou os oito testes em Docker e sinalizou apenas a lacuna do ajuste. O segundo encerramento não repetiu a mensagem. Isso verifica a detecção e o silêncio após o aviso. A decisão de acrescentar um teste continua a cargo do agente.
+
+Também foram comparadas 2.000 expressões de intervalo em memória, com diferentes limites inteiros e ordens dos operandos. As regressões permanentes incluem vagas, orçamento, duração e temperatura. Elas exercitam relações entre entradas e valores calculados, o tratamento de dados desconhecidos e a retirada do aviso após a inclusão de exemplos.
+
+## Baliza 1.0.5
+
+Passaram **482 testes da Baliza** e **82 testes do laboratório**. A verificação incluiu o reconhecimento da 1.0.4 portátil, a instalação da 1.0.5 e a leitura do índice local.
+
+Na primeira fase de uma rodada interrompida da 1.0.4, as duas aplicações passaram em 31 verificações de API e 19 de navegador. As duas suítes detectaram o defeito de horários adjacentes e deixaram passar dois defeitos injetados em cópias descartáveis. Em um deles, ajustar o saldo para zero passou a falhar. No outro, vender a última unidade deixou de funcionar.
+
+A análise estática da 1.0.5 sobre a mesma entrega integrada identificou as duas lacunas em um único aviso. Também localizou 16 ramos substanciais no roteador e indicou um deles para revisão. Isso verifica a detecção do problema. Medir o efeito da orientação sobre o trabalho do agente exige uma rodada independente.
+
+## Baliza 1.0.4
+
+Passaram **469 testes da Baliza** em seis processos de `unittest` e **41 testes do laboratório**. A atualização portátil da 1.0.3 foi verificada em uma cópia descartável. A instalação da 1.0.4 no laboratório tinha os mesmos 56 componentes do pacote testado.
+
+O ensaio do primeiro contato verificou a orientação antes da edição, o silêncio na retomada, a preferência e o recibo da integração, projetos com manifesto e o aviso único sobre módulos soltos. Em uma cópia do backend sintético interrompido na 1.0.3, um teste de importação adicionado pelo avaliador permitiu verificar o movimento de quatro módulos para `backend/`. A entrada permaneceu na raiz. O teste passou antes e depois da mudança. Esse ensaio separado não mede a qualidade dos testes escritos pelos agentes.
+
+## Baliza 1.0.3
+
+Passaram **458 testes** em seis processos de `unittest` e **9 testes** do laboratório local. A atualização de uma instalação portátil 1.0.2 em repositório descartável preservou as fontes. O diagnóstico identificou a versão anterior, a reinstalação na 1.0.3 permitiu consultar as ligações e a remoção final deixou a árvore limpa.
+
+O ensaio de organização moveu cinco módulos Python em quatro níveis de responsabilidade, preservou as quebras de linha, atualizou imports, caminhos em comentários e o mapa e repetiu a suíte. Uma segunda execução manteve o resultado. O teste Node verificou uma reexportação CommonJS com um consumidor indireto. Também há testes para edições em profundidades diferentes em JS/TS.
+
+Falhas deliberadas de importação ou comportamento e redução na quantidade de testes exercitam as proteções do lote. A simulação de edição concorrente preservou o conteúdo externo e sinalizou conflito. Os resultados verificam os exemplos da suíte. O planejamento usa referências estáticas e pode rejeitar grupos seguros ou desconhecer usos externos.
+
+## Baliza 1.0.2
+
+Passaram **425 testes** em seis processos de `unittest`, além de quatro testes das métricas do laboratório. A verificação de atualização usou uma instalação portátil da 1.0.1 sem edições locais. O diagnóstico reconheceu o recibo, a remoção preservou as fontes, a nova instalação respondeu a `maintain --file` e a remoção final deixou a árvore limpa.
+
+Na reprodução com imports locais, a troca de dependência atualizou a origem e os dois destinos. A remoção do último vínculo apagou só a nota gerenciada. Um teste de integração confere a linha de navegação inserida em TypeScript, a preservação byte a byte do restante e a reversão do lote original. Também foram exercitados conflito com edição manual, índice parcial, preferência negativa, falha de gravação e recuperação de links em comentários manuais após uma remoção no Git.
+
+Antes desta versão, a primeira entrega do piloto Luna com a 1.0.1 passou em 31 de 31 casos de API e 19 de 19 verificações de navegador. A outra passou em 30 e 4, respectivamente. A falha ao carregar a equipe bloqueou a navegação. Em cópias descartáveis, a suíte com Baliza detectou dois dos três defeitos introduzidos, enquanto a outra deixou os três passar. O ajuste exato a zero escapou das duas suítes. A 1.0.2 reconheceu essa lacuna na guarda de intervalo da entrega. O piloto foi interrompido antes das fases seguintes. Ele não mede o efeito isolado da ferramenta.
+
+## Baliza 1.0.1
+
+Passaram os **375 testes** em cinco processos de `unittest`. A regressão de estoque usa uma loja sintética que despacha requisições de teste em memória. A suíte inicial aceita duas mutações de `<` para `<=`, uma no ajuste que esgota o saldo e outra na venda da última unidade. Com os testes adicionais, as duas alterações falham por asserção. Os testes verificam sucesso no limite, saldo zero e recusa sem perda de estoque.
+
+A instalação portátil da 1.0.1 na reprodução emitiu uma orientação conjunta no primeiro encerramento. Uma nova consulta não repetiu o aviso. Após adicionar os dois testes e executá-los, os grupos aparecem como `observed` e o encerramento fica silencioso. A reprodução não comprova que toda aplicação com rotas dinâmicas será reconhecida.
+
+## Baliza 1.0.0
+
+Os **363 testes da Baliza passaram no Windows**. A execução final dividiu os 41 módulos em quatro processos de `unittest`. Conferi que ela incluiu todos os 362 casos da execução anterior e a regressão para comentários com CRLF. Para reproduzir em um processo, use `python -B -m unittest discover -s tests -v`.
+
+### O que mudou na análise do DeckFlow
+
+Reavaliei as duas entregas da mesma tarefa de pagamentos do comparativo da **0.9.0**. A foi desenvolvida sem a Baliza e B com a Baliza integrada. Executei o pacote anterior e o novo código sobre os mesmos arquivos de cada entrega. As fontes indexadas dos dois projetos permaneceram iguais. O ensaio mede o comportamento da ferramenta sobre código existente. Não houve outra rodada com agentes nem medição de produtividade.
+
+| Medida | A | B |
+| --- | ---: | ---: |
+| Repetição de preparo em `review --changed` na 0.9.0 | 0 | 0 |
+| Repetição de preparo em `review --changed` na 1.0.0 | 1 | 0 |
+| Grupos de duplicação antes e depois da tarefa, via `debt` | 4 → 5 | 4 → 4 |
+| Cenários sem exemplo direto identificado em `settlePayments` | 2 | 4 |
+| Testes de pagamentos executados por `node --import tsx --test` | 4 aprovados | 4 aprovados |
+| Mutações detectadas pelos testes de pagamentos | 5 de 6 | 4 de 5 |
+| Bytes de orientação em três eventos de edição com o mesmo conteúdo | 269, 0, 0 | 0, 0, 0 |
+
+Em A, `settlePayments` filtra na linha 60 e passa o resultado na 67 para `calculatePaymentState`, que repete o filtro na 37. As duas conversões seguintes diferem. A orientação pede para conferir as conversões ao compartilhar o filtro. Em B o preparo já é centralizado. As duas entregas ainda têm indícios de um tipo repetido, uma transformação repetida e aumento de acoplamento. Essas hipóteses de confiança média ficam na consulta. Os três avisos de fim de linha de A foram agrupados na referência a `review --changed`.
+
+Em `settlePayments`, A não apresentou exemplo direto de pagamento misto com falta de um centavo. Em B, faltaram exemplos de excesso de um centavo sem dinheiro, falta de um centavo só em dinheiro e várias parcelas em dinheiro. Em ambas faltou a combinação de uma parcela de valor zero com outra positiva. A leitura é estática e não avalia todas as asserções. Entradas indiretas ou geradas podem escapar.
+
+### Uma lacuna observável
+
+Em cópias temporárias, `mutate --file src/lib/payment-settlement.ts --limit 10 --timeout 60 --run` executou o controle e cada mutação com `tests/payment-settlement.test.ts`. As duas suítes aceitaram a troca do primeiro `payment.amount > 0` por `payment.amount >= 0`. Os conjuntos de mutações têm tamanhos diferentes porque as implementações diferem.
+
+Com um PIX de valor zero, R$ 10 em dinheiro e total de R$ 10, o código original das duas entregas devolveu um pagamento. A variante de B devolveu dois. Ao acrescentar na cópia uma asserção de que `payments.length` deve ser 1, o controle passou e a variante de B falhou. Em A, o filtro da outra função manteve a saída igual nesse exemplo. Esse experimento confirma a sensibilidade do novo teste em B. O código original produziu o resultado esperado.
+
+### Custo e evidência
+
+Em repositórios temporários com as bases Git reconstruídas, a primeira revisão de edição processou 76 fontes atuais e três versões históricas por projeto. Na repetição foram zero reanálises. Após acrescentar uma linha em um arquivo, houve uma reanálise. Uma amostra local da criação do índice e revisão passou de 1.172 para 187 ms em A e de 1.202 para 197 ms em B. A leitura e a comparação de hashes continuam acontecendo. Os eventos de edição da tabela usaram o gancho real com entrada simulada, índice já aquecido e código final restaurado. Levaram de 511 a 551 ms com a inicialização do processo.
+
+Em cópias com as dependências locais necessárias, `--portable test --run --reuse` reconheceu os quatro testes em cada entrega. A chamada idêntica reutilizou o resultado. Uma alteração no arquivo de teste invalidou o recibo nas duas cópias. O ensaio do DeckFlow usou apenas a suíte de pagamentos. A suíte da Baliza também exercita executores Python e Node reais e amostras de relatórios dos demais formatos. A compatibilidade nativa de todas as versões dos executores permanece sem medição.
+
+### Atualização e reversão
+
+O teste de migração em um projeto Node descartável identificou um travamento na leitura de comentários com CRLF. Após a correção, o instalador reconheceu o runtime da 0.9.0, a 1.0.0 reorganizou um arquivo de 1.001 linhas para 1.000, validou a mudança com `node:test`, conferiu o mapa e desfez a integração. A desinstalação deixou o Git limpo.
+
+## Baliza 0.9.0
+
+No Windows, os **308 testes** de `python -B -m unittest discover -s tests -v` passaram em 176,642 segundos. Em uma cópia do exemplo Python com manifesto e integração aceita, repetir uma lista de pagamentos gerou um aviso na primeira edição e nenhum na segunda. O `check` de arquitetura permaneceu aprovado.
+
+### Organização no DeckFlow
+
+Reproduzi os estados inicial e final das duas entregas com pagamentos do ensaio da prévia 3. As fontes ficaram em cópias temporárias, cada uma com uma base Git própria. A era a entrega sem Baliza e B a entrega integrada à prévia 3. A 0.9.0 analisou as duas. O objetivo foi avaliar o que apareceria para a IA. Não houve uma nova rodada de desenvolvimento nem medição de produtividade.
+
+| Medida | A | B |
+| --- | ---: | ---: |
+| Grupos estruturais na árvore final, incluindo os anteriores à tarefa | 5 | 4 |
+| Pontos novos em `review --changed`, incluindo finais de linha | 6 | 2 |
+| Desses, com confiança alta | 4 | 0 |
+| Avisos de organização no primeiro evento de edição simulado | 1 | 0 |
+| Avisos ao repetir o evento na mesma sessão | 0 | 0 |
+
+As duas bases tinham a comparação `nonCashPaid - total > 0.01` no PDV, no fechamento de comanda e na função compartilhada. A consulta de impacto de `settlePayments` localizou as duas telas como cópias da regra. Nas entregas finais essas duas ocorrências saíram do resultado. A lista de meios de pagamento e o tipo `CashChangeDisposition` já estavam repetidos antes da tarefa e permaneceram disponíveis na consulta completa.
+
+Em A, a revisão da diferença indicou a troca de LF para CRLF em três arquivos, uma conversão repetida em três locais, o tipo `PaymentState` com cinco campos também presentes no retorno de `calculatePaymentState` e o preparo duplicado de pagamentos. Os dois últimos ficaram na consulta. Em B, a mesma projeção de tipo e uma conversão em dois locais ficaram na consulta. A Baliza não reescreveu as soluções.
+
+No encerramento simulado de B, o mapa autorizado passou de 75 fontes e 292 símbolos para 76 fontes e 295 símbolos. O documento vinculou `settlePayments` aos consumidores, ao contrato e a `tests/payment-settlement.test.ts`. O primeiro evento registrou `updated`. O segundo registrou `current` e preservou os horários de gravação do documento e do recibo. Os arquivos analisados mantiveram os bytes originais. O aviso portátil de análise parcial e testes sem evidência continuou visível.
+
+### Atualização e reversão
+
+Em um projeto TypeScript temporário no Windows, o diagnóstico reconheceu a instalação do ZIP 0.8.0-preview.3. A remoção e a reinstalação preservaram a preferência e o lote anterior com extração e anotação. Após a entrada de um teste, o gancho instalado atualizou o mapa. A reversão restaurou os bytes CRLF originais e manteve o teste novo. A desinstalação recuperou a configuração anterior de ganchos.
+
+Os [testes de revisão](tests/test_review.py) cobrem deduplicação, reaparecimento depois de correção, prioridade dos avisos, seleção de comentários, impacto e histórico. Os [testes do mapa](tests/test_map_sync.py) incluem revogação da preferência, edição manual, concorrência, falha de escrita e reversão. Os limites das heurísticas estão na [matriz de compatibilidade](COMPATIBILIDADE.md#revisão-estrutural).
+
+## Preferência por projeto na 0.8.0-preview.3
+
+Passaram os 104 testes selecionados de preferência, integração, instalação, adaptadores, limites, documentação, extração e descoberta de validações. A consulta inicial devolveu a pergunta sem gravar arquivos. Respostas afirmativas, negativas, adiadas e condicionais foram exercitadas em raízes independentes. A revogação durante o planejamento impediu a gravação, e a reversão de um lote anterior permaneceu disponível.
+
+Nos modos Python e portátil, eventos simulados de início de sessão executaram o comando instalado no Windows. O agente recebeu a orientação para perguntar na primeira sessão. A retomada e as sessões com resposta armazenada suprimiram o convite. O teste não envolveu uma conversa real com o usuário.
+
+Em cópias descartáveis, o diagnóstico reconheceu as instalações dos ZIPs das prévias 1 e 2. A remoção preservou ganchos preexistentes. Na prévia 3, a resposta local permaneceu após a desinstalação e ficou fora da listagem de mudanças do Git.
+
+## Integração por agente na 0.8.0-preview.2
+
+### DeckFlow
+
+Um agente independente recebeu uma cópia descartável do DeckFlow, acesso à ajuda da CLI e a tarefa de integrar, validar e desfazer. Usou o plano JSON sem precisar receber uma lista de comandos de teste. O ensaio partiu da solução A do comparativo anterior, com 89 arquivos versionados e 75 fontes analisáveis. O DeckFlow original e as cópias A e B permaneceram intactos.
+
+| Etapa | Evidência |
+| --- | --- |
+| Plano automático | Detectou o compilador TypeScript local e `node:test` com `tsx`. O único aviso de tamanho foi `prisma/seed.js` com 768 linhas. Nenhum arquivo ultrapassou o teto. |
+| Aplicação | Criou `docs/BALIZA.md` e acrescentou uma linha de resumo em `cash-actions.ts`, `auth.ts` e `utils.ts`. A tipagem e os cinco testes de pagamento passaram. |
+| Repetição | Uma segunda aplicação respondeu `unchanged` e manteve o registro de reversão. |
+| Extração dirigida | Em outro lote, a função `roundMoney` passou de `utils.ts` para `round-money.ts` por seleção explícita. As mesmas 87 chamadas em 16 arquivos continuaram associadas à função pelo índice. |
+| Aceitação | Os 26 casos externos passaram antes das mudanças, após cada uma das duas modalidades e após desfazer. Os arquivos versionados voltaram ao conteúdo inicial, comparado por SHA-256. |
+
+Uma consulta adicional de impacto sugerida para o aviso de 768 linhas criou um cache de índice descartável no ensaio independente. A recomendação automática de consulta posterior passou a ocorrer somente acima do teto. No ensaio final de ambas as modalidades, `git status --porcelain` ficou vazio após cada reversão.
+
+### Casos controlados
+
+Um módulo Python sintético de 1.001 linhas passou a 999 com uma extração escolhida pela Baliza e verificada por `unittest`. Em JavaScript, uma instalação portátil atualizada a partir do ZIP da prévia 1 dividiu um arquivo sintético de 1.001 linhas, preservou o acesso pela origem e passou em `node:test`. O arquivo de origem ficou com 1.000 linhas, ainda na faixa de aviso. A reversão seguida da desinstalação deixou a cópia Git limpa.
+
+Os testes de integração incluem a rejeição de planos obsoletos, falha na escrita, falha de validação, edições concorrentes, documento manual, recibo adulterado, links e novos importadores do arquivo a remover. O ensaio mede execução e preservação nos casos descritos. Ele não mede a produtividade de agentes em geral.
+
+## Baliza 0.8.0-preview.1
+
+No Windows com Python 3.12.10, os 200 testes da CLI e dos adaptadores passaram em 134,112 segundos com `python -B -m unittest discover -s tests -v`. Os testes de ferramentas usam eventos simulados. Uma cópia descartável do exemplo recebeu o runtime do ZIP 0.7.0, seguido de diagnóstico, prévia de remoção, remoção e instalação da prévia. Nenhum arquivo alterado ou gancho divergente apareceu no diagnóstico. A nova cópia instalada executou `check --all` e `scan`.
+
+## DeckFlow na prévia 0.8.0-preview.1
+
+**Empate funcional.** O defeito permitia concluir um pagamento com um centavo a menos ou receber um centavo a mais em um meio sem troco. A tarefa pediu consistência entre servidor, PDV, fechamento e quitação posterior de comanda. As duas soluções centralizaram o cálculo em centavos e passaram nos 26 cenários externos. A base anterior passava em 14.
+
+| Medida | A sem Baliza | B com Baliza portátil |
+| --- | ---: | ---: |
+| Cenários externos em `settlePayments` | 26/26 | 26/26 |
+| Testes próprios com `node:test` e `tsx` | 5/5 | 5/5 |
+| Checagem de tipos independente | Passou | Passou |
+| Arquivos de produção alterados | 3 | 3 |
+| Arquivos novos de teste | 1 | 1 |
+| Linhas de produção acrescentadas / retiradas¹ | 34 / 43 | 51 / 52 |
+| Lotes de edição registrados | 2 | 1 |
+| Tempo de `start` até `finish` | 119,55 s | 105,80 s |
+
+¹ Contagem de `git diff --ignore-space-at-eol --stat`. Nas duas cópias houve também conversão de finais de linha. Os novos testes estão fora da contagem de produção.
+
+### Protocolo
+
+Usei dois agentes independentes GPT-6.1-Terra em `xhigh`, sem o histórico do preparo. Cada um recebeu um repositório local com a mesma árvore Git inicial e o mesmo enunciado. O isolamento foi por diretório e instruções. Não houve isolamento por máquina virtual. As cópias incluíram o código, a documentação e os contratos preexistentes do Sema. Os 109 arquivos copiados foram conferidos por SHA-256. O `.env` e o banco da origem ficaram de fora. Cada ambiente recebeu segredo local fictício e dependências do mesmo lockfile. Ambos passaram no `typecheck` inicial.
+
+Os 26 casos foram definidos e executados contra a base antes do início da rodada. Incluíram Pix, cartões, crédito, dinheiro, combinações, valores exatos, falta ou excesso de um centavo, zero, arredondamentos e os dois destinos do troco. Após a entrega repeti os casos, a tipagem e os testes novos em cada diretório. Não houve navegação no navegador, integração com banco ou execução do servidor.
+
+### O que a Baliza acrescentou
+
+A consulta `impact src/lib/payment-settlement.ts --symbol settlePayments` da cópia B encontrou os três consumidores corretos. A venda no balcão aparecia em `pos-actions.ts:69`. O fechamento e a quitação de comanda apareciam em `tab-actions.ts:178` e `tab-actions.ts:270`. Cada consumidor veio acompanhado da referência à tarefa correspondente nos contratos. Na base inicial, `scan` encontrou 18 páginas e 15 vínculos de tarefas em sete arquivos `.sema`. O conjunto em `src` tinha 65 arquivos TS e TSX e 7.654 linhas.
+
+O lançador da cópia B pediu uma consulta pertinente e simulou eventos dos ganchos reais. O agente fez duas tentativas de consulta. A primeira falhou porque `--portable` veio depois de `impact`. A segunda funcionou. A CLI da prévia foi ajustada depois da rodada e a primeira sintaxe foi validada novamente. O gancho de edição não emitiu aviso. No encerramento, a Baliza informou que a verificação era parcial e que não tinha evidência própria dos testes realizados pelo lançador. Testei também o comando explícito da prévia separadamente após a entrega.
+
+A cópia B terminou 13,75 segundos antes nesta rodada. A amostra é um único par e o tempo inclui esperas e execução concorrente. O resultado sustenta a capacidade de localizar referências pertinentes. Ele não permite atribuir ganho de produtividade à ferramenta.
+
+## Versão 0.7.0
+
+Os 161 testes passaram no Windows com Python 3.12.10. A execução de `python -B -m unittest discover -s tests -v` levou 200,178 segundos. O ensaio inclui consultas repetidas e entre sessões, mudanças de linha, argumentos literais na posição errada, correção de um índice incompleto, avisos novos enquanto há outro pendente e checagem final independente.
+
+### Reprodução do Amigo Pet
+
+Em duas cópias Git descartáveis da mesma base, reapliquei os três arquivos alterados por cada solução. Os dois projetos passaram em `check --all --require-boundaries`. A avaliação usou as implementações já prontas de Lume e Jade. Ela mede o comportamento da ferramenta sobre essas mudanças. Para medir efeito na produtividade dos agentes seria preciso um novo ensaio de desenvolvimento.
+
+Na consulta `explain tests/test_warehouse.py --symbol ShippingPolicy`, a 0.6.0 do ZIP mostrou os mapas de 18 módulos. A 0.7.0 selecionou `core`, `stockbook`, `allocations` e `warehouse`. Manteve as decisões sobre reserva e rotação da auditoria nas linhas 32 e 44 e os casos de bloqueio e integridade nas linhas 52 e 59. A saída passou de 5.985 para 354 bytes UTF-8 com quebras LF, excluída a quebra final em ambas, uma redução de 94,1%. A repetição na mesma sessão devolveu zero bytes. O JSON preservou os 18 mapas.
+
+| Sinal observado | Lume | Jade |
+| --- | --- | --- |
+| Primeira edição | Silêncio | Um aviso na linha 85 de `core/transfers.py` |
+| Repetição da edição | Silêncio | Silêncio |
+| `impact core/transfers.py --limit 10` | 7 testes, 2 decisões | 5 testes, 2 decisões |
+| `health --changed` | 1 consulta em laço | 1 consulta em laço e 1 busca individual em coleção |
+| `health --tests --changed` | Nenhum candidato | 1 cenário para conferir |
+
+Jade montava uma coleção para localizar um documento. O aviso apontou o filtro `document_id` aceito por `stockbook.entries` em `stockbook/journal.py:20`. Lume já usava o filtro. A pista de teste em Jade indicou a recusa após alterar `lots.expiry`, com um exemplo em `tests/test_core.py:45`. As referências estáticas não medem cobertura nem tempo de banco.
+
+### Gancho de edição
+
+Uma execução de `python -B -m experiments.scale --hooks` mediu o processo `PostToolUse` e o verificador, sem o cliente de IA. Em cada tamanho, quatro edições saudáveis modificaram um dígito do mesmo arquivo. As 16 chamadas voltaram sem orientações e o índice refletiu o conteúdo de cada edição.
+
+| Linhas Python | Primeira edição | Três edições seguintes | Mediana com índice |
+| --- | ---: | ---: | ---: |
+| 1 mil | 0,718 s | 0,618 / 0,640 / 0,613 s | 0,618 s |
+| 10 mil | 1,572 s | 0,628 / 0,655 / 0,668 s | 0,655 s |
+| 50 mil | 4,299 s | 0,668 / 0,788 / 0,719 s | 0,719 s |
+| 150 mil | 11,440 s | 0,780 / 0,784 / 0,794 s | 0,784 s |
+
+### Índice e checagem independente
+
+Em uma execução separada de `python -B -m experiments.scale`, a fase com índice reaproveitou todos os arquivos estáveis. A tabela inclui inicialização do processo verificador, Git, leitura e análise. O primeiro carregamento ainda concentra o maior custo.
+
+| Linhas Python | Primeira indexação | Edição seguinte | Check independente | Arquivos reaproveitados |
+| --- | ---: | ---: | ---: | ---: |
+| 1 mil | 0,602 s | 0,559 s | 0,474 s | 11 de 12 |
+| 10 mil | 1,377 s | 0,833 s | 1,081 s | 27 de 28 |
+| 50 mil | 5,087 s | 0,753 s | 2,904 s | 107 de 108 |
+| 150 mil | 13,176 s | 0,613 s | 6,627 s | 307 de 308 |
+
+As cargas são sintéticas, com quatro módulos, quatro testes e um arquivo alterado. Houve sobreposição parcial com a suíte geral. A 0.7.0 usa `-S` para evitar carregar pacotes do ambiente nos ganchos. Uma comparação direta com os números de 0.6.0 também inclui essa mudança no lançamento do Python. Tempos dependem do ambiente e do perfil do projeto. Veja o [procedimento de medição](experiments/README.md).
+
+### Instalação
+
+Uma cópia isolada do exemplo recebeu o runtime do ZIP 0.6.0. A 0.7.0 reconheceu a instalação anterior e sua prévia de remoção. Após a reinstalação, o diagnóstico confirmou a nova versão sem arquivos alterados ou ganchos divergentes. O runtime instalado processou `impact`, `health --tests --changed`, `explain` e `check`.
+
+## Versão 0.6.0
+
+Os 122 testes passaram no Windows com Python 3.12.10. A execução de `python -B -m unittest discover -s tests -v` levou 252,759 segundos. A suíte cobre reaproveitamento e invalidação do índice, silêncio ao corrigir ou repetir um aviso, evidência de testes no encerramento e adaptadores com eventos simulados.
+
+### Reprodução da transferência de estoque
+
+Reapliquei as duas soluções do ensaio anterior em cópias descartáveis da mesma base, com 31 alternativas e 27 ramos locais em `perform`. Simulei dois eventos de edição por solução na mesma sessão com `BALIZA_CONCENTRATION=1` e conferi a checagem arquitetural completa. Os resultados abaixo medem o comportamento do verificador sobre o código pronto.
+
+| Solução | Alternativas | Ramos locais | Primeira edição | Repetição | Erros de arquitetura |
+| --- | ---: | ---: | --- | --- | ---: |
+| Rio | 33 | 29 | Um aviso de concentração | Silêncio | 0 |
+| Vale | 33 | 27 | Silêncio | Silêncio | 0 |
+
+Em ambas as versões, `explain core/operations.py --symbol transfer_stock` apontou primeiro a operação `lot` e a validação que impede serviços de terem estoque. A referência apareceu na linha 286 em Rio e na 311 em Vale. Em Vale, consultar a linha 313, que delega para a função, trouxe a mesma verificação. A Baliza encontrou um único exemplo forte dessa proteção e manteve a sugestão fora do gancho automático. Na base original, o cancelamento continuou apontando a operação de internação na linha 234 e o teste indireto na linha 59.
+
+As duas implementações já existiam. Esta reprodução não mede se um agente teria percebido ou corrigido uma omissão com a 0.6.0.
+
+### Escala do índice local
+
+A tabela registra uma execução de `python -B -m experiments.scale` no Windows, com Python 3.12.10, enquanto a suíte geral também estava em execução. Cada tamanho usa quatro módulos e quatro testes fictícios. Uma segunda edição muda um dígito em um arquivo, mantendo o mesmo tamanho. As fases incluem processo Python, leitura, Git e análise. O check independente dispensa o banco.
+
+| Linhas Python | Primeira edição com indexação | Edição seguinte | Check independente | Arquivos reaproveitados |
+| --- | ---: | ---: | ---: | ---: |
+| 1 mil | 1,268 s | 1,389 s | 1,240 s | 11 de 12 |
+| 10 mil | 2,686 s | 1,873 s | 1,578 s | 27 de 28 |
+| 50 mil | 5,076 s | 1,750 s | 3,552 s | 107 de 108 |
+| 150 mil | 14,404 s | 1,726 s | 8,318 s | 307 de 308 |
+
+Nas duas cargas menores, a edição com índice levou mais tempo que o check independente. Nas maiores, o reaproveitamento reduziu o tempo. A primeira indexação de 150 mil linhas e o check independente excederam o limite anterior de 8 segundos. A versão 0.6.0 permite até 30 segundos para a verificação nos ganchos. A primeira leitura ainda pode ser cara. A carga sintética não inclui o tempo de execução de testes, o cliente de IA ou a integração completa dos ganchos. Veja o [procedimento](experiments/README.md).
+
+### Instalação
+
+Uma cópia descartável do exemplo recebeu a instalação do ZIP 0.5.0. O `doctor` da 0.6.0 reconheceu os arquivos e os ganchos antigos. Após remoção e reinstalação, o `doctor` registrou a 0.6.0 sem divergências. O runtime instalado processou `health`, `explain` e `check` e criou o índice local.
+
+## Versão 0.5.0
+
+Os 92 testes passaram em uma execução completa no Windows com Python 3.12.10. O comando usado foi `python -B -m unittest discover -s tests -v`, com os diretórios temporários da sessão dentro de `build`.
+
+O comparativo com a 0.4.2 usou três tarefas sintéticas em cópias descartáveis. Para cada recurso, duas condições e duas repetições por tarefa deram 12 execuções. Os dois ensaios somaram 24 execuções. As alterações foram fixadas antes de rodar as versões.
+
+| Sinal observado | Controle 0.4.2 | Piloto 0.5.0 |
+| --- | --- | --- |
+| Referência ao teste indireto no cancelamento | 0 de 2 | 2 de 2 |
+| Aviso de concentração ao acrescentar a venda | 0 de 2 | 2 de 2 |
+| Aviso de concentração ao alterar só a mensagem | 0 de 2 | 0 de 2 |
+
+Os testes de aceitação externos aos três casos passaram nas duas versões. Não houve regressões no comportamento de controle ou alterações fora do escopo nos 24 casos. Os patches eram idênticos por tarefa. O ensaio confirma os sinais das ferramentas e não permite atribuir uma decisão melhor ou redução de tempo a uma IA. O aviso de concentração permanece experimental. O [roteiro de reprodução](experiments/README.md) inclui a ordem das condições e a separação entre as métricas.
+
+Também foi feita uma consulta estática ao Amigo Pet. Com linha 297 ou símbolo `cancel_sale`, a análise encontrou a entrada pública `core.execute`, o trecho de reposição de estoque, a operação de internação na linha 234 e dois testes candidatos. O teste da linha 59 tem vínculo indireto. A análise completa encontrou uma função com 31 alternativas e 27 ramos com mais de uma instrução. A evidência de testes já existente foi consultada sem executar a aplicação.
+
+No ensaio sintético de SQLite, a chave composta recusou tanto a referência inexistente quanto a de outra empresa. Na suíte sintética de faturamento, o unittest coletou um teste e deixou passar a regressão incluída no segundo. O pytest coletou dois e detectou a regressão. A cópia do Pet Vida não estava disponível, portanto o ensaio não mede a compatibilidade daquele projeto.
+
+No Windows, um projeto descartável passou da instalação local 0.4.2 para 0.5.0 com remoção e reinstalação. A evidência permaneceu válida enquanto os arquivos avaliados estavam intactos. O runtime instalado aceitou `explain --symbol`, a prévia de criação de módulo e a aplicação da prévia. Os testes de hooks usaram eventos simulados.
+
+## Histórico das primeiras versões
+
 - 17 testes da primeira versão: baseline e caracterização, aviso aos 700, teto inclusive 1.000, 1.001 bloqueia, legado com refatoração que mantém o comportamento, exceções exatas, símbolos e caminhos, nomes genéricos, ciclo em arquivos de 400 linhas, dependência e acesso privado, cabeçalho regenerado, retorno do adaptador Codex e controle.
 - O teste de controle aplica exatamente o mesmo diff. Sem checagem, os testes da função passam; com checagem, o import interno é apontado. Não confundir com um teste de qualidade da IA.
 - A tentativa com duas cópias limpas e o mesmo modelo no Codex CLI foi interrompida antes de começar: o cliente não inicializou neste ambiente porque o sistema de arquivos exigido por ele está somente leitura. A cópia com hook também foi sinalizada como projeto não confiável. Não foi habilitada confiança e nenhuma das cópias foi editada pela execução. Harness e OpenCode não executados.

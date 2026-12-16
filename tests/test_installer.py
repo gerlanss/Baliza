@@ -106,16 +106,18 @@ class Installer(unittest.TestCase):
         args=["C:/Users/One Two/Python/python.exe","-B","C:/spaces & %TEMP%/hook.py","--root","C:/á $(&"]
         with patch("baliza.install.shutil.which",return_value=None):
             got=windows_command(args)
-        self.assertTrue(got.startswith("python -B -I -c "))
+        self.assertTrue(got.startswith("python -B -I -S -c "))
         self.assertNotIn("%TEMP%",got)
         self.assertNotIn("&",got)
         packed=got.split("b64decode('")[1].split("'")[0]
         self.assertEqual(json.loads(base64.b64decode(packed)),args[2:])
 
     def test_demo_creates_a_clean_seed_and_scoped_install(self):
+        # Keep the demo in this fixture. TemporaryDirectory also cleans read-only Git objects.
+        self.env.update(TMPDIR=self.tmp.name, TEMP=self.tmp.name, TMP=self.tmp.name)
         demo=self.cli("demo")
         demo_root=Path(demo["directory"])
-        self.addCleanup(shutil.rmtree,demo_root.parent,True)
+        self.assertTrue(demo_root.resolve().is_relative_to(Path(self.tmp.name).resolve()))
         self.assertNotEqual(demo_root,self.root)
         self.assertEqual(self.hooks.read_bytes(),OLD)
         self.assertTrue((demo_root/".codex/hooks.json").is_file())
@@ -163,7 +165,6 @@ console.log(out.messages[0]?.content[0]?.text ?? 'no notice');
                 outside=self.run_ok(["node",str(f)],cwd=output)
                 self.assertNotIn("interface_privada",outside)
 
-    @unittest.skipIf(os.name=="nt","launcher subprocess harness below is POSIX; Windows native proof pending")
     def test_installed_hook_feedback_for_edit_shell_and_stop(self):
         self.cli("install","--apply")
         self.assertIn("skill baliza",self.hook("SessionStart")["hookSpecificOutput"]["additionalContext"])
@@ -176,10 +177,14 @@ console.log(out.messages[0]?.content[0]?.text ?? 'no notice');
         self.assertTrue(source.exists())
         self.git("add","payments/fixture_edge.py")
         self.git("commit","-qm","record the bad edge")
-        self.assertIn("interface_privada",self.hook("PostToolUse","Bash")["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(self.hook("PostToolUse","Bash"),{})
         self.assertEqual(self.hook("Stop")["decision"],"block")
-        self.assertEqual(self.hook("Stop",stop_hook_active=True),{})
+        self.assertIn("pendência permanece",self.hook("Stop",stop_hook_active=True)["systemMessage"])
         self.assertEqual(self.hook("PostToolUse",cwd=str(self.root.parent)),{})
         source.write_text("from orders import quote_order\n")
         self.assertEqual(self.hook("PostToolUse"),{})
-        self.assertEqual(self.hook("Stop"),{})
+        self.assertIn("Testes: não verificados",self.hook("Stop")["systemMessage"])
+        record=self.cli("doctor")["last_stop"]
+        self.assertEqual(record["architecture"]["status"],"aprovado")
+        self.assertEqual(record["tests"]["status"],"nao_verificado")
+        self.assertEqual(record["previous"]["architecture"]["status"],"violacao")

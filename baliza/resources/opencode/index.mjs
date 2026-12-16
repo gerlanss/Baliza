@@ -4,7 +4,7 @@ async function server({directory}={}) {
   return {
     "tool.execute.after": async (input,output) => {
       if (!inProject(directory) || !mutations.has(input?.tool) || typeof output?.output!=="string") return;
-      const text=await inspect(directory);
+      const text=await inspect(directory, input.sessionID);
       if (text) output.output += "\n\n"+text;
     },
   };

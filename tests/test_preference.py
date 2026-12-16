@@ -1,0 +1,177 @@
+"""Preferência local, resposta livre e consentimento anterior à integração."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from baliza.__main__ import main
+from baliza.integration import MAP, RECEIPT
+from baliza.project_map import generate
+
+
+PREFERENCE = ".baliza/preferences/integracao.txt"
+SOURCE = b"def total(x):\n    return x + 2\n"
+
+
+class Preference(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.root = self.project("loja")
+        self.answer = self.root/PREFERENCE
+
+    def project(self, name):
+        root = self.home/name
+        root.mkdir()
+        (root/"price.py").write_bytes(SOURCE)
+        return root
+
+    def cli(self, *args, root=None, fails=False):
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            code = main(["--root", str(root or self.root), *args])
+        response = out.getvalue() or err.getvalue()
+        self.assertIn(code, (1, 2) if fails else (0,), response)
+        return json.loads(response)
+
+    def files(self):
+        return {p.relative_to(self.root).as_posix(): p.read_bytes()
+                for p in self.root.rglob("*") if p.is_file()}
+
+    def test_unanswered_returns_question_instead_of_executable_plan(self):
+        with patch("builtins.input", side_effect=AssertionError("terminal interativo")):
+            first = self.cli("preference")
+            self.assertEqual(first["status"], "ask")
+            self.assertTrue(first["allow_free_text"])
+            self.assertIn("?", first["question"])
+            self.assertTrue(first["options"])
+            plan = self.cli("integrate", "--auto")
+            self.assertEqual(plan["status"], "ask")
+            self.assertNotIn("next", plan)
+            self.cli("integrate", "--auto", "--apply", fails=True)
+        self.assertFalse((self.root/".baliza").exists())
+        self.assertEqual(self.files(), {"price.py": SOURCE})
+
+    def test_negative_and_deferred_answers_prevent_writes_and_verification(self):
+        with patch("subprocess.run", side_effect=AssertionError("execução indevida")):
+            for text, expected in [("Não", "no"), ("nao", "no"), ("Depois", "later")]:
+                with self.subTest(answer=text):
+                    self.cli("preference", "--answer", text)
+                    self.assertEqual(self.cli("preference")["status"], expected)
+                    original = self.files()
+                    self.cli("integrar", "--auto", "--apply", fails=True)
+                    self.cli("integrate", "--annotate", "price.py", "--apply", "--verify",
+                             sys.executable, "-c", "pass", fails=True)
+                    self.assertEqual(original, self.files())
+
+    def test_free_text_keeps_conditions_and_never_becomes_a_blanket_yes(self):
+        text = "Sim, mas só o mapa. Não execute comandos como echo teste."
+        with patch("subprocess.run", side_effect=AssertionError("texto não é comando")):
+            self.cli("preference", "--answer", text)
+            self.assertEqual(self.answer.read_text(encoding="utf8").strip(), text)
+            saved = self.cli("preference")
+            self.assertEqual((saved["status"], saved["answer"]), ("custom", text))
+            self.cli("integrate", "--auto", "--apply", fails=True)
+        self.assertFalse((self.root/MAP).exists())
+
+    def test_rejected_answer_does_not_destroy_previous_choice_or_manual_ignore_rules(self):
+        self.cli("preference", "--answer", "Não")
+        before = self.files()
+        for invalid in ("   ", "á"*2100, "sim\x1f"):
+            self.cli("preference", "--answer", invalid, fails=True)
+            self.assertEqual(self.files(), before)
+        ignore = self.answer.parent/".gitignore"
+        self.assertIn("integracao.txt", ignore.read_text(encoding="utf8"))
+        ignore.write_bytes(b"# regra da equipe\n*.local\n")
+        before = self.files()
+        self.cli("preference", "--answer", "Sim", fails=True)
+        self.assertEqual(self.files(), before)
+
+    def test_answer_is_per_project_and_reset_preserves_other_state(self):
+        other = self.project("vizinho")
+        self.cli("preference", "--answer", "Sim")
+        self.assertEqual(self.cli("preference", root=other)["status"], "ask")
+        self.cli("preference", "--answer", "Não", root=other)
+        self.assertEqual(self.cli("preference")["status"], "yes")
+        unrelated = self.root/".baliza"/"manual.txt"
+        unrelated.write_bytes(b"preservar")
+        self.cli("preference", "--reset")
+        self.assertEqual(self.cli("preference")["status"], "ask")
+        self.assertEqual(unrelated.read_bytes(), b"preservar")
+        self.assertEqual(self.cli("preference", root=other)["status"], "no")
+
+    def test_manual_answer_is_read_again_before_applying_previous_plan(self):
+        self.answer.parent.mkdir(parents=True)
+        self.answer.write_bytes(b"\xef\xbb\xbfSim\r\n")
+        self.assertEqual(self.cli("preference")["status"], "yes")
+        plan = self.cli("integrate", "--auto")
+        self.assertEqual(plan["status"], "planned")
+        self.answer.write_bytes("Não\r\n".encode("utf8"))
+        before = self.files()
+        self.cli(*plan["next"], fails=True)
+        self.assertEqual(self.cli("preference")["status"], "no")
+        self.assertEqual(self.files(), before)
+
+    def test_revocation_during_planning_cancels_the_batch(self):
+        self.cli("preference", "--answer", "Sim")
+        original = self.files()
+
+        def revoke(*args, **kwargs):
+            result = generate(*args, **kwargs)
+            self.answer.write_bytes(b"nao\n")
+            return result
+
+        with patch("baliza.integration.generate", side_effect=revoke):
+            result = self.cli("integrate", "--auto", "--apply", fails=True)
+        self.assertEqual(result["status"], "preference_changed")
+        self.assertEqual(self.files(), {**original, PREFERENCE: b"nao\n"})
+
+    def test_declining_later_does_not_prevent_undo_or_forget_the_refusal(self):
+        self.cli("preference", "--answer", "Sim")
+        self.assertFalse((self.root/MAP).exists())
+        result = self.cli(*self.cli("integrate", "--auto")["next"])
+        self.assertEqual(result["status"], "applied")
+        self.assertTrue((self.root/MAP).is_file())
+        self.cli("preference", "--answer", "Não")
+        self.assertTrue((self.root/RECEIPT).is_file())
+        self.cli("integrate", "--undo", "--apply")
+        self.assertFalse((self.root/MAP).exists())
+        self.assertEqual(self.cli("preference")["status"], "no")
+        self.assertEqual((self.root/"price.py").read_bytes(), SOURCE)
+
+    def test_invalid_manual_content_cannot_grant_permission(self):
+        self.answer.parent.mkdir(parents=True)
+        for raw in (b"", b" \r\n", b"sim\x00", b"sim\x1f", b"sim\xff"):
+            with self.subTest(raw=raw):
+                self.answer.write_bytes(raw)
+                before = self.files()
+                self.cli("integrate", "--apply", fails=True)
+                self.assertEqual(self.files(), before)
+
+    def test_linked_answer_can_neither_authorize_nor_overwrite_a_neighbor(self):
+        self.answer.parent.mkdir(parents=True)
+        neighbor = self.home/"vizinho.txt"
+        neighbor.write_bytes(b"Sim\n")
+        try:
+            self.answer.symlink_to(neighbor)
+        except (NotImplementedError, OSError) as exc:
+            self.skipTest(f"ambiente sem suporte a link simbólico: {exc}")
+        self.cli("integrate", "--apply", fails=True)
+        self.cli("preference", "--answer", "Não", fails=True)
+        self.assertTrue(self.answer.is_symlink())
+        self.assertEqual(neighbor.read_bytes(), b"Sim\n")
+        self.assertFalse((self.root/MAP).exists())
+
+    def test_hardlinked_answer_is_not_local_to_one_project(self):
+        self.answer.parent.mkdir(parents=True)
+        neighbor = self.home/"vizinho.txt"
+        neighbor.write_bytes(b"Sim\n")
+        self.answer.hardlink_to(neighbor)
+        self.cli("integrate", "--auto", "--apply", fails=True)
+        self.cli("preference", "--reset", fails=True)
+        self.assertTrue(self.answer.samefile(neighbor))
+        self.assertFalse((self.root/MAP).exists())
