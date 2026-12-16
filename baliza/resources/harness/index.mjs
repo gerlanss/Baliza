@@ -1,25 +1,68 @@
 import { randomUUID } from "node:crypto";
-import { inProject, inspect, integrationPrompt } from "./bridge.mjs";
-import { missed, notice, probe, SearchLoop } from "./search-loop.mjs";
+import { asked, inProject, inspect, integrationPrompt, offer, plainText, submitChoice } from "./bridge.mjs";
+import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, terminalStop, TerminalLoop } from "./search-loop.mjs";
 
 export const inject = ["workingDirectory"];
 
-function appendNotice(decision, kind, summary, text) {
-  return {...decision, messages: [...decision.messages, {
+function message(kind, summary, text) {
+  return {
     id: randomUUID(), role: "user",
     source: {kind, form: "notice", summary},
     content: [{type: "text", text}],
-  }]};
+  };
+}
+
+function appendNotice(decision, kind, summary, text) {
+  return {...decision, messages: [...decision.messages, message(kind, summary, text)]};
+}
+
+// Harness can resume between turns in a new process. Verify the delivered
+// notice and the one visible question in this very session, never model reasoning.
+function offered(session, directory) {
+  if (session.header?.cwd !== directory || typeof session.eventAt !== "function" ||
+      !Number.isSafeInteger(session.seq)) return false;
+  let completed = false, question = false;
+  try {
+    for (let i = session.seq - 1; i >= Math.max(0, session.seq - 64); i--) {
+      const {type, data} = session.eventAt(i);
+      if (type === "turn/end") {
+        if (completed || data.reason?.kind !== "completed") return false;
+        completed = true;
+      } else if (type === "assistant/message") {
+        const model = data.message;
+        if (!completed || question || data.turn !== 1 || data.step !== 1 ||
+            model?.role !== "assistant" || model.source?.kind !== "model" ||
+            !Array.isArray(model.content)) return false;
+        question = asked(plainText(model.content.filter(p => p.type !== "thinking" && p.type !== "reasoning")));
+        if (!question) return false;
+      } else if (type === "user/message") {
+        if (data.source?.kind === "user") return false;
+        if (data.source?.kind === "baliza-integration") return question && plainText(data.content) === offer;
+      } else if (type === "tool/call" || type === "tool/result") return false;
+    }
+  } catch { return false; }
+  return false;
 }
 
 function record(state, data) {
   const message = data?.message;
   const id = message?.toolCallId ?? message?.source?.callId;
-  const query = state.calls.get(id);
+  const call = state.calls.get(id);
+  const query = call?.query;
   state.calls.delete(id);
   const text = message?.content?.[0]?.text;
   const error = data?.error ?? (message?.isError ? {} : null);
-  if (missed(query, text, data?.meta, error)) {
+  const terminal = call?.terminal ?? listingProbe(query, text, data?.meta, error, state.terminal?.listing);
+  if (terminal) {
+    state.terminal ??= new TerminalLoop();
+    const result = state.terminal.add(terminal, text, data?.meta, error);
+    state.terminalWarn ||= result.warn;
+    state.stop = result.stop && state.notified;
+  } else {
+    state.terminal = null;
+    state.terminalWarn = state.stop = state.notified = false;
+  }
+  if (!terminal && missed(query, text, data?.meta, error)) {
     state.loop ??= new SearchLoop();
     if (state.loop.add(query)) state.warn = true;
     return;
@@ -29,7 +72,7 @@ function record(state, data) {
   state.warn = false;
   // Check the initial snapshot and every possible edit. Known read-only
   // navigation between edits does not need a new Python process.
-  if (!query || !state.checked) state.review = true;
+  if ((!query && !terminal?.listing) || !state.checked) state.review = true;
 }
 
 export function apply(ctx, config) {
@@ -56,8 +99,9 @@ export function apply(ctx, config) {
     const data = entry.data;
     if (entry.type === "tool/result") return record(state, data);
     const query = probe(data?.name, data?.arguments);
-    if (query && data.callId) {
-      state.calls.set(data.callId, query);
+    const terminal = terminalProbe(data?.name, data?.arguments);
+    if ((query || terminal) && data.callId) {
+      state.calls.set(data.callId, {query, terminal});
       if (state.calls.size > 128) state.calls.delete(state.calls.keys().next().value);
     }
   });
@@ -68,20 +112,27 @@ export function apply(ctx, config) {
     if (!session || typeof session !== "object" || input.signal?.aborted || decision.kind !== "enter") return decision;
     const state = sessions.get(session);
     const first = input.turn === 1 && input.step === 1;
-    if (!state && !first) return decision;
+    const follow = input.turn === 2 && input.step === 1;
+    if (!state && !first && !follow) return decision;
     const directory = ctx.workingDirectory.get(session);
     if (!Array.isArray(decision.messages) || (config.sessionId && config.sessionId !== session.id) ||
         !inProject(directory)) {
       sessions.delete(session);
       return decision;
     }
-    // Only a user's first request can prompt. Never interpret conversation text as consent.
     const user = decision.messages.find(x => x.source?.kind === "user");
     if (user) {
       sessions.delete(session);
-      if (!first || user.role !== "user" || started.has(session) ||
+      if (user.role !== "user" ||
           decision.messages.some(x => x.source?.kind === "baliza-integration") ||
           session.header?.delegationDepth > 0 || session.header?.parentSessionId) return decision;
+      if (follow && decision.messages.filter(x => x.source?.kind === "user").length === 1 &&
+          offered(session, directory)) {
+        const text = await submitChoice(directory, plainText(user.content));
+        if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory) return decision;
+        return appendNotice(decision, "baliza-choice", "Baliza · preferência do projeto", text);
+      }
+      if (!first || started.has(session)) return decision;
       started.add(session);
       const text = await integrationPrompt(directory);
       if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory ||
@@ -92,14 +143,22 @@ export function apply(ctx, config) {
       sessions.delete(session);
       return decision;
     }
-    const {review, warn} = state;
-    state.review = state.warn = false;
+    if (state.stop && !state.calls.size && typeof session.append === "function") {
+      sessions.delete(session);
+      session.append("user/message", message("baliza-alert", "Baliza · listagem repetida, turno pausado",
+        terminalStop), {surfaceOp:"append"});
+      return {kind:"reject"};
+    }
+    const {review, warn, terminalWarn} = state;
+    state.review = state.warn = state.terminalWarn = false;
     if (review) state.checked = true;
     const feedback = review ? await inspect(directory, session.id) : "";
-    const text = feedback || (warn ? notice : "");
+    const text = [feedback, terminalWarn ? terminalNotice : warn ? notice : ""].filter(Boolean).join("\n");
     if (!text || input.signal?.aborted || sessions.get(session) !== state ||
         ctx.workingDirectory.get(session) !== directory) return decision;
-    const summary = feedback ? "Baliza · revisão da arquitetura" : "Baliza · buscas sem resultado";
+    if (terminalWarn) state.notified = true;
+    const summary = terminalWarn ? "Baliza · consulta repetida" :
+      feedback ? "Baliza · revisão da arquitetura" : "Baliza · buscas sem resultado";
     return appendNotice(decision, "baliza-alert", summary, text);
   });
 }

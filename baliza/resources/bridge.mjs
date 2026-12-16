@@ -15,18 +15,40 @@ export function inProject(location) {
     return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(".."+sep);
   } catch { return false; }
 }
-export function integrationPrompt(location) {
-  return preferenceContext(location, "offer", "Confira baliza preference antes de integrar.");
+export const question = "Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar código e rodar verificações locais.";
+export const offer = 'O plugin registra a escolha. Antes de qualquer ferramenta, responda só com a frase abaixo, ' +
+  'sem acrescentar nada. Aguarde a resposta do usuário.\n' + question;
+
+export async function integrationPrompt(location) {
+  if (!inProject(location)) return "";
+  const event = {cwd:resolve(location), hook_event_name:"SessionStart", source:"startup"};
+  const prompt = await run(event, ["--preference-context","offer"], "", 4000);
+  return prompt.includes(question) ? offer : prompt;
 }
 
-export function integrationReminder(location) {
-  return preferenceContext(location, "reminder", "");
+export function plainText(parts) {
+  if (!Array.isArray(parts) || parts.length !== 1) return "";
+  const [part] = parts;
+  return part?.type === "text" && !part.synthetic && !part.ignored && typeof part.text === "string"
+    ? part.text.trim() : "";
 }
 
-function preferenceContext(location, kind, fallback) {
-  if (!inProject(location)) return Promise.resolve("");
-  const event = {cwd: resolve(location), hook_event_name: "SessionStart", source: "startup", reminder: kind === "reminder"};
-  return run(event, ["--preference-context", kind], fallback, 4000);
+export function asked(text) {
+  if (typeof text !== "string") return false;
+  const bare = text.replace(/[*_“”"]/gu, "").replace(/\s+/gu, " ").trim();
+  if (bare === question || bare === question.split("?")[0] + "?") return true;
+  // Some clients append a list of options. Never accept another question,
+  // instructions, a negation or arbitrary text after the original offer.
+  if (!bare.startsWith(question + " ")) return false;
+  return /^(?:responda |opções: )?sim, não(?:,| ou) depois(?: ou (?:escreva livremente|texto livre))?(?: [—-] a escolha será registrada pelo plugin)?\.?$/iu.test(bare.slice(question.length + 1));
+}
+
+export function submitChoice(location, answer) {
+  if (!inProject(location) || !answer || answer.length > 512 || /[\r\n]/.test(answer)) return Promise.resolve("");
+  const target = root ?? realpathSync(location);
+  const program = fileURLToPath(new URL(global ? "../onboarding.py" : "./runtime/baliza/onboarding.py", import.meta.url));
+  return execute(program, [target], answer,
+    "Baliza · Não foi possível confirmar a preferência. Informe a pendência sem repetir comandos.", state.timeoutMs);
 }
 
 export function inspect(location, sessionId) {
@@ -38,10 +60,14 @@ export function inspect(location, sessionId) {
 }
 
 function run(event, options, fallback, timeout) {
+  const args = global ? ["native"] : ["--root",root,"--base",state.baseline,
+    "--event",event.hook_event_name,...options,...(state.portable ? ["--portable"] : [])];
+  return execute(script, args, event, fallback, timeout);
+}
+
+function execute(program, args, event, fallback, timeout) {
   return new Promise((done) => {
-    const args = global ? ["native"] : ["--root",root,"--base",state.baseline,
-      "--event",event.hook_event_name,...options,...(state.portable ? ["--portable"] : [])];
-    const child = spawn(state.python, ["-B","-I","-S",script,...args],
+    const child = spawn(state.python, ["-B","-I","-S",program,...args],
       { shell: false, windowsHide: true, stdio:["pipe","pipe","ignore"] });
     let body="";
     let failed=false;

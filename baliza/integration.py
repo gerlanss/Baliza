@@ -292,7 +292,7 @@ def _undo(project, raw):
             del files[name]
         else:
             files[name] = original[name].decode("utf-8-sig")
-    final = Project(project.root, snapshot=(files, project.skipped), reuse=project)
+    final = Project(project.root, snapshot=(files, project.skipped), reuse=project, allow_empty=not names)
     original[RECEIPT] = None
     return current, original, final.overview(), audit(final)
 
@@ -381,6 +381,30 @@ def _apply(project, before, after, verify, *, undo, prepare=None, validate=None)
         lock.unlink(missing_ok=True)
 
 
+def initialize(root):
+    """A primeira aceitação cria apenas o mapa reversível, sem executar código do projeto."""
+    from types import SimpleNamespace
+    if preference.state(root)["status"] != "yes":
+        raise ValueError("integração sem consentimento")
+    project = Project(root, persist=False, allow_empty=True)
+    raw, private = _read(root, RECEIPT), _read(root, IGNORE)
+    existing = _read(root, MAP)
+    checked_map(existing)
+    summary = dict(files=len(project.records), skipped=len(project.skipped))
+    if raw is not None and private == PRIVATE and existing is not None:
+        from .map_sync import _validated_record
+        _validated_record(root, raw, existing)
+        return dict(summary, applied=False, integrated=True)
+    if any(item is not None for item in (raw, private, existing)):
+        raise ValueError("preferência salva. Confira o mapa e o registro de integração existentes")
+    before, after, _, _ = _plan(project, SimpleNamespace(annotate=[], extract=[]), None)
+    if before[MAP] is not None:
+        raise ValueError("o mapa foi criado durante a integração")
+    before.update({RECEIPT: None, IGNORE: None})
+    _apply(project, before, {IGNORE: PRIVATE, **after}, [], undo=False)
+    return dict(summary, applied=True, integrated=True)
+
+
 def _report(before, after, args, overview, pressure):
     edits = []
     for name, data in after.items():
@@ -463,7 +487,8 @@ def _run(args):
         if choice["status"] != "yes":
             # O agente encaminha a pergunta ao usuário. Nunca leia stdin em um gancho.
             return preference.emit({**choice, "applied": False}, text=args.format == "text", blocked=args.apply)
-    project = Project(root, persist=False)
+    project = Project(root, persist=False, allow_empty=args.undo or not (
+        args.auto or args.annotate or args.extract or args.verify))
     raw, private = _read(root, RECEIPT), _read(root, IGNORE)
     if private != (None if raw is None else PRIVATE):
         raise ValueError(f"registro local desprotegido ou modificado. Confira {IGNORE}")

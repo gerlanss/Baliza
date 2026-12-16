@@ -1,5 +1,5 @@
-import { inProject, inspect, integrationPrompt, integrationReminder } from "./bridge.mjs";
-import { missed, notice, probe, SearchLoop } from "./search-loop.mjs";
+import { asked, inProject, inspect, integrationPrompt, offer, plainText, submitChoice } from "./bridge.mjs";
+import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, TerminalLoop } from "./search-loop.mjs";
 
 const mutations = new Set(["bash", "edit", "write", "apply_patch"]);
 
@@ -8,14 +8,23 @@ function human(message) {
     message.parts.some(p => !p?.synthetic && !p?.ignored && ["text", "file"].includes(p?.type));
 }
 
-// Recognize the follow-up by its shape only. Neither the user's text nor
-// the answer to a question tool is evidence of an integration decision here.
 function reply(messages, id) {
   const assistant = messages[1];
-  if (assistant?.info?.role !== "assistant" || assistant.info.sessionID !== id) return false;
-  if (messages.length === 3) return human(messages[2]) && messages[2].info.sessionID === id;
-  return messages.length === 2 && Array.isArray(assistant.parts) &&
-    assistant.parts.some(p => p?.type === "tool" && p.tool === "question" && p.state?.status === "completed");
+  if (assistant?.info?.role !== "assistant" || assistant.info.sessionID !== id ||
+      assistant.info.error || !Array.isArray(assistant.parts)) return "";
+  const visible = assistant.parts.filter(p => !["reasoning","step-start","step-finish"].includes(p?.type));
+  if (messages.length === 3 && asked(plainText(visible)) && human(messages[2]) &&
+      messages[2].info.sessionID === id) return plainText(messages[2].parts);
+  // Only structured answers from the native question tool. Never parse its output text.
+  const [part] = visible;
+  const state = part?.state;
+  const questions = state?.input?.questions;
+  const answers = state?.metadata?.answers;
+  if (messages.length !== 2 || visible.length !== 1 || part?.type !== "tool" || part.tool !== "question" ||
+      state?.status !== "completed" || !Array.isArray(questions) || questions.length !== 1 ||
+      !asked(questions[0]?.question) || !Array.isArray(answers) || answers.length !== 1 ||
+      !Array.isArray(answers[0]) || answers[0].length !== 1 || typeof answers[0][0] !== "string") return "";
+  return answers[0][0].trim();
 }
 
 async function server({directory} = {}) {
@@ -48,13 +57,17 @@ async function server({directory} = {}) {
       const id = messages[0].info.sessionID;
       if (typeof id !== "string" || !id) return;
       const first = messages.length === 1 && !starts.has(id);
-      if (!first && !(starts.get(id)?.waiting && reply(messages, id))) return;
+      const previous = starts.get(id);
+      if (!first && (!previous?.waiting || messages.length < 2)) return;
       if (!inProject(directory)) return;
-      const request = {pending: true, first};
+      const initial = messages[0].info.id;
+      const answer = !first && previous.initial === initial ? reply(messages, id) : "";
+      if (!first && !answer) return remember(id);
+      const request = {pending: true, first, initial};
       remember(id, request);
       // Keep only the local reference while awaiting. A child-session event,
       // deletion or cancellation can invalidate this entry in the meantime.
-      request.prompt = await (first ? integrationPrompt(directory) : integrationReminder(directory));
+      request.prompt = await (first ? integrationPrompt(directory) : submitChoice(directory, answer));
     },
     "experimental.chat.system.transform": async (input, output) => {
       const id = input?.sessionID;
@@ -63,7 +76,15 @@ async function server({directory} = {}) {
       remember(id);
       if (!Array.isArray(output?.system) || !inProject(directory)) return;
       if (!output.system.includes(request.prompt)) output.system.push(request.prompt);
-      if (request.first) remember(id, {waiting: true});
+      if (request.first && request.prompt === offer) remember(id, {waiting:true, initial:request.initial});
+    },
+    "tool.execute.before": async (input, output) => {
+      const blocked = sessions.get(input?.sessionID)?.blocked;
+      if (!blocked || !inProject(directory)) return;
+      const action = terminalProbe(input.tool, output?.args) ?? probe(input.tool, output?.args);
+      if (action?.hash && blocked.has(action.hash)) {
+        throw new Error("Baliza · Listagem repetida. Use o resultado anterior ou peça o caminho ao usuário.");
+      }
     },
     "tool.execute.after": async (input, output) => {
       const id = input?.sessionID;
@@ -72,15 +93,30 @@ async function server({directory} = {}) {
         return;
       }
       const query = probe(input?.tool, input?.args);
-      if (typeof id === "string" && id && missed(query, output.output, output.metadata)) {
-        const loop = sessions.get(id) ?? new SearchLoop();
-        sessions.set(id, loop);
+      const terminal = terminalProbe(input?.tool, input?.args) ??
+        listingProbe(query, output.output, output.metadata, null, sessions.get(id)?.terminal?.listing);
+      if (typeof id === "string" && id && (terminal || missed(query, output.output, output.metadata))) {
+        const state = sessions.get(id) ?? {};
+        sessions.set(id, state);
         // Bound memory even if a client never signals idle or deletion.
         if (sessions.size > 128) sessions.delete(sessions.keys().next().value);
-        if (loop.add(query) && !output.output.endsWith(notice)) output.output += "\n\n" + notice;
-        return;
+        if (!terminal) {
+          state.terminal = state.blocked = state.last = null;
+          state.search ??= new SearchLoop();
+          if (state.search.add(query) && !output.output.endsWith(notice)) output.output += "\n\n" + notice;
+          return;
+        }
+        state.search = null;
+        state.terminal ??= new TerminalLoop();
+        const {warn, stop} = state.terminal.add(terminal, output.output, output.metadata);
+        const current = query?.hash ?? terminal.hash;
+        state.blocked = stop ? new Set([current,state.last]) : null;
+        state.last = current;
+        if (warn) output.output += "\n\n" + terminalNotice;
+        if (terminal.listing) return;
+      } else {
+        sessions.delete(id);
       }
-      sessions.delete(id);
       if (!mutations.has(input?.tool)) return;
       const text = await inspect(directory, id);
       if (text) output.output += "\n\n" + text;

@@ -227,7 +227,7 @@ def _enclosing(symbols, line):
 
 
 class Project:
-    def __init__(self, root, *, persist=True, snapshot=None, reuse=None, historical=False):
+    def __init__(self, root, *, persist=True, snapshot=None, reuse=None, historical=False, allow_empty=False):
         self.root = root.resolve()
         if snapshot is None:
             self.files, self.skipped = read(self.root)
@@ -246,7 +246,7 @@ class Project:
             extra = _records(self.man, changed, historical and reuse.persistent, historical=historical)
             self.records = {p: extra[p] if p in extra else reuse.records[p] for p in self.files
                             if PurePosixPath(p).suffix.lower() in LANGUAGES}
-        if not self.records:
+        if not self.records and (not allow_empty or self.skipped):
             raise ValueError("nenhuma fonte analisável. Confira as extensões, os limites de tamanho e UTF-8.")
         self.aliases = _aliases(self.files)
         self.symbols = defaultdict(list)

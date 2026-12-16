@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 const load = name => import(pathToFileURL(resolve("..", name)));
 const {Baliza} = await load("opencode/index.mjs");
 const {apply} = await load("harness/index.mjs");
-const {notice, missed, probe} = await load("opencode/search-loop.mjs");
+const {notice, missed, probe, terminalNotice, terminalStop} = await load("opencode/search-loop.mjs");
 const root = process.cwd();
 const outside = resolve("..");
 const empty = "No files found";
@@ -20,6 +20,11 @@ assert.equal(missed(probe("grep"), "No matches found", {total:5}), false);
 assert.equal(missed(probe("glob"), empty, {count:0,truncated:true}), false);
 assert.equal(missed(probe("glob"), empty, null, {code:"SEARCH_FAILED"}), false);
 assert.equal(missed(probe("bash"), empty), false);
+const metadata = [".baliza\\preferences\\.gitignore", ".baliza\\preferences\\integracao.txt"];
+assert.equal(missed(probe("glob",{pattern:"**"}),metadata.join("\n"),{total:2}),true);
+assert.equal(missed(probe("glob",{pattern:".baliza/**"}),"",{paths:metadata,total:2}),false);
+assert.equal(missed(probe("glob",{pattern:"*"}),"",{paths:[...metadata,"src/index.js"],total:3}),false);
+assert.equal(missed(probe("read",{filePath:"file.txt"}),metadata.join("\n")),false);
 
 const hooks = await Baliza({directory:root});
 async function search(sessionID, tool, pattern=absent, text=empty, api=hooks) {
@@ -41,6 +46,33 @@ for (let i=0; i<3; i++) assert.equal(await search("A", "glob"), i===2);
 await hooks.event({event:{type:"session.idle", properties:{sessionID:"A"}}});
 for (let i=0; i<3; i++) assert.equal(await search("A", "glob"), i===2);
 assert.equal(await search("B", "grep"), false);
+const shell = {tool:"bash",sessionID:"terminal",args:{command:"ls -la"}};
+for (let n=1;n<=5;n++) {
+  const output = {output:"result"};
+  await hooks["tool.execute.before"](shell,shell);
+  await hooks["tool.execute.after"](shell,output);
+  assert.equal(output.output.includes(terminalNotice),n===3);
+}
+await assert.rejects(hooks["tool.execute.before"](shell,shell),/Listagem repetida/);
+await hooks["tool.execute.before"](shell,{args:{command:"npm test"}});
+await hooks.event({event:{type:"session.idle",properties:{sessionID:"terminal"}}});
+await hooks["tool.execute.before"](shell,shell);
+
+const globs = ["**/*", "**/*.js"].map(pattern => ({
+  tool:"glob", sessionID:"files",args:{pattern},
+}));
+for (let n=0;n<6;n++) {
+  const input = globs[n%2];
+  const output = {output:n%2 ? "src/index.js" : "src/index.js\nREADME.md"};
+  await hooks["tool.execute.before"](input,input);
+  await hooks["tool.execute.after"](input,output);
+  assert.equal(output.output.includes(terminalNotice), n===3);
+}
+for (const input of globs) {
+  await assert.rejects(hooks["tool.execute.before"](input,input),/Listagem repetida/);
+}
+await hooks["tool.execute.after"]({sessionID:"files",tool:"read",args:{filePath:"src/index.js"}},{output:"const x=1"});
+await hooks["tool.execute.before"](globs[0],globs[0]);
 
 let directory = root;
 const handlers = {};
@@ -78,6 +110,37 @@ function batch() {
 send(a,"turn/end");
 batch();
 assert.equal(await step(a),notice);
+const stopped = [];
+a.append = (kind, note) => stopped.push([kind,note.content[0].text]);
+for (const name of ["pwsh","glob"]) {
+  send(a,"turn/start");
+  for (let n=1;n<=5;n++) {
+    const args = name==="glob" ? {pattern:n%2 ? "*" : "**/*"} : {command:"Get-ChildItem -Force"};
+    const text = name==="glob" ? metadata.join("\n") : "count=0";
+    send(a,"tool/call",{callId:"shell",name,arguments:JSON.stringify(args)});
+    send(a,"tool/result",{message:{toolCallId:"shell",content:[{type:"text",text}]}});
+    const out = await handlers["agent/pre-step"]({agent:{session:a}},async()=>({kind:"enter",messages:[]}));
+    if (n === 5) assert.deepEqual(out,{kind:"reject"});
+    else assert.equal(out.messages[0]?.content[0]?.text,n===3 ? terminalNotice : undefined);
+  }
+  assert.deepEqual(stopped.pop(),["user/message",terminalStop]);
+  send(a,"turn/end");
+  assert.equal(await step(a),undefined);
+}
+for (const changed of [true,false]) {
+  send(a,"turn/start");
+  for (let n=0;n<6;n++) {
+    const {args} = globs[n%2];
+    const text = (n%2 ? "src/index.js" : "src/index.js\nREADME.md") + (changed && n>=4 ? "\nnew.js" : "");
+    send(a,"tool/call",{callId:"list",name:"glob",arguments:JSON.stringify(args)});
+    send(a,"tool/result",{message:{toolCallId:"list",content:[{type:"text",text}]}});
+    const out = await handlers["agent/pre-step"]({agent:{session:a}},async()=>({kind:"enter",messages:[]}));
+    if (n===5 && !changed) assert.deepEqual(out,{kind:"reject"});
+    else assert.equal(out.messages[0]?.content[0]?.text,n===3 ? terminalNotice : undefined);
+  }
+  assert.equal(stopped.length,changed ? 0 : 1);
+  stopped.length = 0;
+}
 send(a,"turn/end");
 batch();
 call(a,"hit");

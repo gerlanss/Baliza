@@ -8,7 +8,7 @@ const [python, source] = process.argv.slice(2);
 const load = path => import(pathToFileURL(resolve("..", path)));
 const {Baliza} = await load("opencode/index.mjs");
 const {apply} = await load("harness/index.mjs");
-const {integrationPrompt, integrationReminder} = await load("harness/bridge.mjs");
+const {integrationPrompt} = await load("harness/bridge.mjs");
 const root = process.cwd();
 const outside = resolve("..");
 const subdir = resolve("payments");
@@ -18,12 +18,10 @@ const setChoice = (...args) => JSON.parse(execFileSync(python, [
 ], {cwd:source, encoding:"utf8"}));
 const prompt = await integrationPrompt(root);
 assert.ok(prompt.includes("Quer integrar a Baliza neste projeto?"));
-assert.ok(prompt.includes("baliza preference --answer"));
+assert.ok(prompt.includes("O plugin registra"));
+assert.ok(!prompt.includes("--answer"));
 assert.ok(Buffer.byteLength(prompt) <= 300);
 assert.equal(await integrationPrompt(outside), "");
-const hint = await integrationReminder(root);
-assert.ok(hint.includes("baliza preference --answer"));
-assert.ok(!hint.includes("?"));
 
 const oc = await Baliza({directory:subdir});
 function request(id, role="user") {
@@ -48,7 +46,7 @@ assert.equal(await start("one"), "");
 assert.equal(await transform(oc, "one"), "");
 const follow = id => transform(oc,id,[request(id), request(id,"assistant"), request(id)]);
 await oc.event({event:{type:"session.idle", properties:{sessionID:"one"}}});
-assert.equal(await follow("one"), hint);
+assert.equal(await follow("one"), "");
 assert.equal(await follow("one"), "");
 assert.equal(await follow("resumed"), "");
 assert.equal(await start("other", await Baliza({directory:outside})), "");
@@ -57,7 +55,7 @@ assert.equal(await start("child"), "");
 assert.equal(await start("tool"), prompt);
 const reply = {info:{role:"assistant",sessionID:"tool"},
                parts:[{type:"tool",tool:"question",state:{status:"completed"}}]};
-assert.equal(await transform(oc,"tool",[request("tool"),reply]), hint);
+assert.equal(await transform(oc,"tool",[request("tool"),reply]), "");
 assert.equal(await transform(oc,"tool",[request("tool"),reply]), "");
 assert.equal(await start("pending"), prompt);
 
@@ -92,7 +90,6 @@ for (const [value,status] of [["Não","no"],["Depois","later"],["Só o mapa","cu
   assert.equal(await first(session()), "");
   assert.equal(await start(status), "");
   assert.equal(await follow("pending"), "");
-  assert.equal(await integrationReminder(root), "");
   assert.equal(setChoice().answer, value);
 }
 assert.equal(setChoice("--reset").status,"ask");

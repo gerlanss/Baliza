@@ -26,14 +26,13 @@ def integration_prompt(root, *, compact=False, reminder=False):
     if status != "ask":
         return ""
     if reminder:
-        return ("Só se o usuário respondeu à pergunta explícita de integração da Baliza, "
-                "salve essa resposta literal na raiz com baliza preference --answer. "
-                "Não deduza consentimento de outra resposta. Só com yes, use baliza integrate --auto.")
+        return ("Somente se o usuário respondeu à pergunta explícita de integração da Baliza, "
+                "salve a resposta literal na raiz com baliza preference --answer TEXTO --apply. "
+                "Nunca deduza consentimento de outra resposta.")
     if compact:
-        return "Faça a pergunta de baliza preference e grave a resposta com --answer."
+        return "Pergunte via baliza preference e use --answer TEXTO --apply."
     return (f'Primeiro pergunte “{OFFER}” Aceite Sim, Não, Depois ou texto livre. '
-            "Aguarde e salve a resposta literal na raiz com baliza preference --answer. "
-            "Só com yes, use baliza integrate --auto.")
+            "Aguarde a resposta e use na raiz baliza preference --answer TEXTO --apply com o texto literal.")
 
 
 def _classify(answer):
@@ -89,12 +88,14 @@ def state(root, *, include_answer=False):
     return result
 
 
-def update(root, *, answer=None, reset=False):
+def update(root, *, answer=None, reset=False, first_only=False):
     from .install import atomic
     if not root.is_dir():
         raise ValueError("raiz de projeto ausente")
     if answer is not None or reset:
         original = _read(root, FILE)
+        if first_only and original is not None:
+            raise ValueError("já existe uma preferência neste projeto")
         target = confined(root, FILE)
         if reset:
             if original is not None:
@@ -111,7 +112,11 @@ def update(root, *, answer=None, reset=False):
                 raise ValueError(f"preservado arquivo preexistente em {IGNORE}")
             if _read(root, FILE) != original:
                 raise ValueError("a resposta mudou durante a gravação")
-            if original != raw:
+            if first_only:
+                # A resposta de outra sessão ou uma edição manual têm precedência.
+                with target.open("xb") as handle:
+                    handle.write(raw)
+            elif original != raw:
                 atomic(target, raw)
     return state(root, include_answer=True)
 

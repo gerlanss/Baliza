@@ -122,6 +122,7 @@ def main(argv=None):
     choice=pref.add_mutually_exclusive_group()
     choice.add_argument("--answer","--resposta",metavar="TEXTO",help="guardar a resposta literal do usuário")
     choice.add_argument("--reset",action="store_true",help="esquecer a resposta para voltar a perguntar")
+    pref.add_argument("--apply",action="store_true",help="registrar a primeira decisão e criar o mapa se afirmativa")
     output_options(pref)
     integrate=s.add_parser("integrate",aliases=["integrar"],help="planeja o mapa, a documentação e a divisão de funções")
     mode=integrate.add_mutually_exclusive_group()
@@ -185,7 +186,11 @@ def main(argv=None):
             return report(Project(a.root,persist=False),a)
         if a.cmd in {"preference","preferencia"}:
             from .preference import update, emit
-            result=update(a.root.resolve(),answer=a.answer,reset=a.reset)
+            if a.apply:
+                from .onboarding import decide
+                result=decide(a.root.resolve(),a.answer)
+            else:
+                result=update(a.root.resolve(),answer=a.answer,reset=a.reset)
             return emit(result,text=a.format=="text")
         if a.cmd in {"integrate","integrar"}:
             from .integration import run

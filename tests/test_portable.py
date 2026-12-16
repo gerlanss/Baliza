@@ -156,15 +156,20 @@ class Portable(unittest.TestCase):
         self.assertEqual(remove(self.root,True)["action"],"removed")
         self.assertFalse(script.exists())
 
-    def test_portable_receipt_from_106_is_still_recognized(self):
+    def test_portable_receipts_before_onboarding_are_still_recognized(self):
         self.repo()
-        install(self.root, True, portable=True)
         receipt = self.root/".baliza/install.json"
-        state = json.loads(receipt.read_bytes())
-        state["version"] = "1.0.6"
-        receipt.write_text(json.dumps(state), encoding="utf8")
-        self.assertFalse(inspect(self.root, read_state(self.root))["hook_mismatch"])
-        self.assertEqual(remove(self.root, True)["action"], "removed")
+        for version in ("1.0.6", "1.2.0"):
+            with self.subTest(version=version):
+                install(self.root, True, portable=True)
+                state = json.loads(receipt.read_bytes())
+                state["version"] = version
+                new_file = ".baliza/runtime/baliza/onboarding.py"
+                del state["files"][new_file]
+                (self.root/new_file).unlink()
+                receipt.write_text(json.dumps(state), encoding="utf8")
+                self.assertFalse(inspect(self.root, read_state(self.root))["hook_mismatch"])
+                self.assertEqual(remove(self.root, True)["action"], "removed")
 
     def test_portable_bundles_load_real_checker(self):
         self.repo()

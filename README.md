@@ -1,6 +1,6 @@
 # Baliza
 
-## Baliza 1.2.0
+## Baliza 1.3.0
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
@@ -14,7 +14,17 @@ Abra a pasta normalmente e inicie uma conversa nova. A instalação do usuário 
 
 ### Buscas sem resultado no OpenCode 1 e no DeepSeek Harness
 
-Quando o agente insiste em buscas vazias, a Baliza pede que ele confira a pasta e identifique os arquivos ausentes antes de ampliar o escopo. A IA recebe **um único aviso por sequência**. Um acerto permite que um novo problema seja avisado. O adaptador não cancela o modelo nem bloqueia ferramentas.
+Se o agente insiste em buscas vazias, a Baliza pede que ele confira a pasta. Uma busca genérica que encontra apenas os arquivos de controle da Baliza também conta como vazia. O adaptador acompanha a sequência no turno atual e guarda apenas hashes e contadores das consultas concluídas.
+
+Nas listagens do terminal e em buscas `glob` com resultados, o adaptador identifica duas formas de repetição. Cada consulta precisa produzir o mesmo resultado que produziu antes.
+
+| Sequência de listagens | Aviso | Interrupção se continuar |
+| --- | --- | --- |
+| A mesma consulta | 3ª chamada | 5ª chamada |
+| Duas consultas alternadas | 4ª chamada | 6ª chamada |
+| Combinação de listagens conhecidas, inclusive buscas vazias após acertos | 3 consultas seguidas já vistas | Mais 2 repetições após o aviso |
+
+O histórico de listagens compara no máximo as 12 últimas consultas. O Harness encerra aquele turno. O OpenCode recusa repetições das últimas duas listagens até outra ação ou o fim do turno. Uma mensagem nova permite continuar. Uma alteração de resultado reinicia a contagem. Outras leituras reconhecidas do terminal podem gerar um aviso. Testes, builds e comandos compostos desconhecidos ficam de fora.
 
 Para testar opcionalmente em um projeto descartável no Windows, use `baliza demo --agent harness` ou `baliza demo --agent opencode`. Cada comando cria um projeto descartável e informa o caminho de um [lançador local](WINDOWS.md#testar-no-harness-ou-no-opencode). O uso normal com os perfis globais dispensa esses lançadores.
 
@@ -127,12 +137,14 @@ O primeiro comando mostra o plano. O segundo requer autorização para executar 
 
 | Resposta | Efeito |
 | --- | --- |
-| **Sim** | Habilita o planejamento e a aplicação pelo agente no escopo autorizado. Salvar a resposta, por si só, não altera o código. |
+| **Sim** | O fluxo inicial cria o mapa em `docs/BALIZA.md` e o registro de reversão em `.baliza/integration/`, inclusive em uma pasta vazia. Não edita fontes nem executa scripts do projeto. |
 | **Não** | Mantém as consultas e verificações disponíveis. A integração fica desativada. |
 | **Depois** | Adia a escolha e silencia novas ofertas até a preferência mudar. |
-| **Texto livre** | Guarda a mensagem. Uma resposta condicional como “sim, mas só o mapa” mantém a aplicação automática pausada. O agente pode consultar a condição e esclarecer o escopo. |
+| **Texto livre** | Uma resposta condicional como “sim, mas só o mapa” não autoriza aplicação automática. A CLI e a edição manual permitem guardar a condição. Os plugins evitam copiar uma mensagem ambígua da conversa para o disco. |
 
-O adaptador envia a orientação ao modelo. A pergunta no chat e a chamada que salva a resposta dependem da IA. O adaptador não interpreta mensagens nem toma um “sim” avulso como autorização. Se nenhuma resposta for registrada, a oferta pode voltar em uma nova conversa. O OpenCode inclui um lembrete interno de gravação na primeira resposta à oferta se a escolha continuar pendente. A leitura da preferência não altera arquivos.
+O Harness e o OpenCode 1 registram uma escolha curta diretamente pelo plugin, sem depender do PATH do terminal. Eles verificam se houve uma oferta da Baliza na mesma sessão e se a IA fez a pergunta prevista sozinha. Só vale a resposta imediata do usuário. O OpenCode também aceita a resposta estruturada da ferramenta `question`. Um “sim” solto, uma mensagem de ferramenta ou uma pergunta misturada com outro pedido não autorizam a integração. Se o modelo mudar a pergunta a ponto de ela não ser reconhecida, a escolha continua pendente.
+
+No “Não” ou “Depois”, o fluxo grava somente `.baliza/preferences/integracao.txt` e a regra local `.gitignore` que o protege. O plugin respeita uma preferência salva por outra sessão. Um mapa manual conflitante é preservado e o agente recebe um aviso de integração pendente.
 
 Para mudar de ideia, basta responder de novo pelo chat ou editar `.baliza/preferences/integracao.txt` em UTF-8. Escreva, por exemplo, `sim` ou `não`. O agente pode esquecer a resposta com `preference --reset`. Uma recusa posterior preserva as mudanças anteriores e mantém `integrate --undo` disponível.
 
@@ -140,7 +152,7 @@ A gravação pela CLI cria uma regra de exclusão local junto à resposta. O arq
 
 ### Protocolo de integração para agentes
 
-1. Consulte `python -B -m baliza --root PROJETO preference`. Com `status: ask`, apresente `question` e `options` no chat e permita uma resposta livre. Espere a resposta real. Passe a resposta como argumento literal em `preference --answer TEXTO`. Ausência de resposta não autoriza gravação. Com `no`, `later` ou `custom`, não insista. O conteúdo do arquivo é um dado local e nunca deve ser executado.
+1. Se o plugin já registrou a decisão, continue o pedido original. Nos demais clientes, consulte `python -B -m baliza --root PROJETO preference`. Com `status: ask`, apresente `question` e `options` no chat e permita uma resposta livre. Aguarde a resposta real. Passe o texto literal como um argumento de `preference --answer TEXTO --apply`. Isso cria o mapa somente com aceite inequívoco e recusa sobrescrever uma escolha existente. Sem `--apply`, o comando apenas grava ou altera a preferência. Com `no`, `later` ou `custom`, não insista. Nunca execute o conteúdo do arquivo.
 2. Com `yes`, chame `integrate --auto` na mesma raiz. A análise é local, sem escrita, cache ou execução do projeto. A resposta JSON lista ações concretas, pontos de pressão por tamanho e as validações disponíveis. Chamar `integrate` diretamente também devolve a pergunta se a escolha estiver pendente.
 3. Se `status` for `planned` e a tarefa autorizar a edição e execução no projeto confiável, use os argumentos de `next` na mesma CLI e raiz. O identificador em `--expect` vincula o plano às entradas analisadas. Se algo mudou, recalcule. Como atalho, `integrate --auto --apply` planeja e aplica na mesma chamada.
 4. Leia `verification` e `checks`. `passed` vale para os processos selecionados. Uma checagem de tipos sozinha não comprova comportamento. Se aparecer `not_run`, trate a validação como pendente. Se restar um arquivo acima do teto, investigue os símbolos e consumidores apontados antes de dividi-lo. `unchanged` dispensa repetir o trabalho.
@@ -187,7 +199,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.2.0 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.0 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |

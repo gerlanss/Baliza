@@ -78,6 +78,42 @@ class Preference(unittest.TestCase):
             self.cli("integrate", "--auto", "--apply", fails=True)
         self.assertFalse((self.root/MAP).exists())
 
+    def test_first_answer_applies_only_map_and_allows_undo_with_no_sources_or_git(self):
+        (self.root/"price.py").unlink()
+        self.cli("preference", "--apply", fails=True)
+        self.assertFalse(self.answer.exists())
+        with patch("subprocess.run", side_effect=AssertionError("comando indevido")):
+            choice = self.cli("preference", "--answer", "Sim", "--apply")
+            self.assertTrue(choice["applied"])
+            self.assertTrue(choice["integrated"])
+            self.assertEqual(choice["files"], 0)
+            self.assertTrue((self.root/MAP).is_file())
+            self.assertTrue((self.root/RECEIPT).is_file())
+            self.cli("integrate", "--undo", "--apply")
+            self.assertFalse((self.root/MAP).exists())
+            self.assertFalse((self.root/RECEIPT).exists())
+
+    def test_first_answer_never_overwrites_a_saved_decision_or_runs_code(self):
+        for i, answer in enumerate(("Não", "Depois", "Sim, mas só depois", "Sim")):
+            root = self.project(str(i))
+            (root/"test_price.py").write_text("raise AssertionError('unexpected execution')")
+            with patch("subprocess.run", side_effect=AssertionError("comando indevido")):
+                result = self.cli("preference","--answer",answer,"--apply",root=root)
+            self.assertEqual(result["applied"],answer=="Sim")
+            self.assertEqual((root/MAP).exists(),answer=="Sim")
+            self.assertEqual((root/RECEIPT).exists(),answer=="Sim")
+            self.assertEqual((root/"price.py").read_bytes(),SOURCE)
+            self.cli("preference","--answer","Sim","--apply",root=root,fails=True)
+            self.assertEqual(self.cli("preference",root=root)["answer"],answer)
+
+    def test_first_answer_keeps_a_handwritten_map_and_reports_the_conflict(self):
+        (self.root/MAP).parent.mkdir()
+        (self.root/MAP).write_bytes(b"manual")
+        self.cli("preference","--answer","sim","--apply",fails=True)
+        self.assertEqual(self.cli("preference")["status"], "yes")
+        self.assertEqual((self.root/MAP).read_bytes(),b"manual")
+        self.assertFalse((self.root/RECEIPT).exists())
+
     def test_rejected_answer_does_not_destroy_previous_choice_or_manual_ignore_rules(self):
         self.cli("preference", "--answer", "Não")
         before = self.files()

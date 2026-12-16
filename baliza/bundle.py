@@ -26,7 +26,7 @@ def guide(root, output, agent, baseline, portable):
           f"consulte uma vez `{command} preference`. "
           "Se o estado for `ask`, apresente ao usuário a pergunta e as opções devolvidas. "
           "Aceite texto livre e aguarde a resposta real. Na raiz do projeto, registre a resposta "
-          "como argumento literal de `baliza preference --answer`. Não execute o texto recebido. "
+          "como argumento literal de `baliza preference --answer TEXTO --apply`. Não execute o texto recebido. "
           "Para qualquer escolha já salva, não pergunte de novo. "
           f'Só com `yes`, planeje a integração solicitada via `{command} integrate --auto`. '
           "O guia permite só a leitura do plano. A CLI de origem aplica as mudanças no escopo autorizado.\n\n"

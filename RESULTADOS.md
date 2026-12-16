@@ -1,5 +1,30 @@
 # Estado do piloto
 
+## Baliza 1.3.0
+
+Os 544 testes automatizados passaram. Após os ajustes nas listagens do PowerShell e nas buscas alternadas, repetimos 27 testes de instalação e adaptadores, incluindo a reprodução de 75 chamadas iguais com eventos sintéticos. A instalação de usuário ficou na versão 1.3.0 e uma segunda prévia confirmou que não restavam mudanças.
+
+O ensaio usou o DeepSeek Harness em modo headless, o Qwen4 de 35B A3B servido pelo Strata local e pastas descartáveis sem Git. A CLI da Baliza ficou fora do PATH do agente. As ferramentas foram restritas a operações de teste. Cada rodada começou em uma sessão nova e o segundo turno retomou o mesmo identificador.
+
+| Pedido e resposta | Resultado observado na repetição final |
+| --- | --- |
+| Localizar o cálculo em pasta vazia, “Sim” | O plugin gravou a preferência, o mapa e o recibo. O modelo pediu o caminho do código. |
+| Mesmo pedido, “Não” e “Depois” | Em cada caso foram criados somente a preferência e seu `.gitignore`. O modelo pediu o caminho do código. |
+| Localizar o cálculo com uma fonte, “Sim” | O modelo encontrou `checkout.py` e explicou `total(items)`. |
+| Explicar o total em um projeto com cinco fontes, “Sim” | Na última execução, o modelo identificou `app.py`, `sales/receipt.py` e `sales/offers.py`. Calculou corretamente 9.900 centavos para itens de 6.000 e 4.000, desconto de 1.000 e entrega de 900. |
+
+Nos três ensaios com pasta vazia, o modelo fez a pergunta e respondeu ao segundo turno sem chamadas de ferramenta. Nas tentativas iniciais, as restrições do ensaio impediram algumas consultas. Também observamos buscas com padrões diferentes retornando apenas os arquivos de controle da Baliza. Ajustamos o tratamento de pasta vazia e de resultados internos antes de repetir. O resultado descreve essas execuções e pode variar com o modelo.
+
+Com um provedor local programado, o Harness registrou um aviso na terceira listagem repetida, encerrou o turno na quinta e aceitou o turno seguinte. Uma interrupção anterior à decisão não transformou uma resposta avulsa em consentimento. As verificações exercitaram também respostas condicionais, sem oferta, para outra pergunta e para perguntas misturadas.
+
+Em um projeto com cinco fontes, o Qwen4 chegou a alternar `**/*.py` e `**/*` mesmo depois de ler todos os arquivos. Reproduzimos essa sequência com resultados úteis no Harness. Após o ajuste, o quarto resultado alternado disparou o aviso e o sexto encerrou o turno. O turno seguinte foi aceito e os cinco arquivos foram preservados. Um teste separado verificou que a troca do conteúdo retornado impede a pausa.
+
+O modelo também tentou alternar buscas vazias e listagens já conhecidas. Na reprodução com nove chamadas programadas no Harness, o aviso saiu na sétima e a pausa na nona. O limite de chamadas usado no ensaio local é independente dessa proteção. Nas tentativas que atingiram esse limite antes de uma resposta, o servidor de teste devolveu erro.
+
+Na execução final com cinco fontes, o Qwen4 leu o mapa e citou a seção “Responsabilidades observadas”. Conferimos a relação `checkout → amount_due → discount` nessa seção e nos fontes originais, que permaneceram intactos. O modelo resolveu a tarefa sem acionar o aviso de repetição. Essa observação confirma o uso do mapa. A contribuição da Baliza para o acerto exigiria uma comparação controlada.
+
+No OpenCode 1 com provedor programado, passaram oito cenários em pastas vazias. Exercitamos “Sim”, “Não”, “Depois” e “Sim” para uma pergunta diferente, por texto e pela ferramenta `question`. Nenhum projeto recebeu arquivos antes da decisão. O ensaio com o Qwen4 ocorreu apenas no Harness.
+
 ## Baliza 1.2.0
 
 Passaram os 541 testes da Baliza.

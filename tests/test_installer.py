@@ -128,6 +128,7 @@ class Installer(unittest.TestCase):
         for agent in ("opencode","harness"):
             self.cli("bundle","--agent",agent,"--output",str(self.root.parent/agent))
         self.run_ok(["node",str(HOME/"tests/search_loop.mjs")],cwd=self.root,timeout=30)
+        self.run_ok(["node",str(HOME/"tests/terminal_loop.mjs")],cwd=self.root,timeout=30)
 
     @unittest.skipUnless(shutil.which("node"), "Node indisponível")
     def test_first_turn_and_shared_consent_in_both_bundles(self):
@@ -136,6 +137,8 @@ class Installer(unittest.TestCase):
         self.run_ok(["node",str(HOME/"tests/agent_start.mjs"),sys.executable,str(HOME)],
                     cwd=self.root,timeout=60)
         self.assertFalse((self.root/".baliza/integration/last.json").exists())
+        self.run_ok(["node",str(HOME/"tests/agent_choices.mjs"),sys.executable,str(HOME)],
+                    cwd=self.root,timeout=60)
 
     @unittest.skipUnless(shutil.which("node"), "Node indisponível")
     def test_bundles_run_real_checker_through_simulated_hosts(self):
