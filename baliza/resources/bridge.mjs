@@ -6,6 +6,30 @@ const state = JSON.parse(readFileSync(new URL("./project.json", import.meta.url)
 const global = state.mode === "user";
 const script = fileURLToPath(new URL(global ? "../global_hook.py" : "./runtime/baliza/hook_runtime.py", import.meta.url));
 const root = global ? null : realpathSync(state.root);
+// The managed CLI is relative to the installed plugin, never to the project.
+const launcher = global && process.platform === "win32"
+  ? fileURLToPath(new URL("../../../bin/baliza.cmd", import.meta.url)) : "";
+
+export function cliFallback() {
+  try {
+    if (!launcher || !statSync(launcher).isFile()) return "";
+  } catch { return ""; }
+  const path = launcher.replaceAll("'", "''");
+  return "Baliza · Se o comando baliza não estiver no PATH, no PowerShell use & '" +
+    path + "' seguido dos mesmos argumentos. Não procure o executável.";
+}
+
+export function missingCli(tool, args, text) {
+  if (!["pwsh","powershell","bash","shell","terminal","exec_command"].includes(
+      typeof tool === "string" ? tool.toLowerCase().replace(/\.exe$/, "") : "")) return false;
+  if (typeof args === "string") {
+    try { args = JSON.parse(args); } catch { return false; }
+  }
+  const command = args?.command ?? args?.cmd ?? args?.script;
+  if (typeof command !== "string" || !/^\s*baliza(?:\.cmd)?(?:\s|$)/i.test(command)) return false;
+  return typeof text === "string" && text.length < 32768 &&
+    /(?:CommandNotFoundException|(?:baliza(?:\.cmd)?\s*:\s*)?(?:o termo|the term)\s+['"]?baliza(?:\.cmd)?['"]?\s+(?:não é reconhecido|is not recognized)|(?:^|\n)(?:[^:\r\n]+:\s*)?baliza(?:\.cmd)?:\s*(?:command not found|not found))/im.test(text);
+}
 
 export function inProject(location) {
   if (typeof location !== "string" || !isAbsolute(location)) return false;
@@ -43,12 +67,17 @@ export function asked(text) {
   return /^(?:responda |opções: )?sim, não(?:,| ou) depois(?: ou (?:escreva livremente|texto livre))?(?: [—-] a escolha será registrada pelo plugin)?\.?$/iu.test(bare.slice(question.length + 1));
 }
 
-export function submitChoice(location, answer) {
+export async function submitChoice(location, answer) {
   if (!inProject(location) || !answer || answer.length > 512 || /[\r\n]/.test(answer)) return Promise.resolve("");
   const target = root ?? realpathSync(location);
   const program = fileURLToPath(new URL(global ? "../onboarding.py" : "./runtime/baliza/onboarding.py", import.meta.url));
-  return execute(program, [target], answer,
+  const response = await execute(program, [target], answer,
     "Baliza · Não foi possível confirmar a preferência. Informe a pendência sem repetir comandos.", state.timeoutMs);
+  if (/^Baliza · (?:Mapa criado|Integração concluída)\./.test(response)) {
+    const fallback = cliFallback();
+    return [response, fallback].filter(Boolean).join("\n");
+  }
+  return response;
 }
 
 export function inspect(location, sessionId) {

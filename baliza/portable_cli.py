@@ -49,7 +49,7 @@ def _command(root, args):
 
 def _changes(project, base):
     if not (project.root/".git").exists():
-        raise ValueError("a comparação exige uma raiz Git própria ou check --all")
+        raise ValueError("a comparação exige uma raiz Git própria. Sem Git, use maintain ou --portable check --all")
     changed, ref = scope(project.root, base, False)
     return set(project.records).intersection(changed), ref
 

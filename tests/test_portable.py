@@ -112,6 +112,14 @@ class Portable(unittest.TestCase):
             self.assertIn("scenarios",tests)
             self.cli("--portable","check","--performance",code=2)
 
+    def test_new_project_guidance_uses_portable_check_without_git(self):
+        self.assertFalse((self.root/".git").exists())
+        with redirect_stderr(StringIO()) as err:
+            self.cli("--portable","check",code=2)
+        self.assertIn("--portable check --all",err.getvalue())
+        result = json.loads(self.cli("--portable","check","--all"))
+        self.assertEqual(result["status"],"sem_fronteiras")
+
     def test_explicit_command_bound_to_inputs_never_certifies_coverage(self):
         args = ("--portable","test","--run","--",sys.executable,"-B","-I","-S","-c")
         self.assertEqual(json.loads(self.cli(*args,"assert True # private-argument"))["exit_code"],0)
@@ -159,14 +167,15 @@ class Portable(unittest.TestCase):
     def test_portable_receipts_before_onboarding_are_still_recognized(self):
         self.repo()
         receipt = self.root/".baliza/install.json"
-        for version in ("1.0.6", "1.2.0"):
+        for version in ("1.0.6", "1.2.0", "1.3.0"):
             with self.subTest(version=version):
                 install(self.root, True, portable=True)
                 state = json.loads(receipt.read_bytes())
                 state["version"] = version
                 new_file = ".baliza/runtime/baliza/onboarding.py"
-                del state["files"][new_file]
-                (self.root/new_file).unlink()
+                if version != "1.3.0":
+                    del state["files"][new_file]
+                    (self.root/new_file).unlink()
                 receipt.write_text(json.dumps(state), encoding="utf8")
                 self.assertFalse(inspect(self.root, read_state(self.root))["hook_mismatch"])
                 self.assertEqual(remove(self.root, True)["action"], "removed")

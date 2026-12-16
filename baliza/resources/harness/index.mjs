@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asked, inProject, inspect, integrationPrompt, offer, plainText, submitChoice } from "./bridge.mjs";
+import { asked, cliFallback, inProject, inspect, integrationPrompt, missingCli, offer, plainText, submitChoice } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, terminalStop, TerminalLoop } from "./search-loop.mjs";
 
 export const inject = ["workingDirectory"];
@@ -52,6 +52,7 @@ function record(state, data) {
   state.calls.delete(id);
   const text = message?.content?.[0]?.text;
   const error = data?.error ?? (message?.isError ? {} : null);
+  if (!state.cliNotified && missingCli(call?.name, call?.args, text)) state.cli = true;
   const terminal = call?.terminal ?? listingProbe(query, text, data?.meta, error, state.terminal?.listing);
   if (terminal) {
     state.terminal ??= new TerminalLoop();
@@ -100,8 +101,8 @@ export function apply(ctx, config) {
     if (entry.type === "tool/result") return record(state, data);
     const query = probe(data?.name, data?.arguments);
     const terminal = terminalProbe(data?.name, data?.arguments);
-    if ((query || terminal) && data.callId) {
-      state.calls.set(data.callId, {query, terminal});
+    if (data.callId) {
+      state.calls.set(data.callId, {query, terminal, name:data?.name, args:data?.arguments});
       if (state.calls.size > 128) state.calls.delete(state.calls.keys().next().value);
     }
   });
@@ -149,13 +150,14 @@ export function apply(ctx, config) {
         terminalStop), {surfaceOp:"append"});
       return {kind:"reject"};
     }
-    const {review, warn, terminalWarn} = state;
-    state.review = state.warn = state.terminalWarn = false;
+    const {review, warn, terminalWarn, cli} = state;
+    state.review = state.warn = state.terminalWarn = state.cli = false;
     if (review) state.checked = true;
     const feedback = review ? await inspect(directory, session.id) : "";
-    const text = [feedback, terminalWarn ? terminalNotice : warn ? notice : ""].filter(Boolean).join("\n");
+    const text = [cli ? cliFallback() : "", feedback, terminalWarn ? terminalNotice : warn ? notice : ""].filter(Boolean).join("\n");
     if (!text || input.signal?.aborted || sessions.get(session) !== state ||
         ctx.workingDirectory.get(session) !== directory) return decision;
+    if (cli && cliFallback()) state.cliNotified = true;
     if (terminalWarn) state.notified = true;
     const summary = terminalWarn ? "Baliza · consulta repetida" :
       feedback ? "Baliza · revisão da arquitetura" : "Baliza · buscas sem resultado";

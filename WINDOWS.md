@@ -45,6 +45,10 @@ Para incluir um cliente instalado depois, repita `baliza install --user --apply`
 
 ## Testar no Harness ou no OpenCode
 
+Se o cliente tiver iniciado com um PATH antigo, a IA recebe o caminho absoluto do executável gerenciado. No PowerShell, o formato é `& 'CAMINHO\bin\baliza.cmd' COMANDO`. O Harness e o OpenCode também identificam a falha de comando não encontrado e informam a alternativa uma vez por turno.
+
+Em projeto novo sem Git, use `baliza maintain` em vez de `maintain --changed`. Sem `architecture.json`, use `baliza --portable check --all` para a análise estática parcial. Esse resultado não comprova fronteiras entre módulos nem a execução de testes.
+
 Com a CLI da Baliza e o cliente desejado disponíveis no PATH, escolha um dos comandos abaixo. Uma execução prepara uma pasta temporária nova com o projeto de exemplo, o plugin e um lançador. Nenhum cliente abre durante a preparação.
 
 ```powershell
@@ -70,7 +74,7 @@ A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks locais adici
 
 ### Projetos multilíngues
 
-A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.3.0`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.3.1`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
@@ -101,7 +105,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Confira a versão `1.3.0` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0, da 1.1.1 e da 1.2.0. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+Confira a versão `1.3.1` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0, da 1.1.1, da 1.2.0 e da 1.3.0. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
 
 Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
 

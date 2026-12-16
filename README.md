@@ -1,6 +1,6 @@
 # Baliza
 
-## Baliza 1.3.0
+## Baliza 1.3.1
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
@@ -13,6 +13,8 @@ Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na rai
 Abra a pasta normalmente e inicie uma conversa nova. A instalação do usuário atende Codex, Claude Code, DeepSeek Harness, OpenCode 1, Cursor e VS Code com o agente Copilot. A pergunta funciona inclusive em uma pasta vazia e sem Git. A abertura não cria arquivos no projeto. Se ainda não houver uma [escolha neste projeto](#uma-escolha-por-projeto), a IA deve perguntar se pode integrar a Baliza. Uma resposta registrada vale para os outros clientes que abrirem a mesma raiz. Nos clientes que dependem de Markdown, carregue `BALIZA.md` nas instruções do agente para seguir esse fluxo.
 
 ### Buscas sem resultado no OpenCode 1 e no DeepSeek Harness
+
+No Windows, a instalação global informa à IA como chamar a CLI pelo caminho absoluto se o PATH não incluir a Baliza. No Harness e no OpenCode, o plugin apresenta a alternativa após a aceitação e também quando identifica o comando inexistente. O aviso aparece uma vez por turno. Pacotes avulsos não presumem que a CLI global esteja instalada.
 
 Se o agente insiste em buscas vazias, a Baliza pede que ele confira a pasta. Uma busca genérica que encontra apenas os arquivos de controle da Baliza também conta como vazia. O adaptador acompanha a sequência no turno atual e guarda apenas hashes e contadores das consultas concluídas.
 
@@ -199,7 +201,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.0 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.1 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |

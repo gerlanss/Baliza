@@ -52,7 +52,7 @@ def generate(project, overview, pressure):
         "Referências em testes não comprovam execução ou cobertura. "
         "O gancho Stop atualiza este mapa quando autorizado. Para atualizar só o mapa, use `baliza sync --apply`.", "",
         "Para retomar uma alteração, comece por `baliza maintain --file CAMINHO`. "
-        "Use `maintain --changed` antes de concluir. Deixe no código apenas a razão das decisões "
+        "Use `maintain --changed` com Git ou `maintain` sem Git. Deixe no código apenas a razão das decisões "
         "não óbvias e os caminhos locais que ajudam a próxima IA a editar e testar.", "",
         "Antes de criar arquivos, confira as pastas existentes. Mantenha entradas e configuração na raiz. "
         "Agrupe módulos em pacotes por responsabilidade. Aninhe apenas subgrupos coesos. "

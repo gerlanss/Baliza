@@ -1,4 +1,4 @@
-import { asked, inProject, inspect, integrationPrompt, offer, plainText, submitChoice } from "./bridge.mjs";
+import { asked, cliFallback, inProject, inspect, integrationPrompt, missingCli, offer, plainText, submitChoice } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, TerminalLoop } from "./search-loop.mjs";
 
 const mutations = new Set(["bash", "edit", "write", "apply_patch"]);
@@ -30,6 +30,7 @@ function reply(messages, id) {
 async function server({directory} = {}) {
   const sessions = new Map();
   const starts = new Map();
+  const cliNotified = new Set();
   function remember(id, request = null) {
     starts.set(id, request);
     if (starts.size > 128) starts.delete(starts.keys().next().value);
@@ -46,6 +47,7 @@ async function server({directory} = {}) {
       if (["session.idle", "session.deleted", "session.error"].includes(event?.type) ||
           (event?.type === "session.status" && props?.status?.type === "idle")) {
         sessions.delete(id);
+        cliNotified.delete(id);
         if (starts.get(id)?.pending) remember(id);
       }
     },
@@ -91,6 +93,15 @@ async function server({directory} = {}) {
       if (!inProject(directory) || typeof output?.output !== "string") {
         sessions.delete(id);
         return;
+      }
+      if (typeof id === "string" && id && !cliNotified.has(id) &&
+          missingCli(input?.tool, input?.args, output.output)) {
+        const text = cliFallback();
+        if (text && !output.output.includes(text)) {
+          output.output += "\n\n" + text;
+          cliNotified.add(id);
+          if (cliNotified.size > 128) cliNotified.delete(cliNotified.values().next().value);
+        }
       }
       const query = probe(input?.tool, input?.args);
       const terminal = terminalProbe(input?.tool, input?.args) ??

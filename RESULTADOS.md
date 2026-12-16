@@ -1,5 +1,11 @@
 # Estado do piloto
 
+## Baliza 1.3.1
+
+O Harness em perfil descartável foi testado com a CLI fora do PATH e respostas programadas. A chamada `baliza sync --apply` retornou comando inexistente. O plugin informou o caminho absoluto da CLI gerenciada, e a chamada seguinte pelo PowerShell retornou `current`. Também verificamos caminhos contendo espaços e apóstrofo e mensagens de erro não relacionadas.
+
+Em projeto sem Git, `maintain` e `--portable check --all` foram executados em uma cópia descartável. O resultado portátil descreve análise estática parcial. A ausência de manifesto impede concluir que as fronteiras de arquitetura foram verificadas.
+
 ## Baliza 1.3.0
 
 Os 544 testes automatizados passaram. Após os ajustes nas listagens do PowerShell e nas buscas alternadas, repetimos 27 testes de instalação e adaptadores, incluindo a reprodução de 75 chamadas iguais com eventos sintéticos. A instalação de usuário ficou na versão 1.3.0 e uma segunda prévia confirmou que não restavam mudanças.

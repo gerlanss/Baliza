@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from baliza import global_hook, preference, profiles, user_install
+from baliza import __version__, global_hook, preference, profiles, user_install
 
 
 class Registry:
@@ -137,6 +137,19 @@ class GlobalInstall(unittest.TestCase):
             self.assertEqual(run(client,self.project), {})
             self.assertIn("hookSpecificOutput",run(client,self.base))
 
+    @unittest.skipUnless(os.name == "nt", "Windows launcher")
+    def test_integrated_session_gets_a_path_hint_without_a_second_offer(self):
+        self.manage()
+        hook = self.home/"app/baliza/global_hook.py"
+        from baliza.onboarding import decide
+        decide(self.project, "Sim")
+        event = dict(hook_event_name="SessionStart",source="startup",cwd=str(self.project))
+        output = subprocess.run([sys.executable,"-B","-I","-S",str(hook),"codex"],
+                                input=json.dumps(event).encode(),capture_output=True,check=True,timeout=20)
+        text = json.loads(output.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(str(self.home/"bin/baliza.cmd"),text)
+        self.assertNotIn("Quer integrar",text)
+
     def test_no_assumed_workspace_or_prompt_on_resume(self):
         event = dict(hook_event_name="SessionStart",source="startup",cwd=str(self.project))
         for override in [dict(source="resume"),dict(cwd="."),dict(cwd=None),dict(agent_id="child")]:
@@ -183,3 +196,21 @@ assert.equal(await inspect(empty,'test'),'');
         subprocess.run(["node","--input-type=module","-e",script,str(self.base),str(self.project)],
                        cwd=self.home/"app/baliza/native",check=True,timeout=20)
         self.assertEqual(list(self.project.iterdir()), [])
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("node"), "Windows e Node necessários")
+    def test_missing_cli_is_recovered_without_search_or_path(self):
+        self.home = self.base/"pasta d'água"/"Baliza"
+        for name, data in user_install.payload().items():
+            target = self.home/name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        source = Path(__file__).with_name("cli_fallback.mjs")
+        subprocess.run(["node",str(source),str(self.home/"app/baliza/native"),str(self.project)],
+                       check=True,timeout=30)
+        launcher = self.home/"bin/baliza.cmd"
+        # Run the literal PowerShell form with the launcher absent from PATH.
+        env = {**os.environ, "PATH": os.environ.get("SystemRoot", "C:\\Windows") + "\\System32"}
+        command = "& '" + str(launcher).replace("'", "''") + "' --version"
+        out = subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",command],
+                             cwd=self.project,env=env,capture_output=True,text=True,check=True,timeout=30)
+        self.assertIn("baliza " + __version__,out.stdout)
