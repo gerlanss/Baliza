@@ -179,18 +179,12 @@ def refresh_map(root, elapsed):
         return "conflict"
 
 
-def integration_hint(root, event):
-    if event.get("source") == "resume":
+def integration_hint(root, event, *, reminder=False):
+    if event.get("source") not in (None, "startup"):
         return ""
     load_runtime()
-    from baliza.preference import state
-    try:
-        status = state(root)["status"]
-    except (OSError, ValueError):
-        return "Confira baliza preference."
-    if status == "ask":
-        return "Faça a pergunta de baliza preference e grave a resposta com --answer."
-    return ""
+    from baliza.preference import integration_prompt
+    return integration_prompt(root, compact=not event.get("source"), reminder=reminder)
 
 
 def session_context(root, prompt=""):
@@ -387,7 +381,7 @@ def feedback(kind, msg):
         return {"hookSpecificOutput":{"hookEventName":kind,"additionalContext":msg}}
     return {}
 
-def event_result(root, baseline, expected, event, *, portable=False):
+def event_result(root, baseline, expected, event, *, portable=False, preference_context=None):
     if event.get("hook_event_name")!=expected or not SAFE_SHA.fullmatch(baseline):
         return {}
     cwd=event.get("cwd")
@@ -396,11 +390,11 @@ def event_result(root, baseline, expected, event, *, portable=False):
             return {"systemMessage":"Baliza: check final não verificado. Confira a pasta e rode baliza doctor."}
         return {}
     if expected=="SessionStart":
-        if not event.get("session_id"):
+        if not preference_context and not event.get("session_id"):
             edit_changes(root,baseline,event,[])
-        prompt=integration_hint(root,event)
-        if portable and prompt:
-            prompt+=" Em .baliza/runtime, use python -B -m baliza --root ../.. preference."
+        prompt=integration_hint(root,event,reminder=preference_context=="reminder")
+        if preference_context or (prompt and event.get("source") == "startup"):
+            return {"hookSpecificOutput":{"hookEventName":expected,"additionalContext":prompt}}
         hint=(("Baliza · análise parcial · scan · --portable impact <arquivo> --symbol nome. "+
                (prompt or "scenarios --changed · --portable test --run --reuse -- <comando autorizado>.")).strip()
               if portable else session_context(root,prompt))
@@ -504,12 +498,14 @@ def main():
     p.add_argument("--base",required=True)
     p.add_argument("--event",choices=sorted(EVENTS),required=True)
     p.add_argument("--portable",action="store_true")
+    p.add_argument("--preference-context",choices=("offer","reminder"))
     cfg=p.parse_args()
     root=cfg.root.resolve()
     raw=sys.stdin.buffer.read(512*1024+1)
     try:
         event=json.loads(raw) if len(raw)<=512*1024 else None
-        out=event_result(root,cfg.base,cfg.event,event,portable=cfg.portable) if isinstance(event,dict) else {}
+        out=event_result(root,cfg.base,cfg.event,event,portable=cfg.portable,
+                         preference_context=cfg.preference_context) if isinstance(event,dict) else {}
     except (OSError,ValueError,KeyError,TypeError):
         out={}
     print(json.dumps(out,ensure_ascii=True))

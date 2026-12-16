@@ -175,11 +175,13 @@ class Portable(unittest.TestCase):
             self.assertFalse((out/"skills").exists())
             self.assertTrue(json.loads((out/"project.json").read_bytes())["portable"])
             self.put("src/bad.ts","import {x} from './missing';")
-            code = ("import './index.mjs'; import {inspect} from './bridge.mjs';"
+            code = ("import './index.mjs'; import {inspect, integrationPrompt} from './bridge.mjs';"
+                    "console.log(await integrationPrompt(process.argv[1]));"
                     "console.log(await inspect(process.argv[1],process.argv[2]));")
             proc = subprocess.run(["node","--input-type=module","-e",code,str(self.root),agent],
                                   cwd=out,capture_output=True,check=True)
             self.assertIn(b"import_local",proc.stdout)
+            self.assertIn(b"Quer integrar a Baliza neste projeto?",proc.stdout)
 
     def test_manual_guides_do_not_change_project_instructions(self):
         self.put("AGENTS.md","Regra local.")
@@ -189,7 +191,11 @@ class Portable(unittest.TestCase):
             data = prepare(self.root,agent,out,portable=True)
             self.assertFalse(data["activated"])
             self.assertEqual(data["mode"],"markdown")
-            self.assertIn("impact",(out/"BALIZA.md").read_text(encoding="utf8"))
+            guide=(out/"BALIZA.md").read_text(encoding="utf8")
+            self.assertLess(guide.index("preference"),guide.index("impact"))
+            self.assertIn("texto livre",guide)
+            self.assertIn("baliza preference --answer",guide)
+            self.assertIn("aguarde a resposta real",guide)
             proc = subprocess.run([sys.executable,"-B","-I","-S",str(out/"consult.py"),
                                    "impact","src/payment.ts","--symbol","settle","--json"],
                                   cwd=out,capture_output=True,check=True)

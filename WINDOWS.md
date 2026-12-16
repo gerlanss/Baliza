@@ -39,6 +39,8 @@ Revise a configuração em `$demo.config`. Execute `& $demo.launcher` para abrir
 - O Harness usa `dsh.cmd web` em loopback e um `DSH_HOME` separado. Pode ser necessário configurar o provedor nesse perfil.
 - O OpenCode usa `opencode.cmd` com configuração local da demonstração. Ela nega acesso a diretórios externos e a permissão `doom_loop`, e limita o agente `build` a 18 passos.
 
+No primeiro pedido da conversa nova, a IA recebe a orientação de [perguntar pela integração](README.md#uma-escolha-por-projeto). Confira a gravação com `baliza --root $demo.directory preference`. Se o estado ainda for `ask`, a resposta não foi registrada. A escolha também pode ser salva manualmente em `.baliza/preferences/integracao.txt`. Para testar outra vez desde o início, execute `baliza --root $demo.directory preference --reset` e abra uma nova conversa.
+
 O comando `--check` confere o exemplo sem chamar um modelo. A geração de respostas no cliente usa o provedor que você escolher. Guarde o projeto e o pacote nos locais originais enquanto estiver usando a demonstração.
 
 ## Ativação em cada projeto
@@ -47,7 +49,7 @@ A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks do Codex e a
 
 ### Projetos multilíngues
 
-A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.1.0`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.1.1`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
@@ -78,7 +80,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Confira a versão `1.1.0` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5 e da 1.0.6. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+Confira a versão `1.1.1` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6 e da 1.1.0. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
 
 Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
 

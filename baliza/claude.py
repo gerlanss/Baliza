@@ -7,6 +7,7 @@ import sys
 
 
 EVENT = "PostToolUse"
+START = "SessionStart"
 TOOLS = ("Edit", "Write")
 MAX_INPUT = 512 * 1024
 
@@ -33,7 +34,9 @@ def bundle(root: Path, output: Path, apply=True, *, portable=False) -> dict:
     if portable:
         args.append("--portable")
     handler = dict(type="command", command=sys.executable, args=args, timeout=CHECK_TIMEOUT + 5)
-    settings = {"hooks": {EVENT: [dict(matcher="|".join(TOOLS), hooks=[handler])]}}
+    startup = {**handler, "args": [*args, "--startup"]}
+    settings = {"hooks": {START: [dict(matcher="startup", hooks=[startup])],
+                          EVENT: [dict(matcher="|".join(TOOLS), hooks=[handler])]}}
     example = output / "settings.local.json"
     if apply:
         files = {name: (SOURCES / name).read_bytes() for name in sorted(set(FILES) | {"claude.py"})}
@@ -46,16 +49,15 @@ def bundle(root: Path, output: Path, apply=True, *, portable=False) -> dict:
         example.write_bytes(encoded(settings))
     return dict(agent="claude", bundle=str(output), baseline=baseline, activated=False,
                 action="prepared" if apply else "plan", portable=portable, settings=str(example),
-                note="Revise o exemplo e mescle o gancho em .claude/settings.local.json do projeto.")
+                note="Revise o exemplo e mescle os ganchos em .claude/settings.local.json do projeto.")
 
 
-def _event(root, raw):
+def _event(root, raw, expected):
     """Reduza o evento ao mínimo. Nenhum texto de ferramenta vai ao verificador."""
     if len(raw) > MAX_INPUT:
         return None
     event = json.loads(raw)
-    if (not isinstance(event, dict) or event.get("hook_event_name") != EVENT
-            or event.get("tool_name") not in TOOLS):
+    if not isinstance(event, dict) or event.get("hook_event_name") != expected:
         return None
     session = event.get("session_id")
     if not isinstance(session, str) or not session.strip():
@@ -65,6 +67,12 @@ def _event(root, raw):
         return None
     cwd = cwd.resolve(strict=True)
     if not cwd.is_relative_to(root) or not cwd.is_dir():
+        return None
+    if expected == START:
+        if event.get("source") != "startup":
+            return None
+        return dict(cwd=str(cwd), hook_event_name=START, session_id=session)
+    if event.get("tool_name") not in TOOLS:
         return None
     name = event["tool_input"]["file_path"]
     if not isinstance(name, str) or not name.strip():
@@ -78,18 +86,25 @@ def _event(root, raw):
 
 
 def _bridge(argv, raw):
+    startup = argv[-1:] == ["--startup"]
+    if startup:
+        argv = argv[:-1]
     if len(argv) < 2 or argv[2:] not in ([], ["--portable"]):
         return {}
     root, baseline = Path(argv[0]), argv[1]
     if (not root.is_absolute() or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", baseline)
             or not Path.cwd().resolve().is_relative_to(root) or root.resolve(strict=True) != root):
         return {}
-    event = _event(root, raw)
+    event = _event(root, raw, START if startup else EVENT)
     if event is None:
         return {}
     # Executado como arquivo isolado. Carregue apenas os módulos do próprio pacote.
     package = Path(__file__).resolve().parent
     sys.path.insert(0, str(package.parent))
+    if startup:
+        from baliza.preference import integration_prompt
+        prompt = integration_prompt(root)
+        return {"hookSpecificOutput":{"hookEventName":START, "additionalContext":prompt}} if prompt else {}
     from baliza.hook_runtime import CHECK_TIMEOUT, MAX_BYTES, clipped, feedback
 
     command = [sys.executable, "-I", "-B", "-S", str(package / "hook_runtime.py"),

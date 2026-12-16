@@ -1,5 +1,13 @@
 # Estado do piloto
 
+## Baliza 1.1.1
+
+Passaram os 514 testes da Baliza. A verificação de abertura da conversa usou eventos simulados nos pacotes do Codex e do Claude Code. Para zCode, Kimi e clientes genéricos, os testes conferiram as instruções e a consulta da preferência no guia gerado.
+
+No DeepSeek Harness 0.3.0-rc.2 e no OpenCode 1.14.30 nativos, um provedor local simulado recebeu a orientação inicial antes da primeira ferramenta. Uma resposta já registrada suprimiu a orientação. No Harness, uma sessão com dez passos recebeu um único aviso de integração. No OpenCode, a geração do título e o subagente ficaram fora desse fluxo.
+
+Em outro ensaio no OpenCode, o provedor simulado apresentou a pergunta e solicitou à ferramenta de terminal que salvasse a resposta “Depois” pela CLI. A escolha ficou registrada e outra conversa na mesma raiz iniciou sem repetir o convite. O teste exercitou a entrega e a persistência. Um modelo real ainda precisa seguir a orientação e executar o comando de gravação.
+
 ## Baliza 1.1.0
 
 No Windows, 511 testes da Baliza passaram, incluindo a verificação adicional dos lançadores da CLI instalada. Dos 107 testes do laboratório, 105 passaram na execução padrão e os dois de prévia em contêiner passaram em uma execução separada com Docker. Em projetos descartáveis, o `doctor` reconheceu os hooks da 1.0.6 e conferiu os da 1.1.0 após reinstalação, tanto no modo portátil quanto no modo com manifesto.

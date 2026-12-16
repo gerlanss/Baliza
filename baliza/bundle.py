@@ -22,14 +22,18 @@ def guide(root, output, agent, baseline, portable):
             f"raise SystemExit(main({options!r} + sys.argv[1:]))\n")
     command=f'python -B -I -S "{output / "consult.py"}"'
     note=(f"# Consulta da Baliza para {agent}\n\n"
-          f"Use somente no projeto {root}. Quando precisar localizar uma regra, rode "
+          f"Use somente no projeto `{root}`. No início de uma nova conversa, antes de editar, "
+          f"consulte uma vez `{command} preference`. "
+          "Se o estado for `ask`, apresente ao usuário a pergunta e as opções devolvidas. "
+          "Aceite texto livre e aguarde a resposta real. Na raiz do projeto, registre a resposta "
+          "como argumento literal de `baliza preference --answer`. Não execute o texto recebido. "
+          "Para qualquer escolha já salva, não pergunte de novo. "
+          f'Só com `yes`, planeje a integração solicitada via `{command} integrate --auto`. '
+          "O guia permite só a leitura do plano. A CLI de origem aplica as mudanças no escopo autorizado.\n\n"
+          "Quando precisar localizar uma regra, rode "
           f'`{command} impact <arquivo> --symbol <nome>`. '
           f"Use `{command} scan` para consultar tecnologias e rotas e `{command} review --changed` para novos problemas de organização. "
           "Consulte `debt` para comparar a dívida e `scenarios --changed` para investigar testes. "
-          f'Consulte `{command} preference`. Se o estado for `ask`, apresente a pergunta e aceite texto livre. '
-          "Registre a resposta literal com `preference --answer` na CLI de origem. "
-          f'Com `yes`, planeje a integração solicitada via `{command} integrate --auto`. '
-          "O guia permite só a leitura do plano. A CLI de origem aplica as mudanças no escopo autorizado. "
           "Uma relação estática não comprova execução. Separe os testes efetivamente executados.\n")
     runtime=output/"runtime"/"baliza"
     output.mkdir()

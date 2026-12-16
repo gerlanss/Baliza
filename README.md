@@ -1,12 +1,16 @@
 # Baliza
 
-## Baliza 1.1.0
+## Baliza 1.1.1
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
 ### Instalação no Windows
 
 Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na raiz desta distribuição. A CLI entra automaticamente no PATH do usuário. Abra um terminal novo e confira com `baliza --version` e `baliza doctor --user`. Os [hooks do Codex e a integração](WINDOWS.md) são configurados separadamente por projeto.
+
+### Pergunta de integração no primeiro pedido
+
+Com o adaptador ativo, o Codex, o Claude Code, o DeepSeek Harness e o OpenCode 1 recebem a mesma orientação antes da edição. Se ainda não houver uma [escolha neste projeto](#uma-escolha-por-projeto), a IA deve perguntar se pode integrar a Baliza. Uma resposta registrada vale para os outros clientes que abrirem a mesma raiz. Nos clientes que dependem de Markdown, carregue `BALIZA.md` nas instruções do agente para seguir esse fluxo.
 
 ### Buscas sem resultado no OpenCode 1 e no DeepSeek Harness
 
@@ -128,6 +132,8 @@ O primeiro comando mostra o plano. O segundo requer autorização para executar 
 | **Depois** | Adia a escolha e silencia novas ofertas até a preferência mudar. |
 | **Texto livre** | Guarda a mensagem. Uma resposta condicional como “sim, mas só o mapa” mantém a aplicação automática pausada. O agente pode consultar a condição e esclarecer o escopo. |
 
+O adaptador envia a orientação ao modelo. A pergunta no chat e a chamada que salva a resposta dependem da IA. O adaptador não interpreta mensagens nem toma um “sim” avulso como autorização. Se nenhuma resposta for registrada, a oferta pode voltar em uma nova conversa. O OpenCode inclui um lembrete interno de gravação na primeira resposta à oferta se a escolha continuar pendente. A leitura da preferência não altera arquivos.
+
 Para mudar de ideia, basta responder de novo pelo chat ou editar `.baliza/preferences/integracao.txt` em UTF-8. Escreva, por exemplo, `sim` ou `não`. O agente pode esquecer a resposta com `preference --reset`. Uma recusa posterior preserva as mudanças anteriores e mantém `integrate --undo` disponível.
 
 A gravação pela CLI cria uma regra de exclusão local junto à resposta. O arquivo contém texto simples, sem transcrição da conversa. Não inclua segredos. Se criar o arquivo à mão antes da primeira gravação, mantenha-o fora do Git. A preferência sobrevive à desinstalação dos ganchos.
@@ -181,11 +187,11 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.1.0 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.1.1 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |
-| Início da sessão | Lembrete curto de como consultar a regra. Alerta específico se faltarem fronteiras. |
+| Início da sessão | Pergunta de integração se a escolha estiver pendente. Depois da escolha, orientação breve de arquitetura. |
 | Durante a edição | Até três erros ou uma sugestão em 300 bytes UTF-8. Repetições ficam em silêncio. |
 | Antes de concluir | Nova leitura do código e da evidência de testes, sem depender do índice nem das mensagens anteriores. |
 | Sob demanda | `explain` localiza a regra. `impact` mostra quem depende dela. `health` investiga consultas e possíveis lacunas nos testes. |
@@ -372,8 +378,8 @@ A skill orienta antes da edição. SessionStart dá contexto curto; PostToolUse 
 
 `bundle --agent harness --output PASTA_NOVA` e `bundle --agent opencode --output PASTA_NOVA` empacotam a mesma CLI com um adaptador isolado e uma skill. Informe `--root PROJETO_DE_TESTE` antes de `bundle`. A pasta de saída fica fora do checkout. Ambos ficam **inativos**; a geração não altera perfis e não instala npm packages. Gere-os no computador em que vai testar, pois guardam o caminho do projeto e do Python.
 
-- **Harness:** o pacote local tem a mesma estrutura de distribuição do Retoma, começa desativado e só considera a pasta preparada. Em perfil descartável, carregue a pasta com **Plugins → Add plugin**, revise o código local e habilite a entrada `baliza-harness` apenas nesse perfil. O adaptador adiciona aviso ao passo seguinte quando o host oferece esse evento. A skill vem junto para leitura; sua descoberta automática no Harness ainda não foi verificada.
-- **OpenCode 1:** o pacote contém uma extensão `tool.execute.after` para buscas, leituras, edição e terminal. Em um checkout descartável, carregue o módulo pelo mecanismo de plugin local da versão instalada. Se for usar descoberta de arquivo local em OpenCode 1, mantenha o pacote gerado fora do checkout e crie `.opencode/plugin/baliza.mjs` reexportando `Baliza` a partir da URI absoluta `file:///…/index.mjs` do seu pacote, e instale a skill separadamente em `.opencode/skills/baliza/SKILL.md`. Não use em OpenCode 2: os contratos de plugin são diferentes. [Documentação de migração do OpenCode](https://opencode.ai/docs/build/plugins/migrate-v1/).
+- **Harness:** o pacote local tem a mesma estrutura de distribuição do Retoma, começa desativado e só considera a pasta preparada. Em perfil descartável, carregue a pasta com **Plugins → Add plugin**, revise o código local e habilite a entrada `baliza-harness` apenas nesse perfil. O adaptador usa o primeiro passo da conversa principal para a escolha de integração e os passos seguintes para os avisos. A skill vem junto para leitura; sua descoberta automática no Harness ainda não foi verificada.
+- **OpenCode 1:** o pacote usa os eventos experimentais de mensagens e sistema para a escolha de integração e `tool.execute.after` para buscas, leituras, edição e terminal. Em um checkout descartável, carregue o módulo pelo mecanismo de plugin local da versão instalada. Se for usar descoberta de arquivo local em OpenCode 1, mantenha o pacote gerado fora do checkout e crie `.opencode/plugin/baliza.mjs` reexportando `Baliza` a partir da URI absoluta `file:///…/index.mjs` do seu pacote, e instale a skill separadamente em `.opencode/skills/baliza/SKILL.md`. Não use em OpenCode 2: os contratos de plugin são diferentes. [Documentação de migração do OpenCode](https://opencode.ai/docs/build/plugins/migrate-v1/).
 
 **Como funciona o aviso.** Os adaptadores observam `glob`, `grep` e `read`. Duas repetições depois da primeira ocorrência já bastam. Isso cobre três tentativas idênticas e a sequência alternada A, B, A, B. Se as consultas forem todas diferentes, o aviso vem na sexta tentativa consecutiva sem resultado. Um resultado útil, outra ferramenta ou o fim do turno observado pelo cliente reinicia a contagem. O detector mantém apenas contadores e hashes das consultas em memória, por sessão. As buscas vazias não disparam o verificador Python.
 

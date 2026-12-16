@@ -2,7 +2,7 @@
 
 ## Integração conduzida pela IA
 
-O [protocolo de integração](README.md#protocolo-de-integração-para-agentes) usa a mesma CLI nos clientes com acesso ao terminal. No Codex com ganchos instalados, `SessionStart` orienta a IA a apresentar a pergunta na conversa quando a preferência estiver ausente. Retomadas de sessão e eventos de edição não repetem o convite. Nos demais clientes a IA consulta `preference` ou `integrate --auto` sob demanda. O guia `consult.py` permite consultar a preferência e o plano. A CLI de origem registra a resposta e aplica as mudanças autorizadas.
+O [protocolo de integração](README.md#protocolo-de-integração-para-agentes) usa a mesma CLI nos clientes com acesso ao terminal. Com a integração do cliente carregada, Codex e Claude Code usam `SessionStart`, o Harness usa `agent/pre-step` e o OpenCode 1 usa os eventos experimentais de mensagens e sistema. A orientação pede à IA que ofereça a integração no primeiro pedido se a escolha ainda estiver pendente. A mesma preferência local é lida pelos clientes que usarem a mesma raiz. Em zCode, Kimi e clientes genéricos, o agente deve carregar `BALIZA.md` para receber a instrução inicial. O guia `consult.py` permite consultar a preferência e o plano. A CLI de origem registra a resposta e aplica as mudanças autorizadas.
 
 | Operação | Alcance |
 | --- | --- |
@@ -73,12 +73,12 @@ O Sema oferece [quatro integrações de execução](https://github.com/gerlanss/
 | Cliente | Entrada da Baliza | Validação realizada |
 | --- | --- | --- |
 | Codex | `--portable install --dry-run` e, após revisão, `--portable install --apply` | Instalação local reversível, eventos de sessão, edição e encerramento simulados. |
-| Claude Code | `--portable bundle --agent claude --output PASTA_NOVA` | Configuração de exemplo e adaptador para `PostToolUse` de `Edit` e `Write`. [Eventos de teste](tests/test_claude.py) seguem o [formato documentado](https://code.claude.com/docs/en/hooks#posttooluse-decision-control). |
-| OpenCode 1 | `--portable bundle --agent opencode --output PASTA_NOVA` | Aviso de buscas repetidas após a ferramenta e revisão após edição ou terminal. A API de OpenCode 2 exige outra integração. |
-| DeepSeek Harness | `--portable bundle --agent harness --output PASTA_NOVA` | Aviso de buscas repetidas e revisão no passo seguinte. |
+| Claude Code | `--portable bundle --agent claude --output PASTA_NOVA` | Configuração de exemplo com `SessionStart` e `PostToolUse` de `Edit` e `Write`. [Eventos de teste](tests/test_claude.py) seguem o [formato documentado](https://code.claude.com/docs/en/hooks#posttooluse-decision-control). |
+| OpenCode 1 | `--portable bundle --agent opencode --output PASTA_NOVA` | Oferta inicial, aviso de buscas repetidas após a ferramenta e revisão após edição ou terminal. A API de OpenCode 2 exige outra integração. |
+| DeepSeek Harness | `--portable bundle --agent harness --output PASTA_NOVA` | Oferta inicial, aviso de buscas repetidas e revisão no passo seguinte. |
 | zCode, Kimi e outros clientes de terminal | `--portable bundle --agent zcode`, `kimi` ou `generic` com `--output PASTA_NOVA` | Guia `BALIZA.md` e lançador `consult.py` para consulta manual. Sem ativação automática. |
 
-Os pacotes são gerados em uma pasta nova fora do projeto avaliado e referenciam sua raiz original. No Claude Code, revise o grupo de `settings.local.json` do pacote antes de mesclá-lo às configurações locais do cliente. Preserve o caminho do pacote. Nenhum desses comandos concede confiança ou altera perfis globais. A entrega do aviso de buscas repetidas foi verificada no OpenCode 1 e no DeepSeek Harness nativos com um provedor local simulado. O aviso depende de resultados de ferramentas e não detecta espera pelo modelo antes da primeira chamada.
+Os pacotes são gerados em uma pasta nova fora do projeto avaliado e referenciam sua raiz original. No Claude Code, revise o grupo de `settings.local.json` do pacote antes de mesclá-lo às configurações locais do cliente. Preserve o caminho do pacote. Nenhum desses comandos concede confiança ou altera perfis globais. A entrega da orientação inicial e do aviso de buscas repetidas foi verificada no OpenCode 1 e no DeepSeek Harness nativos com um provedor local simulado. O aviso depende de resultados de ferramentas e não detecta espera pelo modelo antes da primeira chamada.
 
 ## Consultas e evidência
 

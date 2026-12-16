@@ -1,8 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { inProject, inspect } from "./bridge.mjs";
+import { inProject, inspect, integrationPrompt } from "./bridge.mjs";
 import { missed, notice, probe, SearchLoop } from "./search-loop.mjs";
 
 export const inject = ["workingDirectory"];
+
+function appendNotice(decision, kind, summary, text) {
+  return {...decision, messages: [...decision.messages, {
+    id: randomUUID(), role: "user",
+    source: {kind, form: "notice", summary},
+    content: [{type: "text", text}],
+  }]};
+}
 
 function record(state, data) {
   const message = data?.message;
@@ -27,6 +35,7 @@ function record(state, data) {
 export function apply(ctx, config) {
   if (config?.enabled !== true) return;
   const sessions = new WeakMap();
+  const started = new WeakSet();
   ctx.on("session/event", (session, entry) => {
     if (!session || typeof session !== "object") return;
     if (entry?.type === "turn/start" || entry?.type === "turn/end") {
@@ -56,11 +65,29 @@ export function apply(ctx, config) {
   ctx.on("agent/pre-step", async (input, next) => {
     const decision = await next();
     const session = input.agent?.session;
+    if (!session || typeof session !== "object" || input.signal?.aborted || decision.kind !== "enter") return decision;
     const state = sessions.get(session);
-    if (!state || input.signal?.aborted || decision.kind !== "enter") return decision;
+    const first = input.turn === 1 && input.step === 1;
+    if (!state && !first) return decision;
     const directory = ctx.workingDirectory.get(session);
-    if (directory !== state.directory || !inProject(directory) || !Array.isArray(decision.messages) ||
-        decision.messages.some(x => x.source?.kind === "user")) {
+    if (!Array.isArray(decision.messages) || (config.sessionId && config.sessionId !== session.id) ||
+        !inProject(directory)) {
+      sessions.delete(session);
+      return decision;
+    }
+    // Only a user's first request can prompt. Never interpret conversation text as consent.
+    const user = decision.messages.find(x => x.source?.kind === "user");
+    if (user) {
+      sessions.delete(session);
+      if (!first || user.role !== "user" || started.has(session) ||
+          session.header?.delegationDepth > 0 || session.header?.parentSessionId) return decision;
+      started.add(session);
+      const text = await integrationPrompt(directory);
+      if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory ||
+          !inProject(directory)) return decision;
+      return appendNotice(decision, "baliza-integration", "Baliza · integração do projeto", text);
+    }
+    if (!state || directory !== state.directory) {
       sessions.delete(session);
       return decision;
     }
@@ -71,11 +98,7 @@ export function apply(ctx, config) {
     const text = feedback || (warn ? notice : "");
     if (!text || input.signal?.aborted || sessions.get(session) !== state ||
         ctx.workingDirectory.get(session) !== directory) return decision;
-    return {...decision, messages: [...decision.messages, {
-      id: randomUUID(), role: "user",
-      source: {kind: "baliza-alert", form: "notice",
-               summary: feedback ? "Baliza · revisão da arquitetura" : "Baliza · buscas sem resultado"},
-      content: [{type: "text", text}],
-    }]};
+    const summary = feedback ? "Baliza · revisão da arquitetura" : "Baliza · buscas sem resultado";
+    return appendNotice(decision, "baliza-alert", summary, text);
   });
 }

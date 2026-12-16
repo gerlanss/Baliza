@@ -11,10 +11,29 @@ FILE = ".baliza/preferences/integracao.txt"
 IGNORE = ".baliza/preferences/.gitignore"
 PRIVATE = b"/integracao.txt\n/.gitignore\n"
 LIMIT = 4096
-QUESTION = ("Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar "
-            "código e rodar verificações locais. Vale responder com tuas palavras. "
-            "Vou lembrar a resposta só aqui.")
+OFFER = ("Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar "
+         "código e rodar verificações locais.")
+QUESTION = OFFER + " Vale responder com tuas palavras. Vou lembrar a resposta só aqui."
 OPTIONS = ["Sim", "Não", "Depois"]
+
+
+def integration_prompt(root, *, compact=False, reminder=False):
+    """Return instructions for a first turn without exposing any saved reply."""
+    try:
+        status = state(root)["status"]
+    except (OSError, ValueError, RuntimeError):
+        return "" if reminder else "Preferência da Baliza ilegível. Confira baliza preference antes de integrar."
+    if status != "ask":
+        return ""
+    if reminder:
+        return ("Só se o usuário respondeu à pergunta explícita de integração da Baliza, "
+                "salve essa resposta literal na raiz com baliza preference --answer. "
+                "Não deduza consentimento de outra resposta. Só com yes, use baliza integrate --auto.")
+    if compact:
+        return "Faça a pergunta de baliza preference e grave a resposta com --answer."
+    return (f'Primeiro pergunte “{OFFER}” Aceite Sim, Não, Depois ou texto livre. '
+            "Aguarde e salve a resposta literal na raiz com baliza preference --answer. "
+            "Só com yes, use baliza integrate --auto.")
 
 
 def _classify(answer):

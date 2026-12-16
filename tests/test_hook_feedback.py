@@ -56,9 +56,13 @@ class Feedback(unittest.TestCase):
                     "session_id":"context"},portable=portable)
                 return result["hookSpecificOutput"]["additionalContext"]
             first=context("startup")
+            self.assertIn("Quer integrar a Baliza neste projeto?",first)
+            self.assertIn("texto livre",first)
+            self.assertLessEqual(len(first.encode()),hooks.MAX_BYTES)
             self.assertIn("baliza preference",first)
             self.assertIn("--answer",first)
             self.assertNotIn("preference",context("resume"))
+            self.assertNotIn("preference",context("compact"))
             for reply in ("Não","Sim","Depois","Só quero ler a documentação"):
                 update(self.root,answer=reply)
                 current=context("startup")

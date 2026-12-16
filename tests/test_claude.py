@@ -12,6 +12,7 @@ import unittest
 from baliza.__main__ import main
 from baliza.claude import MAX_INPUT, bundle
 from baliza.hook_runtime import MAX_BYTES
+from baliza import preference
 
 
 HOME = Path(__file__).resolve().parents[1]
@@ -58,7 +59,11 @@ class Claude(unittest.TestCase):
         self.assertEqual(self.settings.read_bytes(), self.old)
         self.assertFalse(self.git("status", "--porcelain"))
         settings = json.loads(Path(result["settings"]).read_bytes())
-        self.assertEqual(set(settings["hooks"]), {"PostToolUse"})
+        self.assertEqual(set(settings["hooks"]), {"SessionStart", "PostToolUse"})
+        start, = settings["hooks"]["SessionStart"]
+        self.assertEqual(start["matcher"], "startup")
+        startup, = start["hooks"]
+        self.start_argv = [startup["command"], *startup["args"]]
         group, = settings["hooks"]["PostToolUse"]
         self.assertEqual(group["matcher"], "Edit|Write")
         handler, = group["hooks"]
@@ -68,12 +73,20 @@ class Claude(unittest.TestCase):
         self.assertIn(str(self.root), handler["args"])
         self.assertEqual("--portable" in handler["args"], portable)
         self.argv = [handler["command"], *handler["args"]]
+        self.assertEqual(self.start_argv, [*self.argv, "--startup"])
 
-    def run_hook(self, raw, *, cwd=None):
-        result = subprocess.run(self.argv, cwd=cwd or self.root, input=raw, capture_output=True,
+    def run_hook(self, raw, *, cwd=None, startup=False):
+        argv = self.start_argv if startup else self.argv
+        result = subprocess.run(argv, cwd=cwd or self.root, input=raw, capture_output=True,
                                 check=True, timeout=45)
         self.assertFalse(result.stderr)
         return json.loads(result.stdout)
+
+    def start(self, **fields):
+        event = dict(cwd=str(self.root / "payments"), hook_event_name="SessionStart",
+                     session_id="nova", source="startup", session_title="Sim, pode integrar")
+        event.update(fields)
+        return json.dumps(event).encode()
 
     def event(self, **fields):
         event = dict(cwd=str(self.root / "payments"), hook_event_name="PostToolUse",
@@ -105,6 +118,33 @@ class Claude(unittest.TestCase):
                 bundle(self.root, output)
         self.assertEqual((self.output / "settings.local.json").read_bytes(), settings)
         self.assertEqual(self.settings.read_bytes(), self.old)
+
+    def test_startup_asks_for_project_choice_without_recording_or_repeating_saved_answers(self):
+        self.prepare()
+        prompt = preference.integration_prompt(self.root)
+        self.assertTrue(prompt)
+        expected = {"hookSpecificOutput":{"hookEventName":"SessionStart", "additionalContext":prompt}}
+        self.assertEqual(self.run_hook(self.start(), startup=True, cwd=self.root / "payments"), expected)
+        self.assertFalse((self.root / ".baliza").exists())
+        for answer in ("Sim", "Não", "Depois", "Só documentar os módulos"):
+            with self.subTest(answer=answer):
+                preference.update(self.root, answer=answer)
+                self.assertEqual(self.run_hook(self.start(session_id="outra"), startup=True), {})
+                self.assertEqual(preference.state(self.root, include_answer=True)["answer"], answer)
+        preference.update(self.root, reset=True)
+        self.assertEqual(self.run_hook(self.start(session_id="depois"), startup=True), expected)
+
+    def test_startup_ignores_other_events_sessions_and_projects(self):
+        self.prepare()
+        for source in ("resume", "clear", "compact", "fork", None):
+            with self.subTest(source=source):
+                self.assertEqual(self.run_hook(self.start(source=source), startup=True), {})
+        self.assertEqual(self.run_hook(self.start()), {})
+        self.assertEqual(self.run_hook(self.event(), startup=True), {})
+        self.assertEqual(self.run_hook(self.start(session_id=""), startup=True), {})
+        self.assertEqual(self.run_hook(self.start(cwd=str(self.temp)), startup=True), {})
+        self.assertEqual(self.run_hook(self.start(), startup=True, cwd=self.temp), {})
+        self.assertFalse((self.root / ".baliza").exists())
 
     def test_native_feedback_is_advisory_quiet_and_scoped_by_session(self):
         self.prepare()
@@ -160,6 +200,10 @@ class Claude(unittest.TestCase):
         self.track_project()
         self.prepare(portable=True)
         self.assertFalse(list(self.output.rglob("SKILL.md")))
+        start = self.run_hook(self.start(), startup=True)
+        self.assertEqual(start["hookSpecificOutput"]["additionalContext"], preference.integration_prompt(self.root))
+        preference.update(self.root, answer="Depois")
+        self.assertEqual(self.run_hook(self.start(), startup=True), {})
         self.source.write_text("export function checkout() { return 2 }\n", encoding="utf8")
         self.assertEqual(self.run_hook(self.event()), {})
 
