@@ -167,13 +167,13 @@ class Portable(unittest.TestCase):
     def test_portable_receipts_before_onboarding_are_still_recognized(self):
         self.repo()
         receipt = self.root/".baliza/install.json"
-        for version in ("1.0.6", "1.2.0", "1.3.0"):
+        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1"):
             with self.subTest(version=version):
                 install(self.root, True, portable=True)
                 state = json.loads(receipt.read_bytes())
                 state["version"] = version
                 new_file = ".baliza/runtime/baliza/onboarding.py"
-                if version != "1.3.0":
+                if version in ("1.0.6", "1.2.0"):
                     del state["files"][new_file]
                     (self.root/new_file).unlink()
                 receipt.write_text(json.dumps(state), encoding="utf8")

@@ -1,4 +1,4 @@
-# Compatibilidade da Baliza 1.3.1
+# Compatibilidade da Baliza 1.3.2
 
 ## Integração conduzida pela IA
 

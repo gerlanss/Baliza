@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";
-import {mkdirSync} from "node:fs";
+import {mkdirSync, readdirSync, writeFileSync} from "node:fs";
 const [native, root] = process.argv.slice(2);
 const load = name => import(pathToFileURL(join(native,name)));
 const {cliFallback,missingCli,submitChoice} = await load("bridge.mjs");
@@ -26,30 +26,46 @@ const events={};
 const session={id:"live"};
 apply({workingDirectory:{get:()=>root},on:(name,fn)=>events[name]=fn},{enabled:true});
 const send=(type,data)=>events["session/event"](session,{type,data});
-send("tool/call",{callId:"1",name:"pwsh",arguments:JSON.stringify(command)});
-send("tool/result",{message:{toolCallId:"1",isError:false,content:[{type:"text",text:notFound}]}});
-const output = await events["agent/pre-step"]({agent:{session}},async()=>({kind:"enter",messages:[]}));
-assert.ok(output.messages.some(x=>x.content[0].text.includes(hint)));
-const next = await events["agent/pre-step"]({agent:{session}},async()=>({kind:"enter",messages:[]}));
-assert.ok(!next.messages.length);
-send("tool/call",{callId:"2",name:"pwsh",arguments:JSON.stringify(command)});
-send("tool/result",{message:{toolCallId:"2",isError:false,content:[{type:"text",text:notFound}]}});
-const repeated = await events["agent/pre-step"]({agent:{session}},async()=>({kind:"enter",messages:[]}));
-assert.ok(!repeated.messages.some(x=>x.content[0].text.includes(hint)));
 const oc=await Baliza({directory:root});
-const reply={output:notFound};
-await oc["tool.execute.after"]({tool:"bash",sessionID:"one",args:command},reply);
-assert.ok(reply.output.includes(hint));
-const again={output:notFound};
-await oc["tool.execute.after"]({tool:"bash",sessionID:"one",args:command},again);
-assert.equal(again.output,notFound);
-await oc.event({event:{type:"session.idle",properties:{sessionID:"one"}}});
-await oc["tool.execute.after"]({tool:"bash",sessionID:"one",args:command},again);
-assert.ok(again.output.includes(hint));
+const step=()=>events["agent/pre-step"]({agent:{session}},async()=>({kind:"enter",messages:[]}));
+async function checkHint(callId,expected) {
+  send("tool/call",{callId,name:"pwsh",arguments:JSON.stringify(command)});
+  send("tool/result",{message:{toolCallId:callId,isError:false,content:[{type:"text",text:notFound}]}});
+  const output = await step();
+  const reply={output:notFound};
+  await oc["tool.execute.after"]({tool:"bash",sessionID:"one",args:command},reply);
+  if (expected) {
+    assert.ok(output.messages.some(x=>x.content[0].text.includes(hint)));
+    assert.ok(reply.output.includes(hint));
+  } else {
+    assert.deepEqual(output.messages,[]);
+    assert.equal(reply.output,notFound);
+  }
+}
+async function nextTurn() {
+  send("turn/end");
+  await oc.event({event:{type:"session.idle",properties:{sessionID:"one"}}});
+}
+await checkHint("pending",false);
+assert.ok((await submitChoice(root,"Sim")).includes(hint));
+await checkHint("approved",true);
+assert.deepEqual((await step()).messages,[]);
+await checkHint("repeated",false);
+await nextTurn();
+await checkHint("new-turn",true);
+await nextTurn();
+const pref=join(root,".baliza/preferences/integracao.txt");
+writeFileSync(pref,"Não\n");
+await checkHint("revoked",false);
+writeFileSync(pref,"Sim\n");
+await checkHint("restored",true);
 const unrelated={output:"permission denied"};
 await oc["tool.execute.after"]({tool:"bash",sessionID:"one",args:command},unrelated);
 assert.equal(unrelated.output,"permission denied");
-const yes = join(root,"yes"), no = join(root,"no");
-mkdirSync(yes); mkdirSync(no);
-assert.ok((await submitChoice(yes,"Sim")).includes(hint));
-assert.ok(!(await submitChoice(no,"Não")).includes(hint));
+for (const answer of ["Não","Depois"]) {
+  const folder=join(root,answer);
+  mkdirSync(folder);
+  assert.equal(await submitChoice(folder,answer),"");
+  assert.deepEqual(readdirSync(folder),[".baliza"]);
+  assert.deepEqual(readdirSync(join(folder,".baliza")),["preferences"]);
+}

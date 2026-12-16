@@ -1,5 +1,18 @@
 # Estado do piloto
 
+## Baliza 1.3.2
+
+A suíte passou nos 548 testes. Após os ajustes de retomada, repetimos sete testes de adaptadores, preferências e instalação. O ensaio abaixo usou o DeepSeek Harness em modo headless, perfis descartáveis e respostas programadas em um servidor local. O PowerShell executou as listagens. O ensaio verifica o comportamento do plugin com uma sequência controlada de mensagens e ferramentas.
+
+| Cenário | Resultado no Harness |
+| --- | --- |
+| Resposta “Não” ou “Depois” à oferta | Seis listagens iguais concluídas em cada caso. Nenhum aviso ou pausa após a resposta. Apenas a preferência e seu `.gitignore` foram gravados. |
+| Primeiro pedido com “sem Baliza” | Seis listagens concluídas, sem oferta, avisos ou arquivos criados pelo plugin. |
+| Preferência “Sim”, seguida de “sem Baliza” e retomada da mesma conversa em outro processo | Seis listagens concluídas sem aviso ou pausa. O projeto continuou com a preferência afirmativa. |
+| Preferência “Sim” sem restrição na conversa | O plugin criou o mapa e o recibo, avisou na terceira listagem repetida e interrompeu o turno após a quinta. |
+
+Os testes dos adaptadores usaram eventos simulados para o OpenCode e o Harness. Também cobriram a alteração manual da preferência com um recibo anterior ainda presente e a reativação da dica de CLI após nova autorização.
+
 ## Baliza 1.3.1
 
 O Harness em perfil descartável foi testado com a CLI fora do PATH e respostas programadas. A chamada `baliza sync --apply` retornou comando inexistente. O plugin informou o caminho absoluto da CLI gerenciada, e a chamada seguinte pelo PowerShell retornou `current`. Também verificamos caminhos contendo espaços e apóstrofo e mensagens de erro não relacionadas.

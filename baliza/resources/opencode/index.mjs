@@ -1,4 +1,5 @@
-import { asked, cliFallback, inProject, inspect, integrationPrompt, missingCli, offer, plainText, submitChoice } from "./bridge.mjs";
+import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, missingCli,
+  offer, plainText, submitChoice, toolsEnabled } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, TerminalLoop } from "./search-loop.mjs";
 
 const mutations = new Set(["bash", "edit", "write", "apply_patch"]);
@@ -35,6 +36,12 @@ async function server({directory} = {}) {
     starts.set(id, request);
     if (starts.size > 128) starts.delete(starts.keys().next().value);
   }
+  function active(id) {
+    if (!starts.get(id)?.muted && toolsEnabled(directory)) return true;
+    sessions.delete(id);
+    cliNotified.delete(id);
+    return false;
+  }
   return {
     event: async input => {
       const event = input?.event;
@@ -58,7 +65,16 @@ async function server({directory} = {}) {
       if (!Array.isArray(messages) || !human(messages[0])) return;
       const id = messages[0].info.sessionID;
       if (typeof id !== "string" || !id) return;
-      const first = messages.length === 1 && !starts.has(id);
+      const fresh = !starts.has(id);
+      const optedOut = m => human(m) && m.info.sessionID === id && declines(m.parts);
+      if (fresh ? messages.some(optedOut) : optedOut(messages.at(-1))) {
+        remember(id, {muted:true});
+        sessions.delete(id);
+        cliNotified.delete(id);
+        return;
+      }
+      const first = messages.length === 1 && fresh;
+      if (fresh && !first) return remember(id);
       const previous = starts.get(id);
       if (!first && (!previous?.waiting || messages.length < 2)) return;
       if (!inProject(directory)) return;
@@ -82,7 +98,7 @@ async function server({directory} = {}) {
     },
     "tool.execute.before": async (input, output) => {
       const blocked = sessions.get(input?.sessionID)?.blocked;
-      if (!blocked || !inProject(directory)) return;
+      if (!blocked || !active(input.sessionID)) return;
       const action = terminalProbe(input.tool, output?.args) ?? probe(input.tool, output?.args);
       if (action?.hash && blocked.has(action.hash)) {
         throw new Error("Baliza · Listagem repetida. Use o resultado anterior ou peça o caminho ao usuário.");
@@ -90,7 +106,7 @@ async function server({directory} = {}) {
     },
     "tool.execute.after": async (input, output) => {
       const id = input?.sessionID;
-      if (!inProject(directory) || typeof output?.output !== "string") {
+      if (!active(id) || typeof output?.output !== "string") {
         sessions.delete(id);
         return;
       }
@@ -130,7 +146,7 @@ async function server({directory} = {}) {
       }
       if (!mutations.has(input?.tool)) return;
       const text = await inspect(directory, id);
-      if (text) output.output += "\n\n" + text;
+      if (text && active(id)) output.output += "\n\n" + text;
     },
   };
 }

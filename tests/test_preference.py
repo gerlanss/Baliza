@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from baliza.__main__ import main
+from baliza.onboarding import respond
 from baliza.integration import MAP, RECEIPT
 from baliza.project_map import generate
 
@@ -67,6 +68,18 @@ class Preference(unittest.TestCase):
                     self.cli("integrate", "--annotate", "price.py", "--apply", "--verify",
                              sys.executable, "-c", "pass", fails=True)
                     self.assertEqual(original, self.files())
+
+    def test_plugin_refusal_only_records_the_choice_without_scanning_or_advice(self):
+        for answer in ("Não", "Depois"):
+            with self.subTest(answer=answer):
+                root = self.home/answer
+                root.mkdir()
+                with patch("os.scandir", side_effect=AssertionError("listagem após recusa")):
+                    self.assertEqual(respond(root, answer), "")
+                    self.assertEqual(respond(root, "Sim"), "")
+                self.assertEqual((root/PREFERENCE).read_text(encoding="utf8").strip(), answer)
+                self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()},
+                                 {PREFERENCE, ".baliza/preferences/.gitignore"})
 
     def test_free_text_keeps_conditions_and_never_becomes_a_blanket_yes(self):
         text = "Sim, mas só o mapa. Não execute comandos como echo teste."

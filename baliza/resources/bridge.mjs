@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 const state = JSON.parse(readFileSync(new URL("./project.json", import.meta.url), "utf8"));
@@ -39,12 +39,59 @@ export function inProject(location) {
     return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(".."+sep);
   } catch { return false; }
 }
+
+// Only a human message can silence this conversation. Never turn a task,
+// tool output or a mention of Baliza into a saved project preference.
+const optOut = [
+  /\bsem(?: (?:usar|chamar|integrar|ativar))?(?: [ao])? baliza\b/iu,
+  /\bn[aã]o quero(?: [ao])? baliza\b/iu,
+  /\bn[aã]o (?:quero (?:que )?)?(?:(?:tu|voc[eê]) )?(?:us|cham|integr|ativ|utiliz)(?:e|ar|a)(?: [ao])? baliza\b/iu,
+  /\b(?:without(?: using)?|(?:don['’]t|do not) (?:use|call|enable|integrate)) baliza\b/iu,
+];
+export function declines(parts) {
+  return Array.isArray(parts) && parts.some(p => {
+    if (p?.type !== "text" || p.synthetic || p.ignored || typeof p.text !== "string") return false;
+    const text = p.text.normalize("NFC").replace(/\s+/gu," ");
+    return optOut.some(pattern => pattern.test(text));
+  });
+}
+
+// Only an absent preference returns null. Invalid or unreadable choices
+// cannot enable tools, even when an old integration receipt still exists.
+function preferenceAllows(location) {
+  try {
+    const {file, limit, yes} = state.preference;
+    const parts = file.split("/");
+    let path = root ?? location;
+    for (const dir of parts.slice(0,-1)) {
+      path = join(path, dir);
+      const info = lstatSync(path, {throwIfNoEntry:false});
+      if (!info) return null;
+      if (!info.isDirectory()) return false;
+    }
+    path = join(path, parts.at(-1));
+    const info = lstatSync(path, {throwIfNoEntry:false});
+    if (!info) return null;
+    if (!info.isFile() || info.nlink !== 1 || info.size > limit) return false;
+    const raw = readFileSync(path, "utf8").replace(/^\uFEFF/u,"");
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\uFEFF]/u.test(raw)) return false;
+    const key = raw.trim().toLowerCase().replace(/\s+/gu," ").replace(/[.!]+$/u,"").trim();
+    return yes.includes(key);
+  } catch { return false; }
+}
+
+// Explicit project bundles predate onboarding and can operate without a file.
+// Global adapters require a positive choice. Recheck on manual changes.
+export function toolsEnabled(location) {
+  return inProject(location) && (preferenceAllows(location) ?? !global);
+}
+
 export const question = "Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar código e rodar verificações locais.";
 export const offer = 'O plugin registra a escolha. Antes de qualquer ferramenta, responda só com a frase abaixo, ' +
   'sem acrescentar nada. Aguarde a resposta do usuário.\n' + question;
 
 export async function integrationPrompt(location) {
-  if (!inProject(location)) return "";
+  if (!inProject(location) || preferenceAllows(location) !== null) return "";
   const event = {cwd:resolve(location), hook_event_name:"SessionStart", source:"startup"};
   const prompt = await run(event, ["--preference-context","offer"], "", 4000);
   return prompt.includes(question) ? offer : prompt;
@@ -81,7 +128,7 @@ export async function submitChoice(location, answer) {
 }
 
 export function inspect(location, sessionId) {
-  if (!inProject(location)) return Promise.resolve("");
+  if (!toolsEnabled(location)) return Promise.resolve("");
   if (global && !existsSync(join(location, ".baliza/integration/last.json"))) return Promise.resolve("");
   const event = {cwd: resolve(location), hook_event_name: "PostToolUse",
     session_id: typeof sessionId === "string" ? sessionId : undefined};

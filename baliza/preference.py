@@ -15,6 +15,12 @@ OFFER = ("Quer integrar a Baliza neste projeto? A IA poderá documentar e reorga
          "código e rodar verificações locais.")
 QUESTION = OFFER + " Vale responder com tuas palavras. Vou lembrar a resposta só aqui."
 OPTIONS = ["Sim", "Não", "Depois"]
+AFFIRMATIVE = ("sim", "s", "yes", "pode integrar", "quero integrar", "sim, pode integrar")
+
+
+def native_policy():
+    """Os adaptadores consultam a mesma preferência sem iniciar Python por ferramenta."""
+    return dict(file=FILE, limit=LIMIT, yes=AFFIRMATIVE)
 
 
 def integration_prompt(root, *, compact=False, reminder=False):
@@ -38,7 +44,7 @@ def integration_prompt(root, *, compact=False, reminder=False):
 def _classify(answer):
     normalized = unicodedata.normalize("NFC", answer).casefold()
     key = " ".join(normalized.split()).rstrip(".!").strip()
-    if key in {"sim", "s", "yes", "pode integrar", "quero integrar", "sim, pode integrar"}:
+    if key in AFFIRMATIVE:
         return "yes"
     if key in {"não", "nao", "n", "no", "não integrar", "nao integrar", "não quero", "nao quero"}:
         return "no"

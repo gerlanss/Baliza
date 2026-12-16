@@ -1,6 +1,5 @@
 """Primeira decisão do projeto. O plugin usa stdin do Python isolado, sem shell."""
 import json
-import os
 from pathlib import Path
 import sys
 
@@ -26,7 +25,7 @@ def decide(root, answer):
 def respond(root, answer):
     """Só as respostas curtas à oferta explícita chegam pela ponte dos clientes."""
     if preference.state(root)["status"] != "ask":
-        return "Baliza · A preferência já foi definida. Preserve-a e continue o pedido original."
+        return ""
     if not isinstance(answer, str) or len(answer) > 512 or "\n" in answer or "\r" in answer:
         return ""
     if preference._classify(answer) == "custom":
@@ -41,15 +40,8 @@ def respond(root, answer):
                     "Preserve os arquivos existentes e informe a pendência. Não repita o comando.")
         raise
     if choice["status"] != "yes":
-        # Não indexe fontes nem abra arquivos após uma recusa.
-        with os.scandir(root) as entries:
-            empty = all(item.name in {".baliza", ".git"} and item.is_dir(follow_symlinks=False)
-                        for item in entries)
-        if empty:
-            return ("Baliza · Preferência salva, sem integração. A pasta não contém arquivos do projeto. "
-                    "Se o pedido exige código existente, peça a pasta correta agora, sem buscar. "
-                    "Se o pedido é criar do zero, comece aqui.")
-        return "Baliza · Preferência salva. Continue o pedido original sem integrar nem perguntar novamente."
+        # A recusa termina na preferência, sem listar a pasta nem orientar a IA.
+        return ""
     if not choice["files"] and not choice["skipped"]:
         return ("Baliza · Mapa criado. A varredura não encontrou fontes. Se pediram código existente, "
                 "pare e peça a pasta correta agora, sem novas buscas. Se pediram criação, comece o projeto "

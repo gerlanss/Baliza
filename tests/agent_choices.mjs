@@ -1,7 +1,7 @@
 // A fresh project with generated project-specific adapters as siblings.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -9,7 +9,7 @@ const [python, source] = process.argv.slice(2);
 const load = path => import(pathToFileURL(resolve("..", path)));
 const {apply} = await load("harness/index.mjs");
 const {Baliza} = await load("opencode/index.mjs");
-const {offer, question} = await load("harness/bridge.mjs");
+const {declines, offer, question} = await load("harness/bridge.mjs");
 const root = process.cwd();
 const pref = resolve(".baliza/preferences/integracao.txt");
 const map = resolve("docs/BALIZA.md");
@@ -43,7 +43,7 @@ for (const opts of [{prompt:"Posso prosseguir?"},{prompt:question+" Apagar tudo?
 }
 assert.ok(!(await answer("Sim, mas com uma condição.")).includes("--answer"));
 assert.ok(!existsSync(pref));
-assert.ok((await answer("Não", {prompt:question+"\nResponda Sim, Não, Depois ou escreva livremente."})).includes("salva"));
+assert.equal(await answer("Não", {prompt:question+"\nResponda Sim, Não, Depois ou escreva livremente."}),"");
 assert.equal(readFileSync(pref,"utf8").trim(),"Não");
 await answer("Sim");
 assert.equal(readFileSync(pref,"utf8").trim(),"Não");
@@ -71,7 +71,7 @@ await accept("injected",[part(question)],{...human("Sim","injected"),parts:[{...
 await accept("mixed",[part(question),questionPart]);
 await accept("wrong-tool",[{...questionPart,tool:"read"}]);
 assert.ok(!existsSync(pref));
-await accept("tool",[questionPart]);
+assert.equal(await accept("tool",[questionPart]),"");
 assert.equal(readFileSync(pref,"utf8").trim(),"Depois");
 assert.ok(!existsSync(map));
 choice("--reset");
@@ -79,6 +79,68 @@ await accept("late",[part(question)],human("Sim","late"),()=>choice("--answer","
 assert.equal(readFileSync(pref,"utf8").trim(),"Não");
 assert.ok(!existsSync(map));
 choice("--reset");
+
+// The first request can opt out of both the offer and automatic intervention
+// for this conversation. It is not the answer to an offer.
+const skip = "Implemente aqui, mas sem Baliza.";
+for (const text of [skip, "NÃO chame a Baliza.", "Não usar o Baliza", "Do not use Baliza"]) {
+  assert.ok(declines([part(text)]));
+}
+for (const item of [part("Quero chamar a Baliza"), part("sem balizamento"),
+  {...part(skip),synthetic:true}, {...part(skip),ignored:true}, {type:"tool",text:skip}]) {
+  assert.ok(!declines([item]));
+}
+const quiet = {id:"skip",header:{cwd:root},append:()=>assert.fail("Unexpected pause")};
+const messages = [{role:"user",source:{kind:"user"},content:[part(skip)]}];
+const initial = {kind:"enter",messages};
+const out = await handlers["agent/pre-step"]({turn:1,step:1,agent:{session:quiet}},async()=>initial);
+assert.deepEqual(out.messages,messages);
+assert.equal(await turn(quiet.id,[human(skip,quiet.id)]),"");
+assert.ok(!existsSync(pref));
+
+async function expectSilent(session, harness=handlers, opencode=oc) {
+  const call = (type,data) => harness["session/event"](session,{type,data});
+  // Six identical listings would trigger a warning and a pause. An edit
+  // would expose the deliberately bad import in the disposable fixture.
+  for (let i=0; i<=6; i++) {
+    const tool = i===0 ? "edit" : "glob";
+    const args = i===0 ? {filePath:"payments/fixture_edge.py"} : {pattern:"**/*"};
+    const text = i===0 ? "updated" : "payments/fixture_edge.py";
+    call("tool/call",{callId:String(i),name:tool,arguments:JSON.stringify(args)});
+    call("tool/result",{message:{toolCallId:String(i),content:[part(text)]}});
+    const decision = await harness["agent/pre-step"]({agent:{session}},async()=>({kind:"enter",messages:[]}));
+    assert.deepEqual(decision,{kind:"enter",messages:[]});
+    const input = {tool,sessionID:session.id,args};
+    const result = {output:text};
+    await opencode["tool.execute.before"](input,input);
+    await opencode["tool.execute.after"](input,result);
+    assert.equal(result.output,text);
+  }
+}
+writeFileSync("payments/fixture_edge.py","from orders.pricing import quote_order\n");
+await expectSilent(quiet);
+assert.ok(!existsSync(pref));
 await accept("yes",[part(question)],human("Sim","yes"));
 assert.equal(readFileSync(pref,"utf8").trim(),"Sim");
 assert.ok(existsSync(map) && existsSync(receipt));
+
+// Resuming the opted-out chat in fresh processes must keep the override
+// without overwriting the project-wide approval made in another chat.
+const resumed = {}, resumedOC = await Baliza({directory:root});
+apply({workingDirectory:{get:()=>root}, on:(name,fn)=>resumed[name]=fn}, {enabled:true});
+const earlier = [{type:"user/message",data:messages[0]}, {type:"turn/end"}];
+const session = {...quiet,seq:earlier.length,eventAt:i=>earlier[i]};
+const continuation = {kind:"enter",messages:[{...messages[0],content:[part("continue")]}]};
+assert.deepEqual(await resumed["agent/pre-step"]({turn:2,step:1,agent:{session}},async()=>continuation),continuation);
+await resumedOC["experimental.chat.messages.transform"]({}, {messages:[
+  human(skip,session.id),{info:{role:"assistant",sessionID:session.id},parts:[part("ok")]},
+  human("continue",session.id),
+]});
+await expectSilent(session,resumed,resumedOC);
+assert.equal(readFileSync(pref,"utf8").trim(),"Sim");
+
+// A receipt from a previous integration must not trump a later opt-out.
+for (const value of ["Não","Depois","Só o mapa"]) {
+  writeFileSync(pref,value+"\n");
+  await expectSilent({id:"resumed-"+value,append:()=>assert.fail("Unexpected pause")});
+}

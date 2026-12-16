@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { asked, cliFallback, inProject, inspect, integrationPrompt, missingCli, offer, plainText, submitChoice } from "./bridge.mjs";
+import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, missingCli,
+  offer, plainText, submitChoice, toolsEnabled } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, terminalStop, TerminalLoop } from "./search-loop.mjs";
 
 export const inject = ["workingDirectory"];
@@ -44,6 +45,21 @@ function offered(session, directory) {
   return false;
 }
 
+// A resumed conversation can carry an opt-out even in an integrated project.
+// Only inspect human messages supplied by this session, once on reload.
+function declinedEarlier(session, directory) {
+  if (session.header?.cwd !== directory || typeof session.eventAt !== "function" ||
+      !Number.isSafeInteger(session.seq)) return false;
+  try {
+    for (let i = session.seq - 1; i >= 0; i--) {
+      const event = session.eventAt(i);
+      if (event?.type === "user/message" && event.data?.source?.kind === "user" &&
+          declines(event.data.content)) return true;
+    }
+  } catch { return true; }
+  return false;
+}
+
 function record(state, data) {
   const message = data?.message;
   const id = message?.toolCallId ?? message?.source?.callId;
@@ -80,6 +96,7 @@ export function apply(ctx, config) {
   if (config?.enabled !== true) return;
   const sessions = new WeakMap();
   const started = new WeakSet();
+  const muted = new WeakSet();
   ctx.on("session/event", (session, entry) => {
     if (!session || typeof session !== "object") return;
     if (entry?.type === "turn/start" || entry?.type === "turn/end") {
@@ -88,7 +105,7 @@ export function apply(ctx, config) {
     }
     if (entry?.type !== "tool/call" && entry?.type !== "tool/result") return;
     const directory = ctx.workingDirectory.get(session);
-    if (!inProject(directory) || (config.sessionId && config.sessionId !== session.id)) {
+    if (muted.has(session) || (config.sessionId && config.sessionId !== session.id) || !toolsEnabled(directory)) {
       sessions.delete(session);
       return;
     }
@@ -114,7 +131,7 @@ export function apply(ctx, config) {
     const state = sessions.get(session);
     const first = input.turn === 1 && input.step === 1;
     const follow = input.turn === 2 && input.step === 1;
-    if (!state && !first && !follow) return decision;
+    if (muted.has(session) || (!state && input.step !== 1)) return decision;
     const directory = ctx.workingDirectory.get(session);
     if (!Array.isArray(decision.messages) || (config.sessionId && config.sessionId !== session.id) ||
         !inProject(directory)) {
@@ -124,6 +141,13 @@ export function apply(ctx, config) {
     const user = decision.messages.find(x => x.source?.kind === "user");
     if (user) {
       sessions.delete(session);
+      const fresh = !started.has(session);
+      started.add(session);
+      if (decision.messages.some(x => x.role === "user" && x.source?.kind === "user" && declines(x.content)) ||
+          (fresh && !first && toolsEnabled(directory) && declinedEarlier(session, directory))) {
+        muted.add(session);
+        return decision;
+      }
       if (user.role !== "user" ||
           decision.messages.some(x => x.source?.kind === "baliza-integration") ||
           session.header?.delegationDepth > 0 || session.header?.parentSessionId) return decision;
@@ -133,14 +157,13 @@ export function apply(ctx, config) {
         if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory) return decision;
         return appendNotice(decision, "baliza-choice", "Baliza · preferência do projeto", text);
       }
-      if (!first || started.has(session)) return decision;
-      started.add(session);
+      if (!first || !fresh) return decision;
       const text = await integrationPrompt(directory);
       if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory ||
           !inProject(directory)) return decision;
       return appendNotice(decision, "baliza-integration", "Baliza · integração do projeto", text);
     }
-    if (!state || directory !== state.directory) {
+    if (!state || directory !== state.directory || !toolsEnabled(directory)) {
       sessions.delete(session);
       return decision;
     }
@@ -156,7 +179,7 @@ export function apply(ctx, config) {
     const feedback = review ? await inspect(directory, session.id) : "";
     const text = [cli ? cliFallback() : "", feedback, terminalWarn ? terminalNotice : warn ? notice : ""].filter(Boolean).join("\n");
     if (!text || input.signal?.aborted || sessions.get(session) !== state ||
-        ctx.workingDirectory.get(session) !== directory) return decision;
+        ctx.workingDirectory.get(session) !== directory || !toolsEnabled(directory)) return decision;
     if (cli && cliFallback()) state.cliNotified = true;
     if (terminalWarn) state.notified = true;
     const summary = terminalWarn ? "Baliza · consulta repetida" :

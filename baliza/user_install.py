@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from . import RUNTIME_FILES, __version__, user_path
+from . import RUNTIME_FILES, __version__, preference, user_path
 from .install import digest, encoded, parse, safe, transaction
 
 
@@ -46,7 +46,8 @@ def payload():
     native = "app/baliza/native/"
     for item in ("bridge.mjs", "search-loop.mjs", "harness/index.mjs", "opencode/index.mjs"):
         files[native + item.replace("/index.mjs", ".mjs")] = files["app/baliza/resources/" + item]
-    files[native + "project.json"] = encoded(dict(mode="user", python=sys.executable, timeoutMs=35000))
+    files[native + "project.json"] = encoded(dict(mode="user", python=sys.executable, timeoutMs=35000,
+                                                  preference=preference.native_policy()))
     return files
 
 

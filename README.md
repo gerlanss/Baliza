@@ -1,6 +1,6 @@
 # Baliza
 
-## Baliza 1.3.1
+## Baliza 1.3.2
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
@@ -13,6 +13,8 @@ Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na rai
 Abra a pasta normalmente e inicie uma conversa nova. A instalação do usuário atende Codex, Claude Code, DeepSeek Harness, OpenCode 1, Cursor e VS Code com o agente Copilot. A pergunta funciona inclusive em uma pasta vazia e sem Git. A abertura não cria arquivos no projeto. Se ainda não houver uma [escolha neste projeto](#uma-escolha-por-projeto), a IA deve perguntar se pode integrar a Baliza. Uma resposta registrada vale para os outros clientes que abrirem a mesma raiz. Nos clientes que dependem de Markdown, carregue `BALIZA.md` nas instruções do agente para seguir esse fluxo.
 
 ### Buscas sem resultado no OpenCode 1 e no DeepSeek Harness
+
+Nos plugins globais, os avisos, as pausas e as dicas de acesso à CLI exigem uma preferência afirmativa. Nos pacotes preparados para um projeto específico, as verificações continuam disponíveis na ausência de preferência. Ambos respeitam uma recusa ou um adiamento já registrado.
 
 No Windows, a instalação global informa à IA como chamar a CLI pelo caminho absoluto se o PATH não incluir a Baliza. No Harness e no OpenCode, o plugin apresenta a alternativa após a aceitação e também quando identifica o comando inexistente. O aviso aparece uma vez por turno. Pacotes avulsos não presumem que a CLI global esteja instalada.
 
@@ -146,7 +148,9 @@ O primeiro comando mostra o plano. O segundo requer autorização para executar 
 
 O Harness e o OpenCode 1 registram uma escolha curta diretamente pelo plugin, sem depender do PATH do terminal. Eles verificam se houve uma oferta da Baliza na mesma sessão e se a IA fez a pergunta prevista sozinha. Só vale a resposta imediata do usuário. O OpenCode também aceita a resposta estruturada da ferramenta `question`. Um “sim” solto, uma mensagem de ferramenta ou uma pergunta misturada com outro pedido não autorizam a integração. Se o modelo mudar a pergunta a ponto de ela não ser reconhecida, a escolha continua pendente.
 
-No “Não” ou “Depois”, o fluxo grava somente `.baliza/preferences/integracao.txt` e a regra local `.gitignore` que o protege. O plugin respeita uma preferência salva por outra sessão. Um mapa manual conflitante é preservado e o agente recebe um aviso de integração pendente.
+No “Não” ou “Depois”, o fluxo grava somente `.baliza/preferences/integracao.txt` e a regra local `.gitignore` que o protege. A pasta `.baliza` pode aparecer nas listagens mesmo sem integração. O Harness e o OpenCode encerram o registro sem listar o projeto nem enviar instruções à IA. A escolha salva vale também em conversas novas e prevalece sobre um registro antigo de integração.
+
+Para pular a oferta no Harness ou no OpenCode, escreva “sem Baliza” no pedido. Isso silencia o plugin nessa conversa e mantém a preferência em disco intacta. Com a integração autorizada, um mapa manual conflitante é preservado e o agente recebe um aviso de integração pendente.
 
 Para mudar de ideia, basta responder de novo pelo chat ou editar `.baliza/preferences/integracao.txt` em UTF-8. Escreva, por exemplo, `sim` ou `não`. O agente pode esquecer a resposta com `preference --reset`. Uma recusa posterior preserva as mudanças anteriores e mantém `integrate --undo` disponível.
 
@@ -201,7 +205,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.1 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.2 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |

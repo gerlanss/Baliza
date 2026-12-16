@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-from . import __version__
+from . import __version__, preference
 from .install import FILES, SOURCE_SKILL, SOURCES, local_git_root
 from .hook_runtime import CHECK_TIMEOUT
 from .manifest import load
@@ -60,7 +60,7 @@ def prepare(root: Path, agent: str, output: Path, *, portable=False):
         raise ValueError("use uma pasta de saída nova e fora do repositório de teste")
     if agent in ("zcode","kimi","generic"):
         return guide(root,output,agent,baseline,portable)
-    config={"root":str(root),"baseline":baseline,"python":sys.executable,
+    config={"root":str(root),"baseline":baseline,"python":sys.executable,"preference":preference.native_policy(),
             "timeoutMs":(CHECK_TIMEOUT+5)*1000,"portable":portable}
     assets=SOURCES/"resources"
     files={"project.json":json.dumps(config,ensure_ascii=True),
