@@ -225,10 +225,12 @@ def _plan(project, args, raw):
     if before != after:
         if raw is not None:
             _receipt(raw)
+        from .map_sync import remember_inputs
         entry = dict(format="baliza/integrate/1", documentation="1.0.0-en" if language == "en" else "0.9.0",
                      annotate=args.annotate, extract=args.extract,
                      before={k: _encode(v) for k, v in before.items()},
                      after={k: _stamp(v) for k, v in after.items()})
+        remember_inputs(entry, final, language)
         after[RECEIPT] = encoded(entry)
         if len(after[RECEIPT]) > MAX_RECORD:
             raise ValueError("batch is too large for local rollback. Split the integration.")

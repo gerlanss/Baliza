@@ -56,6 +56,7 @@ def _plan(project, moves, protected):
     state, guards = note_sync._stamp(root,remove=False)
     _check(state=="ready", "organization requires an intact and accepted integration")
     record = map_sync._validated_record(root,guards[tx.RECEIPT],guards[MAP])
+    language = "en" if record.get("documentation") == "1.0.0-en" else "pt"
     _check(not set(record["before"]).intersection(moves),
            "source is needed to undo a previous extraction or annotation")
     _check(not protected.intersection(moves), "a protected entry would be moved")
@@ -87,7 +88,7 @@ def _plan(project, moves, protected):
         data = text.encode(codec)
         if note_sync._eligible(path,text) and (link_note._MARK.search(text)
                                               or len(text.splitlines())<note_sync.WARNING-1):
-            data = note_sync._transform(path,data,links[path],remove=False)
+            data = note_sync._transform(path,data,links[path],remove=False,language=language)
         if path in origins:
             _check(tx._read(root,path) is None, "destination already occupied")
         elif data==raw:
@@ -103,10 +104,11 @@ def _plan(project, moves, protected):
         before[origin],after[origin] = raw,None
     final = Project(root,snapshot=(files,[]),reuse=updated)
     _check(graph(final)==links,"annotations changed the imports")
-    new_map = generate(final,final.overview(),tx.audit(final))
+    new_map = generate(final,final.overview(),tx.audit(final),language=language)
     if b"\r\n" in before[MAP]:
         new_map = new_map.replace(b"\n",b"\r\n")
     record["after"][MAP] = tx._stamp(new_map)
+    map_sync.remember_inputs(record, final, language)
     record.pop("tests",None)
     after[MAP],after[tx.RECEIPT] = new_map,encoded(record)
     _check(len(after[MAP])<=tx.MAX_FILE and len(after[tx.RECEIPT])<=tx.MAX_RECORD,
@@ -148,6 +150,24 @@ def _execute(project,moves,changes,checks,baseline,timeout):
         raise
 
 
+def _protected_paths(project, tests):
+    # Import rewrites do not migrate script arguments, Sema references or
+    # the files named by an architectural decision.
+    from . import decisions, relations
+    records, partial = decisions.records(project)
+    _check(not partial, "decision references could not be verified")
+    protected = set(tests)
+    for ref in relations.edges(project):
+        if ref["kind"] == "process":
+            protected.add(ref["target"])
+        elif ref["kind"] == "contract":
+            protected.add(ref["source"])
+    for decision in records:
+        if decision["status"] != "superseded":
+            protected.update(decision["files"])
+    return protected
+
+
 def run(project, checks, *, apply=False, baseline=None, changed=None, timeout=120):
     if project.skipped:
         return {"status":"partial"}
@@ -158,9 +178,12 @@ def run(project, checks, *, apply=False, baseline=None, changed=None, timeout=12
         if check["kind"]=="tests":
             tests.update(folders.selected_tests(project,check["argv"]))
     rejected = 0
+    protected = None
     for moves in folders.proposals(project,tests,changed):
         try:
-            plan = _plan(project,moves,tests)
+            if protected is None:
+                protected = _protected_paths(project, tests)
+            plan = _plan(project,moves,protected)
         except (ValueError, OSError, SyntaxError, RecursionError):
             rejected += 1
             continue

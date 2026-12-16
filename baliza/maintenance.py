@@ -219,6 +219,10 @@ def report(args):
     note = ("Use short local comments for confirmed decisions and relevant project paths. Skip obvious or existing notes."
             if english else "Comente decisões confirmadas e caminhos úteis no próprio arquivo. Evite o óbvio e notas repetidas.")
     data = dict(mode="static",partial=bool(project.skipped), total=len(items),files=items[:args.limit])
+    if args.file or args.changed:
+        from .decisions import relevant
+        if recorded := relevant(project, selected):
+            data["decisions"] = recorded[:args.limit]
     if outdated:
         data["stale"] = outdated[:args.limit]
         if args.keys:
@@ -230,6 +234,8 @@ def report(args):
     if items:
         data["guidance"] = note
     if args.format=="text":
+        for record in data.get("decisions", ()):
+            print(f"{record['path']} · {record['status']} · {record['title']} · {record['why']}")
         for row in data.get("stale",()):
             print(f"{row['path']}:{row['line']} · {row['missing']} ?")
         for item in data["files"]:

@@ -32,12 +32,12 @@ Clients belonging to the same user share the decision for each folder. “No” 
 
 | Client | User profile registration | Notes |
 | --- | --- | --- |
-| Codex | `.codex/hooks.json` | Review and authorize Baliza's `SessionStart` hook in [`/hooks`](https://learn.chatgpt.com/docs/hooks). The client may ignore it until reviewed. |
-| Claude Code | `.claude/settings.json` | The [startup hook](https://code.claude.com/docs/en/hooks#sessionstart) depends on the client's trust in the folder. |
-| DeepSeek Harness | `.dsh/profiles/<perfil>/cordis.patch.yml` | The installer handles desktop, web, headless and recognized additional profiles. |
-| OpenCode 1 | `.config/opencode/plugins/baliza.js` | Automatic discovery of the local module. The adapter was validated on version 1.14.30. |
-| Cursor | `.cursor/hooks.json` | The [hook](https://cursor.com/docs/hooks) requires an unambiguous workspace. |
-| VS Code with Copilot | `.copilot/hooks/baliza.json` | Use a [Copilot agent compatible with personal hooks](https://code.visualstudio.com/docs/agent-customization/hooks). |
+| Codex | `.codex/hooks.json` | Review Baliza's `SessionStart` and `Stop` registrations in [`/hooks`](https://learn.chatgpt.com/docs/hooks). A matching local hook takes precedence. |
+| Claude Code | `.claude/settings.json` | The [startup and completion hooks](https://code.claude.com/docs/en/hooks) depend on trust in the folder. |
+| DeepSeek Harness | `.dsh/profiles/<profile>/cordis.patch.yml` | Desktop, web, headless and recognized additional profiles. A completed main turn with possible edits triggers map maintenance. |
+| OpenCode 1 | `.config/opencode/plugins/baliza.js` | An idle event after possible edits triggers map maintenance. The initial adapter was validated on version 1.14.30. |
+| Cursor | `.cursor/hooks.json` | The [hook](https://cursor.com/docs/hooks) needs one workspace root and a completed `stop` event for refresh. |
+| VS Code with Copilot | `.copilot/hooks/baliza.json` | The agent must support [personal hooks](https://code.visualstudio.com/docs/agent-customization/hooks), including `agentStop` for map refresh. |
 
 The `plugins` field from `baliza doctor --user` shows the registrations found. `registered` confirms the configuration on disk. Trust, compatible versions and hook execution are controlled by the client. Configurations redirected to custom directories may use different files. The CLI does not change permissions, policies or the user's global instructions.
 
@@ -83,7 +83,7 @@ The CLI on PATH can inspect any authorized folder. Additional local Codex hooks 
 <a id="projetos-multilíngues"></a>
 ### Multilingual projects
 
-From the Baliza folder, check `python -B -m baliza --version`. The expected version is `1.4.0`. [Agent-led integration](README.md#protocolo-de-integração-para-agentes) starts with `preference` and does not require a Git repository. To interpret exclusion rules, analysis uses the Git executable even in projects without a repository. Installing Codex hooks requires an independent Git repository with an initial commit.
+From the Baliza folder, check `python -B -m baliza --version`. The expected version is `1.5.0`. [Agent-led integration](README.md#protocolo-de-integração-para-agentes) starts with `preference` and does not require a Git repository. To interpret exclusion rules, analysis uses the Git executable even in projects without a repository. Installing Codex hooks requires an independent Git repository with an initial commit.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
@@ -115,7 +115,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Check for version `1.4.0` in `doctor`. The procedure recognizes installations of 0.6.0, 0.7.0, the three 0.8.0 previews, 0.9.0, 1.0.0 through 1.0.6, 1.1.0, 1.1.1, 1.2.0, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4 and 1.3.5. Hook activation and trust remain under the client's control. For the Python concentration experiment, set `$env:BALIZA_CONCENTRATION='1'` in the session that launches the client. The CLI provides the warning directly with `check --concentration`.
+Check for version `1.5.0` in `doctor`. The procedure recognizes installations of 0.6.0, 0.7.0, the three 0.8.0 previews, 0.9.0, 1.0.0 through 1.0.6, 1.1.0, 1.1.1, 1.2.0, 1.3.0 through 1.3.5 and 1.4.0. Hook activation and trust remain under the client's control. For the Python concentration experiment, set `$env:BALIZA_CONCENTRATION='1'` in the session that launches the client. The CLI provides the warning directly with `check --concentration`.
 
 In already integrated projects, the preference and undo receipt survive the runtime replacement. After updating, the agent can check `review --changed`, `debt`, `scenarios --changed` and `sync`. With authorized integration, `sync --apply` updates only the map and its reference in the undo receipt. The next `Stop` also attempts this update. Local diagnostics appear in the `last_stop.map_status` field of `doctor`. See [map maintenance conditions](README.md#manutenção-do-mapa).
 

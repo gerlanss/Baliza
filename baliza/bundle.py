@@ -16,9 +16,9 @@ def guide(root, output, agent, baseline, portable):
     script=("from pathlib import Path\nimport sys\n"
             "sys.path.insert(0, str(Path(__file__).resolve().parent / 'runtime'))\n"
             "from baliza.__main__ import main\n"
-            "if sys.argv[1:2] not in (['scan'],['explain'],['impact'],['health'],['review'],['debt'],['scenarios']):\n"
+            "if sys.argv[1:2] not in (['scan'],['explain'],['impact'],['health'],['review'],['debt'],['scenarios'],['plan']):\n"
             "    if sys.argv[1:] not in (['preference'], ['integrate', '--auto']):\n"
-            "        raise SystemExit('Use scan, explain, impact, health, review, debt, scenarios, preference, or integrate --auto.')\n"
+            "        raise SystemExit('Use scan, explain, impact, health, review, debt, scenarios, plan, preference, or integrate --auto.')\n"
             f"raise SystemExit(main({options!r} + sys.argv[1:]))\n")
     command=f'python -B -I -S "{output / "consult.py"}"'
     note=(f"# Baliza guide for {agent}\n\n"
@@ -31,6 +31,7 @@ def guide(root, output, agent, baseline, portable):
           "Do not approve ambiguous or conditional responses, and do not repeat an offer after a saved choice. "
           f'Only after approval, plan the requested integration with `{command} integrate --auto`. '
           "This guide only permits reading the plan. The source CLI applies changes within the authorized scope.\n\n"
+          f"Before a broad change, use `{command} plan TASK` for a short, evidence-based work plan. "
           "When locating a rule, run "
           f'`{command} impact <file> --symbol <name>`. '
           f"Use `{command} scan` for technologies and routes and `{command} review --changed` for new organization issues. "

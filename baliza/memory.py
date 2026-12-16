@@ -56,7 +56,7 @@ def delta(man, args, text):
             return text
         new = [block for block, digest in zip(blocks, hashes) if digest not in previous]
         if set(previous) - set(hashes):
-            new.append("Contexto anterior alterado. Use --full para rever o conjunto.")
+            new.append("Previous context changed. Use --full to review the complete set.")
         return "\n".join(new)
     except (sqlite3.Error, ValueError, TypeError, RecursionError):
         return text

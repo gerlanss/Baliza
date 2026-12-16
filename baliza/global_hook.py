@@ -14,7 +14,7 @@ from baliza.install import local_git_root, safe
 MAX_INPUT = 512 * 1024
 
 
-def location(client, event):
+def location(client, event, *, completion=False):
     """Use the client's actual project, not the launcher's process directory."""
     if any(event.get(key) for key in ("parentAgentId", "agentId", "parent_session_id",
                                       "is_background_agent", "agent_id")):
@@ -24,17 +24,22 @@ def location(client, event):
     directory = event.get("cwd")
     if client == "cursor":
         roots = event.get("workspace_roots")
-        if name != "sessionStart" or not isinstance(roots, list) or len(roots) != 1:
+        if name != ("stop" if completion else "sessionStart") or not isinstance(roots, list) or len(roots) != 1:
+            return None
+        if completion and event.get("status") != "completed":
             return None
         directory, = roots
     elif client == "vscode":
-        if source not in (None, "new", "startup") or name not in (None, "SessionStart", "sessionStart"):
+        if completion:
+            if name not in (None, "Stop", "agentStop"):
+                return None
+        elif source not in (None, "new", "startup") or name not in (None, "SessionStart", "sessionStart"):
             return None
     elif client in ("codex", "claude"):
-        if name != "SessionStart" or source != "startup":
+        if name != ("Stop" if completion else "SessionStart") or (not completion and source != "startup"):
             return None
     elif client == "native":
-        if name not in ("SessionStart", "PostToolUse"):
+        if name not in (("Stop",) if completion else ("SessionStart", "PostToolUse")):
             return None
     else:
         return None
@@ -49,16 +54,16 @@ def location(client, event):
     return root if root.is_dir() else None
 
 
-def local_startup(client, root):
+def local_hook(client, root, name):
     # An older project-specific hook can coexist with the user installation.
     if client == "codex":
         receipt = safe(root, ".baliza/install.json")
         settings = safe(root, ".codex/hooks.json")
         if receipt.is_file() and settings.is_file():
-            groups = json.loads(settings.read_bytes()).get("hooks", {}).get("SessionStart", [])
-            own = json.loads(receipt.read_bytes()).get("groups", {}).get("SessionStart")
+            groups = json.loads(settings.read_bytes()).get("hooks", {}).get(name, [])
+            own = json.loads(receipt.read_bytes()).get("groups", {}).get(name)
             return bool(own and own in groups)
-    if client == "claude":
+    if client == "claude" and name == "SessionStart":
         for name in (".claude/settings.local.json", ".claude/settings.json"):
             path = safe(root, name)
             if path.is_file():
@@ -87,12 +92,22 @@ def review(root, event):
 def handle(client, event):
     if not isinstance(event, dict):
         return {}
-    root = location(client, event)
+    # Copilot may omit the hook name. Dispatch its completion command separately.
+    completion = client == "vscode-stop" or event.get("hook_event_name") in ("Stop", "agentStop", "stop")
+    if client == "vscode-stop":
+        client = "vscode"
+    root = location(client, event, completion=completion)
     if root is None:
+        return {}
+    if completion:
+        if (not event.get("stop_hook_active") and safe(root, ".baliza/integration/last.json").is_file()
+                and not local_hook(client, root, "Stop")):
+            from baliza.hook_runtime import refresh_map
+            refresh_map(root, 0)
         return {}
     if client == "native" and event["hook_event_name"] == "PostToolUse":
         return review(root, event)
-    if local_startup(client, root):
+    if local_hook(client, root, "SessionStart"):
         return {}
     text = preference.integration_prompt(root, reminder=client == "native" and event.get("reminder") is True)
     executable = Path(__file__).resolve().parents[2]/"bin"/"baliza.cmd"
@@ -106,7 +121,7 @@ def handle(client, event):
         available = False
     if not text:
         return {}
-    # SessionStart-only clients rely on the model to save the answer.
+    # Clients without an answer adapter rely on the model to save the choice.
     # The managed executable is fixed relative to this installed hook.
     if client != "native" and available:
         quoted = str(executable).replace("'", "''")

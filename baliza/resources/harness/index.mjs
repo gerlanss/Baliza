@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, interpretationGuidance, missingCli,
-  offer, plainText, possibleQuestion, submitChoice, toolsEnabled } from "./bridge.mjs";
+  offer, plainText, possibleQuestion, refreshMap, submitChoice, toolsEnabled } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, terminalStop, TerminalLoop } from "./search-loop.mjs";
 
 export const inject = ["workingDirectory"];
@@ -70,6 +70,7 @@ function record(state, data) {
   state.calls.delete(id);
   const text = message?.content?.[0]?.text;
   const error = data?.error ?? (message?.isError ? {} : null);
+  if (call && !error && !query && !call.terminal) state.changed = true;
   if (!state.cliNotified && missingCli(call?.name, call?.args, text)) state.cli = true;
   const terminal = call?.terminal ?? listingProbe(query, text, data?.meta, error, state.terminal?.listing);
   if (terminal) {
@@ -102,7 +103,13 @@ export function apply(ctx, config) {
   ctx.on("session/event", (session, entry) => {
     if (!session || typeof session !== "object") return;
     if (entry?.type === "turn/start" || entry?.type === "turn/end") {
+      const previous = sessions.get(session);
       sessions.delete(session);
+      if (entry.type === "turn/end" && entry.data?.reason?.kind === "completed" &&
+          previous?.changed && !muted.has(session) && !session.header?.parentSessionId &&
+          !(session.header?.delegationDepth > 0) && ctx.workingDirectory.get(session) === previous.directory) {
+        return refreshMap(previous.directory);
+      }
       return;
     }
     if (entry?.type !== "tool/call" && entry?.type !== "tool/result") return;

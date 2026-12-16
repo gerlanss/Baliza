@@ -151,7 +151,7 @@ def generate(project, overview, pressure, *, language="pt"):
     ranked = sorted((p for p in paths if p not in tests),
                     key=lambda p: (-len(uses[p]-tests), -len(project.records[p]["symbols"]), p))
     shared = sorted((p for p in ranked if uses[p] or project.records[p]["routes"]
-                     or any(s["name"] in project.contracts for s in project.records[p]["symbols"])),
+                     or any((p, s["name"]) in project.contracts for s in project.records[p]["symbols"])),
                     key=lambda p: (not bool(uses[p]&tests), -len(uses[p]-tests), p))
     if shared:
         lines += ["", t("## Responsabilidades observadas", "## Observed responsibilities"), "",
@@ -168,6 +168,21 @@ def generate(project, overview, pressure, *, language="pt"):
             refs = (f"{r['path']}:{r['line']}" for r in info["evidence"]
                     if r["kind"] in {"contract", "caller_contract", "test"})
             lines.append(f"| {_code(p)} | {_code(info['summary'])} | {sample(refs, 2)} |")
+    from .relations import edges
+    connections = [edge for edge in edges(project) if edge["kind"] != "contract"]
+    if connections:
+        lines += ["", t("## Conexões entre componentes", "## Component connections"), "",
+                  t("Evidências estáticas. Confirme os destinos e os bancos em execução.",
+                    "Static evidence. Verify runtime destinations and database identity."), ""]
+        for edge in connections[:12]:
+            source = f"{edge['source']}:{edge['line']}"
+            target = f"{edge['target']}:{edge['target_line']}"
+            confidence = (t("Alta", "High") if edge["confidence"] == "high" else
+                          t("Candidata", "Candidate"))
+            lines.append(f"- {confidence} · {_code(edge['name'])} · {_code(source)} → {_code(target)}")
+        if len(connections) > 12:
+            lines.append(t("Use `baliza impact --portable` para conferir cada arquivo.",
+                           "Use `baliza impact --portable` to inspect individual files."))
     findings = review.audit(project)
     if findings:
         lines += ["", t("## Organização", "## Organization"), "",
@@ -209,11 +224,10 @@ def generate(project, overview, pressure, *, language="pt"):
             lines.append(f"- {_code(route['method']+' '+route['route'])} {t('em', 'in')} {_code(route['path'])}, {t('linha', 'line')} {route['line']}")
         if len(overview["routes"]) > 40:
             lines += ["", t("Consulte todas as rotas com `scan --json`.", "See all routes with `scan --json`.")]
-    if project.contracts:
+    if project.contract_refs:
         lines += ["", t("## Referências de contratos", "## Contract references"), ""]
-        for symbol in sorted(project.contracts)[:30]:
-            p, record = project.symbols[symbol][0]
-            lines.append(f"- {sample(sorted(project.contracts[symbol]))} → {_code(symbol)} "
-                         f"{t('em', 'in')} {_code(p)}, {t('linha', 'line')} {record['line']}")
+        for path, number, ref, _ in sorted(project.contract_refs, key=lambda r: (r[0], r[1], r[2]["name"]))[:30]:
+            binding = f"{ref['path']}:{ref['line']}"
+            lines.append(f"- {_code(ref['name'])} · {_code(binding)} → {_code(f'{path}:{number}')}")
     body = ("\n".join(lines).rstrip() + "\n").encode()
     return f"{_MARKER}{sha256(body).hexdigest()} -->\n".encode() + body

@@ -388,4 +388,5 @@ def routes(path: str, text: str) -> list[dict]:
     else:
         return []
     return [dict(method=method, route=route, line=line)
-            for method, route, line in sorted(set(rows), key=lambda r: (r[2], r[1], r[0]))]
+            for method, route, line in sorted(set(rows), key=lambda r: (r[2], r[1], r[0]))
+            if "#" not in route and not re.search(r"\?.*=", route)]

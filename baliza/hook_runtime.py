@@ -162,19 +162,15 @@ def load_runtime():
 
 
 def refresh_map(root, elapsed):
-    """Only on Stop for an existing integration. Failures stay in local diagnostics."""
+    """Only at completion for an existing integration. Failures stay local."""
     try:
         if not (root/".baliza/integration/last.json").is_file():
             return None
         if elapsed > CHECK_TIMEOUT / 2:
             return "deferred"
         load_runtime()
-        from baliza.preference import state
-        if state(root)["status"] != "yes":
-            return "disabled"
-        from baliza.map_sync import sync
-        from baliza.portable import Project
-        return sync(Project(root, persist=False, allow_empty=True), apply=True)["status"]
+        from baliza.map_sync import automatic
+        return automatic(root, budget=CHECK_TIMEOUT-elapsed-5)
     except (OSError, ValueError, KeyError, TypeError, ImportError, RecursionError):
         return "conflict"
 
@@ -500,13 +496,22 @@ def main():
     p.add_argument("--event",choices=sorted(EVENTS),required=True)
     p.add_argument("--portable",action="store_true")
     p.add_argument("--preference-context",choices=("offer","reminder"))
+    p.add_argument("--map-only",action="store_true")
     cfg=p.parse_args()
     root=cfg.root.resolve()
     raw=sys.stdin.buffer.read(512*1024+1)
     try:
         event=json.loads(raw) if len(raw)<=512*1024 else None
-        out=event_result(root,cfg.base,cfg.event,event,portable=cfg.portable,
-                         preference_context=cfg.preference_context) if isinstance(event,dict) else {}
+        out={}
+        if isinstance(event,dict):
+            if cfg.map_only:
+                if (cfg.event==event.get("hook_event_name")=="Stop" and SAFE_SHA.fullmatch(cfg.base)
+                        and isinstance(event.get("cwd"),str) and Path(event["cwd"]).is_absolute()
+                        and Path(event["cwd"]).resolve(strict=True).is_relative_to(root)):
+                    refresh_map(root,0)
+            else:
+                out=event_result(root,cfg.base,cfg.event,event,portable=cfg.portable,
+                                 preference_context=cfg.preference_context)
     except (OSError,ValueError,KeyError,TypeError):
         out={}
     print(json.dumps(out,ensure_ascii=True))

@@ -40,7 +40,7 @@ class Target:
             raise ValueError("configuration exceeds limits or is shared by a link")
         return path.read_bytes()
 
-    def render(self, home, before, remove):
+    def render(self, home, before, remove, *, owned=True, keep_empty=False):
         from . import chat_profiles, editor_profiles, harness_profile
         package = home / "app/baliza"
         script = package / "global_hook.py"
@@ -49,7 +49,8 @@ class Target:
         if self.client == "opencode":
             return opencode(before, package/"native/opencode.mjs", remove=remove)
         handler = chat_profiles if self.client in ("codex", "claude") else editor_profiles
-        return handler.patch(self.client, before, Path(sys.executable), script, remove=remove)
+        return handler.patch(self.client, before, Path(sys.executable), script, remove=remove,
+                             owned=owned, keep_empty=keep_empty)
 
 
 def discover(profile, appdata, home, previous):
@@ -139,12 +140,19 @@ def plan(command, home, roots, previous):
                     statuses[name] = "remove" if removing else "register"
                 continue
             origin = previous[name] if owned else ownership(before)
-            if origin not in ("new", "shared", *EMPTY_CONFIGS):
+            if origin not in ("new", "shared", "empty-stop", *EMPTY_CONFIGS):
                 raise ValueError("invalid plugin record")
             if removing and before is None:
                 statuses[name] = "absent"
                 continue
-            after = target.render(home, before, removing)
+            stop = {"codex":"Stop", "claude":"Stop", "cursor":"stop", "vscode":"agentStop"}.get(name)
+            if stop and not removing and before is not None:
+                # Preserve an explicitly empty event that predates this registration.
+                config = json.loads(before)
+                hooks = config.get("hooks") if isinstance(config, dict) else None
+                if isinstance(hooks, dict) and hooks.get(stop) == []:
+                    origin = "empty-stop"
+            after = target.render(home, before, removing, owned=owned, keep_empty=origin=="empty-stop")
             if removing and after is None and origin != "new":
                 after = EMPTY_CONFIGS.get(origin, b'{}\n')
             if not removing:

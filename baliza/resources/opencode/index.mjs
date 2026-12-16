@@ -1,5 +1,5 @@
 import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, interpretationGuidance, missingCli,
-  offer, plainText, possibleQuestion, submitChoice, toolsEnabled } from "./bridge.mjs";
+  offer, plainText, possibleQuestion, refreshMap, submitChoice, toolsEnabled } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, TerminalLoop } from "./search-loop.mjs";
 
 const mutations = new Set(["bash", "edit", "write", "apply_patch"]);
@@ -38,6 +38,7 @@ async function server({directory} = {}) {
   const sessions = new Map();
   const starts = new Map();
   const cliNotified = new Set();
+  const changed = new Set();
   function remember(id, request = null) {
     starts.set(id, request);
     if (starts.size > 128) starts.delete(starts.keys().next().value);
@@ -54,7 +55,7 @@ async function server({directory} = {}) {
       const props = event?.properties;
       const id = props?.sessionID ?? props?.info?.id;
       if (["session.created", "session.updated"].includes(event?.type) && props?.info?.parentID) {
-        remember(id);
+        remember(id, {child:true});
       }
       if (event?.type === "session.deleted") starts.delete(id);
       if (["session.idle", "session.deleted", "session.error"].includes(event?.type) ||
@@ -62,6 +63,8 @@ async function server({directory} = {}) {
         sessions.delete(id);
         cliNotified.delete(id);
         if (starts.get(id)?.pending) remember(id);
+        if (changed.delete(id) && (event.type === "session.idle" || event.type === "session.status") &&
+            !starts.get(id)?.child && active(id)) await refreshMap(directory);
       }
     },
     // Title generation shares the session ID. Arm the system hook only for
@@ -153,6 +156,10 @@ async function server({directory} = {}) {
         sessions.delete(id);
       }
       if (!mutations.has(input?.tool)) return;
+      if (!terminal && typeof id === "string" && id && !starts.get(id)?.child) {
+        changed.add(id);
+        if (changed.size > 128) changed.delete(changed.values().next().value);
+      }
       const text = await inspect(directory, id);
       if (text && active(id)) output.output += "\n\n" + text;
     },

@@ -1,6 +1,18 @@
 <a id="estado-do-piloto"></a>
 # Pilot status
 
+## Baliza 1.5.0
+
+All 663 tests passed across four groups on Windows. The installed CLI also passed a separate check of planning, decision recall, silent completion and protection of manual edits.
+
+In a disposable project with 27 source files, 23 complexity findings and four commits, the first review priority was an API handler with complexity 13, two HTTP clients and changes in all four commits. It ranked above a more complex isolated function. This example checks the effect of the ranking inputs. It does not estimate defect probability.
+
+A request in Portuguese had no lexical match in that English fixture. After the agent supplied the code term `stock` and proposed `warehouse_id` as the scope, the plan identified a fixed default, a query missing that key and a uniqueness constraint. These are hypotheses to test. Repeating the same text query in the same integrated session produced no output. Changing the HTTP method produced a short update.
+
+A separate pytest-cov run measured two executed and fourteen missed lines in a sample Python function. The tests also checked that edited reports and changes to tested inputs invalidate the measurement. A missing report leaves line coverage unknown.
+
+Completion tests used disposable integrations and simulated client events, including the Harness and OpenCode adapters running under Node. They covered consent, skipped or repeated events, ignored paths, cache reuse and manual edits. The tests do not establish compatibility with every live client version or measure developer productivity.
+
 ## Baliza 1.4.0
 
 The full suite passed all 614 tests.

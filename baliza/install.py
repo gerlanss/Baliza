@@ -14,7 +14,7 @@ from tempfile import NamedTemporaryFile
 from . import (__version__, RUNTIME_FILES, RUNTIME_033, RUNTIME_042, RUNTIME_050,
                RUNTIME_060, RUNTIME_070, RUNTIME_PREVIEW1, RUNTIME_PREVIEW2, RUNTIME_PREVIEW3,
                RUNTIME_090, RUNTIME_100, RUNTIME_101, RUNTIME_102, RUNTIME_103, RUNTIME_104,
-               RUNTIME_105, RUNTIME_106, RUNTIME_130, RUNTIME_135)
+               RUNTIME_105, RUNTIME_106, RUNTIME_130, RUNTIME_135, RUNTIME_140)
 from .git_scope import git
 from .manifest import confined, load
 from .hook_runtime import AUDIT, OUTCOMES, CHECK_TIMEOUT
@@ -32,7 +32,8 @@ PORTABLE_LAYOUTS={"0.8.0-preview.1":RUNTIME_PREVIEW1, "0.8.0-preview.2":RUNTIME_
                   "1.0.4":RUNTIME_104, "1.0.5":RUNTIME_105, "1.0.6":RUNTIME_106,
                   "1.1.0":RUNTIME_106, "1.1.1":RUNTIME_106, "1.2.0":RUNTIME_106,
                   "1.3.0":RUNTIME_130, "1.3.1":RUNTIME_130, "1.3.2":RUNTIME_130,
-                  "1.3.3":RUNTIME_130, "1.3.4":RUNTIME_130, "1.3.5":RUNTIME_135, __version__:FILES}
+                  "1.3.3":RUNTIME_130, "1.3.4":RUNTIME_130, "1.3.5":RUNTIME_135,
+                  "1.4.0":RUNTIME_140, __version__:FILES}
 SOURCE_SKILL=SOURCES/"resources"/"SKILL.md"
 MATCH={"SessionStart":"^startup$|^resume$", "PostToolUse":"^(Bash|apply_patch|Edit|Write)$", "Stop":None}
 

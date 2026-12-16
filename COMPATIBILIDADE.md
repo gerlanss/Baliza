@@ -43,7 +43,21 @@ Version 1.0.1 recognizes strict balance, quantity, and adjustment comparisons in
 
 Local duplication and comparison detectors in JS and TS use files of up to 262,144 characters. Duplication analysis considers up to 40,000 tokens per script file, 96 records per category, and eight related references per group. These heuristics miss cases even with `partial: false`. Matching names or expressions do not prove functional equivalence.
 
-Codex offers authorized map updates in `Stop`. The `sync` CLI provides the same inspection for other clients. Rollback recognizes comments from preview 3. Older installations retain their own runtime until [updated locally](WINDOWS.md#atualizar-uma-instalação-local-anterior).
+The [user integrations](WINDOWS.md#global-activation) can refresh an authorized map on completion. The `sync` CLI provides the same inspection for other clients. Rollback recognizes comments from preview 3. Older installations retain their own runtime until [updated locally](WINDOWS.md#atualizar-uma-instalação-local-anterior).
+
+## Evidence for planning changes
+
+| Signal | Supported evidence and limits |
+| --- | --- |
+| HTTP | Literal local paths from supported JS/TS `fetch` and Axios calls can resolve to a unique indexed route by method and path. Simple template parameters are candidates. Dynamic hosts, proxies, rewrites, ambiguous routes and mounting across files can prevent or invalidate a match. |
+| Database | Literal SQL calls in Python and JS/TS and SQL sources can refer to a unique table or view declaration. Matching names do not establish a shared database connection. |
+| Processes | Literal, root-relative Python or Node script arguments in supported child process calls are candidates. No program is started to resolve a link. |
+| Contracts | Sema implementation references can use the declared language to distinguish same-named symbols. A reference requires a unique matching definition. |
+| Task scope | `plan` matches project vocabulary and follows up to two hops through confident links and local imports and calls. The neighborhood is limited to 24 sources. Include source terms for requests written in another language. |
+| Implicit rules | Fixed identifiers, first-item selection, one-row queries, uniqueness, partition checks and selected conditions are investigation prompts. A match does not establish a defect. Inspect the counterexample and verify behavior with tests. |
+| Decision memory | Recognized Markdown records are read from `docs/decisions/` in the current project. Up to 256 records are examined. The agent supplies confirmed rationale. Missing, edited or ignored sources can leave earlier records unavailable or in need of review. |
+
+Use `plan` or portable `impact` for file and line references on both sides of a connection. The generated map includes a sample of up to 12 component connections and a separate contract section. These links do not authorize automated moves or certify runtime behavior.
 
 <a id="comparação-com-os-projetos-de-referência"></a>
 ## Comparison with reference projects

@@ -171,6 +171,14 @@ export function inspect(location, sessionId) {
   return run(event, [], "Baliza could not verify the architecture. Run check before finishing.", state.timeoutMs);
 }
 
+// Completion is maintenance only. Never inject a second message or ask the
+// host for another model step. Re-check consent after the last tool call.
+export async function refreshMap(location) {
+  if (!inProject(location) || preferenceAllows(location) !== true ||
+      !existsSync(join(root ?? location, ".baliza/integration/last.json"))) return;
+  await run({cwd:resolve(location), hook_event_name:"Stop"}, ["--map-only"], "", state.timeoutMs);
+}
+
 function run(event, options, fallback, timeout) {
   const args = global ? ["native"] : ["--root",root,"--base",state.baseline,
     "--event",event.hook_event_name,...options,...(state.portable ? ["--portable"] : [])];

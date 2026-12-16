@@ -225,17 +225,20 @@ def _records(man, files, persist, *, historical=False):
 
 def _contracts(files):
     """Implementation references, without interpreting or approving the contract."""
+    from .frameworks import _Source
+    labels = {"python": "Python", "typescript": "TypeScript", "javascript": "JavaScript", "dart": "Dart"}
     for path, text in files.items():
         if not path.endswith(".sema"):
             continue
         module = task = None
-        for number, line in enumerate(text.splitlines(), 1):
+        for number, line in enumerate(_Source(text).code.splitlines(), 1):
             if match := re.match(r"\s*module\s+([\w.]+)", line):
-                module = match[1]
+                module, task = match[1], None
             elif match := re.match(r"\s*task\s+(\w+)", line):
                 task = match[1]
-            elif module and task and (match := re.match(r"\s*(?:simbolo|typescript|python|javascript|dart|ts_\w+):\s*([\w.$]+)", line)):
-                yield match[1].split(".")[-1], dict(path=path, line=number, name=module+"."+task)
+            elif module and task and (match := re.match(r"\s*(simbolo|typescript|python|javascript|dart|ts_\w+):\s*([\w.$]+)", line)):
+                language = "TypeScript" if match[1].startswith("ts_") else labels.get(match[1])
+                yield match[2].split(".")[-1], language, dict(path=path, line=number, name=module+"."+task)
 
 
 def _enclosing(symbols, line):
@@ -272,6 +275,7 @@ class Project:
         self.incoming = defaultdict(list)
         self.missing = []
         self.contracts = defaultdict(dict)
+        self.contract_refs = []
         self.forwards = {}
         for p, record in self.records.items():
             for symbol in record["symbols"]:
@@ -283,9 +287,13 @@ class Project:
                     dest, _ = _resolve(self.files, self.aliases, p, row["source"])
                     if dest in self.records:
                         self.forwards[p, name] = dest, row["names"][name]
-        for name, location in _contracts(self.files):
-            if len(self.symbols[name]) == 1:
-                self.contracts[name].setdefault(location["name"], location)
+        for name, language, location in _contracts(self.files):
+            matches = [(p, fn) for p, fn in self.symbols.get(name, ()) if not language or self.language(p) == language]
+            if len(matches) == 1:
+                p, fn = matches[0]
+                self.contract_refs.append((p, fn["line"], location, language))
+                # A namesake in another language can have its own binding.
+                self.contracts[p, name].setdefault(location["name"], location)
         for path, data in self.records.items():
             self._connect(path, data)
 
@@ -337,7 +345,8 @@ class Project:
                     routes=routes, skipped=self.skipped,
                     contracts=sum(len(r) for r in self.contracts.values()))
 
-    def query(self, path, symbol=None, line=None):
+    def query(self, path, symbol=None, line=None, *, relation_limit=5):
+        from .relations import related
         confined(self.root, path)
         if path not in self.records:
             raise ValueError(f"source is not indexed: {path}")
@@ -359,13 +368,16 @@ class Project:
         deps = [r for r in self.outgoing[path] if not target or target["line"]<=r["call_line"]<=target["end"]]
         refs = {}
         for name in ([target["name"]] if target else [s["name"] for s in record["symbols"]]):
-            refs.update(self.contracts.get(name, {}))
+            refs.update(self.contracts.get((path, name), {}))
         for row in uses:
-            refs.update(self.contracts.get(row["name"], {}))
+            refs.update(self.contracts.get((row["path"], row["name"]), {}))
         result = dict(path=path, language=self.language(path), target=target,
                       dependencies=deps, consumers=[r for r in uses if not _TEST.search(r["path"])],
                       tests=[r for r in uses if _TEST.search(r["path"])], contracts=list(refs.values()),
                       routes=record["routes"], skipped=self.skipped)
         if not target:
             result.update(symbols=record["symbols"], imports=self.by_file.get(path, []))
+        links = list(related(self, path, target))
+        if links:
+            result["relations"] = links[:relation_limit]
         return result

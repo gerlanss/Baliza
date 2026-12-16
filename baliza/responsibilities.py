@@ -52,9 +52,9 @@ def describe(project, path, *, language="pt"):
     tests = [r for r in callers if _TEST.search(r["path"])]
     deps = [r for r in project.outgoing.get(path, ()) if r["path"] != path]
     symbols = record["symbols"]
-    direct = {s["name"] for s in symbols if project.contracts.get(s["name"])}
-    described = Counter(name for _, name in {(r["name"], r["target"]) for r in users
-                                              if project.contracts.get(r["name"])})
+    direct = {s["name"] for s in symbols if (path, s["name"]) in project.contracts}
+    described = Counter(name for _, name in {((r["path"], r["name"]), r["target"]) for r in users
+                                              if (r["path"], r["name"]) in project.contracts})
     usage = Counter(name for _, name in {(r["path"], r["target"]) for r in users})
     tested = {r["target"] for r in tests}
     # Prefer functions with direct contracts, then those called by the most files.
@@ -71,9 +71,9 @@ def describe(project, path, *, language="pt"):
     bindings = {}
     # Indirect contract evidence belongs to the caller, not the called file.
     for name in sorted(direct, key=lambda n: (n != focus, n)):
-        for task, row in project.contracts[name].items():
+        for task, row in project.contracts[path, name].items():
             bindings[task] = _ref("contract", row["path"], row["line"], task)
-    for caller in dict.fromkeys(r["name"] for r in users):
+    for caller in dict.fromkeys((r["path"], r["name"]) for r in users):
         for task, row in project.contracts.get(caller, {}).items():
             bindings.setdefault(task, _ref("caller_contract", row["path"], row["line"], task))
     refs = {}
@@ -196,11 +196,11 @@ def _concentration(project, path):
     groups = {}
     for s in project.records[path]["symbols"]:
         name = s["name"]
-        for task, row in project.contracts.get(name, {}).items():
+        for task, row in project.contracts.get((path, name), {}).items():
             groups.setdefault(task.rsplit(".", 1)[0], _ref("contract", row["path"], row["line"], name))
     if len(groups) >= 3 and len({r["name"] for r in groups.values()}) >= 3:
         related = [groups[k] for k in sorted(groups)[:3]]
-        line = min(s["line"] for s in project.records[path]["symbols"] if project.contracts.get(s["name"]))
+        line = min(s["line"] for s in project.records[path]["symbols"] if (path, s["name"]) in project.contracts)
         note = f"Ações de {len(groups)} módulos Sema no mesmo arquivo. Revise a divisão por tarefa."
         return _row("responsabilidades_concentradas", path, line, note, related, sorted(groups), "medium")
 

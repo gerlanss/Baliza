@@ -1,4 +1,4 @@
-"""User SessionStart hooks for Codex and Claude Code. No writes or trust changes."""
+"""User startup and completion hooks for Codex and Claude Code."""
 import json
 import os
 from pathlib import Path
@@ -33,12 +33,12 @@ def _command(client, python, script):
     return f"{ps} -NoProfile -NonInteractive -Command \"& '{exe}' -B -I -S '{path}' {client}\""
 
 
-def _group(client, python, script):
+def _group(client, python, script, *, stop=False):
     command = _command(client, python, script)
-    handler = {"type": "command", "command": command, "timeout": 10}
+    handler = {"type": "command", "command": command, "timeout": 35 if stop else 10}
     if client == "codex" and os.name == "nt":
         handler["commandWindows"] = command
-    return {"matcher": "startup", "hooks": [handler]}
+    return {"hooks": [handler]} if stop else {"matcher": "startup", "hooks": [handler]}
 
 
 # Edit only the JSON member we own. Never re-serialize unrelated settings
@@ -99,12 +99,13 @@ def _splice(text, path, group, remove):
 
 
 def patch(client: str, before: bytes | None, python: Path, script: Path, *,
-          remove=False) -> bytes | None:
+          remove=False, owned=True, keep_empty=False) -> bytes | None:
     if client not in ("codex", "claude"):
         raise ValueError("unknown hooks client")
-    target = _group(client, python, script)
+    targets = {"SessionStart": _group(client, python, script),
+               "Stop": _group(client, python, script, stop=True)}
     if before is None:
-        return None if remove else (json.dumps({"hooks":{"SessionStart":[target]}}, indent=2)+"\n").encode()
+        return None if remove else (json.dumps({"hooks":{k:[v] for k,v in targets.items()}}, indent=2)+"\n").encode()
     try:
         text = before.decode("utf-8-sig")
         obj = parse(text)
@@ -113,39 +114,43 @@ def patch(client: str, before: bytes | None, python: Path, script: Path, *,
     if not remove and obj.get("disableAllHooks"):
         raise ValueError(f"{client}: hooks are disabled in user configuration")
     hooks = obj.get("hooks", {})
-    if not isinstance(hooks, dict) or not isinstance(hooks.get("SessionStart", []), list):
+    if not isinstance(hooks, dict) or any(not isinstance(hooks.get(name, []), list) for name in targets):
         raise ValueError(f"{client}: invalid hook configuration")
+    matches = {}
     for event, collection in hooks.items():
-        if event != "SessionStart" and isinstance(collection, list):
-            for group in collection:
-                if isinstance(group, dict) and isinstance(group.get("hooks"), list):
-                    if any(_ours(h, script) for h in group["hooks"]):
-                        raise ValueError(f"{client}: Baliza hook is registered for another event")
-    groups = hooks.get("SessionStart", [])
-    match = None
-    for index, group in enumerate(groups):
-        if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
-            raise ValueError(f"{client}: invalid SessionStart group")
-        if group == target and match is None:
-            match = index
-        elif any(_ours(h, script) for h in group["hooks"]):
-            raise ValueError(f"{client}: Baliza hook is duplicated or modified")
-    if (remove and match is None) or (not remove and match is not None):
+        if not isinstance(collection, list):
+            continue
+        for index, group in enumerate(collection):
+            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
+                if event in targets:
+                    raise ValueError(f"{client}: invalid {event} group")
+                continue
+            if group == targets.get(event) and event not in matches:
+                matches[event] = index
+            elif any(_ours(h, script) for h in group["hooks"]):
+                raise ValueError(f"{client}: Baliza hook is duplicated, moved or modified")
+    # Never claim an externally registered startup hook while adding Stop.
+    if matches and not owned:
         return before
-    path = ["hooks", "SessionStart", match if remove else len(groups)]
-    if remove and len(groups) == 1:
-        path.pop()
-        if len(hooks) == 1:
+    for event, target in targets.items():
+        if (event in matches) != remove:
+            continue
+        groups = hooks.get(event, [])
+        path = ["hooks", event, matches.get(event, len(groups))]
+        if remove and len(groups) == 1 and not (event == "Stop" and keep_empty):
             path.pop()
-            if len(obj) == 1:
-                return None
-    updated = _splice(text, path, target, remove)
-    return updated.encode("utf-8-sig" if before.startswith(b"\xef\xbb\xbf") else "utf8")
+            if len(hooks) == 1:
+                path.pop()
+                if len(obj) == 1:
+                    return None
+        text = _splice(text, path, target, remove)
+        hooks = parse(text).get("hooks", {})
+    return text.encode("utf-8-sig" if before.startswith(b"\xef\xbb\xbf") else "utf8")
 
 
 def _ours(handler, script):
     if not isinstance(handler, dict):
-        raise ValueError("invalid SessionStart handler")
+        raise ValueError("invalid hook handler")
     values = [handler.get("command"), handler.get("commandWindows"), handler.get("args")]
     normalized = str(values).replace("\\\\", "/").casefold()
     return script.as_posix().casefold() in normalized or "/baliza/global_hook.py" in normalized

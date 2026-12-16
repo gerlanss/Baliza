@@ -12,7 +12,7 @@ from isolated_profile import isolate_preferences
 from baliza import integration as tx, preference
 from baliza.__main__ import main
 from baliza.install import encoded
-from baliza.map_sync import sync
+from baliza.map_sync import input_stamp, sync
 from baliza.portable import Project
 from baliza.project_map import MAP, checked_map
 
@@ -100,6 +100,7 @@ class MapSync(unittest.TestCase):
         self.assertIn(b"tests/price.test.ts", after[MAP])
         row = json.loads(before[tx.RECEIPT])
         row["after"][MAP] = tx._stamp(after[MAP])
+        row["map_inputs"] = input_stamp(Project(self.root, persist=False).files, "pt")
         self.assertEqual(row, json.loads(after[tx.RECEIPT]))
         with patch.object(tx, "_apply", side_effect=AssertionError("escrita redundante")):
             self.check("current")

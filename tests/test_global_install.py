@@ -78,6 +78,30 @@ class GlobalInstall(unittest.TestCase):
         self.assertEqual(set(self.snapshot()), set(before))
         self.assertEqual(self.registry.read(), ("existing", 1))
 
+    def test_upgrade_adds_completion_and_keeps_an_empty_stop_list_on_uninstall(self):
+        initial = b'{"name":"untouched", "hooks":{"Stop":[]}}'
+        self.codex.write_bytes(initial)
+        self.manage()
+        # Model a startup-only user profile with an existing Baliza receipt.
+        config = json.loads(self.codex.read_bytes())
+        del config["hooks"]["Stop"]
+        self.codex.write_text(json.dumps(config), encoding="utf8")
+        self.assertFalse(self.manage("doctor")["ok"])
+        self.assertEqual(self.manage()["action"], "updated")
+        self.assertEqual(len(json.loads(self.codex.read_bytes())["hooks"]["Stop"]), 1)
+        self.manage("uninstall")
+        self.assertEqual(json.loads(self.codex.read_bytes()), json.loads(initial))
+
+    @unittest.skipUnless(shutil.which("node"), "Node unavailable")
+    def test_native_map_completion_on_disposable_integrated_project(self):
+        self.manage()
+        from baliza.integration import initialize
+        preference.update(self.project, answer="Yes")
+        initialize(self.project, language="en")
+        script = Path(__file__).with_name("agent_map.mjs")
+        subprocess.run(["node", str(script), str(self.home/"app/baliza/native")],
+                       cwd=self.project, check=True, timeout=30)
+
     def test_global_skill_upgrade_and_uninstall(self):
         shared = self.profile/".agents/skills/baliza/SKILL.md"
         claude = self.profile/".claude/skills/baliza/SKILL.md"

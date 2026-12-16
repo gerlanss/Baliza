@@ -56,6 +56,29 @@ class Organize(unittest.TestCase):
         return {p.relative_to(self.root):p.read_bytes() for p in self.root.rglob("*")
                 if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts}
 
+    def test_organization_preserves_paths_required_by_a_decision(self):
+        self.fixture()
+        self.cli("decision","--file","sales_order.py","--title","Keep the entry public",
+                 "--why","Other applications import this file directly.","--apply")
+        before = self.snapshot()
+        self.assertEqual(self.cli("organize","--apply")["status"],"unchanged")
+        self.assertEqual(before, self.snapshot())
+
+    def test_organization_preserves_a_script_target(self):
+        self.fixture()
+        self.write("launch.js", "import {spawn} from 'node:child_process';\nspawn('python',['sales_order.py']);\n")
+        before = self.snapshot()
+        self.assertEqual(self.cli("organize","--apply")["status"],"unchanged")
+        self.assertEqual(before, self.snapshot())
+
+    def test_organization_preserves_an_implementation_path(self):
+        self.fixture()
+        self.write("sales_order.py", "import sales_refund_action\namount = 42\ndef total(): return amount\n")
+        self.write("sales.sema", "module sales {\n task checkout {\n  python: sales_order.total\n }\n}\n")
+        before = self.snapshot()
+        self.assertEqual(self.cli("organize","--apply")["status"],"unchanged")
+        self.assertEqual(before, self.snapshot())
+
     def test_nested(self):
         self.fixture()
         before = self.snapshot()
@@ -75,12 +98,16 @@ class Organize(unittest.TestCase):
         self.assertEqual(self.cli("organize","--apply")["status"],"unchanged")
 
     def test_automatic_verified_only(self):
+        self.cli("integrate", "--apply", "--language", "en")
         self.fixture()
         args = ["--portable","test","--run","--",*CMD]
         result = self.cli(*args)
         self.assertEqual(result.get("organization",{}).get("status"),"applied",result)
         self.assertIn("sales/sales_order.py",(self.root/"entry.py").read_text())
         self.assertIn("baliza:links[",(self.root/"sales/sales_order.py").read_text())
+        self.assertIn("# Project map", (self.root / "docs/BALIZA.md").read_text(encoding="utf8"))
+        with patch("baliza.map_sync.generate", side_effect=AssertionError("stale map after organization")):
+            self.assertEqual(organize.map_sync.automatic(self.root), "current")
         self.assertEqual(evidence.status(Project(self.root,persist=False))["status"],"aprovado")
         self.assertNotIn("organization",self.cli(*args))
 

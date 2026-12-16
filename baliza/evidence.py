@@ -9,12 +9,14 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryFile
 from time import monotonic, sleep, time_ns
 
 from . import __version__, validation
+from .ignore import ignore_paths
 from .manifest import confined
 from .portable import read
 from .test_gate import read_small, write_local_json
@@ -22,6 +24,7 @@ from .test_gate import read_small, write_local_json
 
 EVIDENCE = ".baliza/portable-command.json"
 _SUMMARY_BYTES = 512 * 1024
+_MAX_COVERAGE = 4 * 1024 * 1024
 _FIELDS = ("status", "reason", "exit_code", "command_sha256", "at_utc", "duration_ms")
 _SHA = re.compile(r"[a-f0-9]{64}")
 _SELECTION = ("PYTEST_ADDOPTS", "PYTEST_PLUGINS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
@@ -197,6 +200,62 @@ def _latest(root):
 _INVALID = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError)
 
 
+def _coverage_bytes(root):
+    """Optional coverage.py output. Do not follow links or import ignored reports."""
+    try:
+        item = confined(root, "coverage.json")
+        try:
+            before = item.lstat()
+        except FileNotFoundError:
+            return b""
+        if (not stat.S_ISREG(before.st_mode) or getattr(before, "st_reparse_tag", 0)
+                or before.st_nlink != 1 or before.st_size > _MAX_COVERAGE
+                or ignore_paths(root, ["coverage.json"])):
+            return None
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        with os.fdopen(os.open(item, flags | getattr(os, "O_NONBLOCK", 0)), "rb") as report:
+            if not os.path.samestat(before, os.fstat(report.fileno())):
+                return None
+            data = report.read(_MAX_COVERAGE + 1)
+        after = item.lstat()
+        if (os.path.samestat(before, after) and before.st_mtime_ns == after.st_mtime_ns
+                and len(data) == before.st_size and after.st_nlink == 1):
+            return data
+    except _INVALID:
+        pass
+    return None
+
+
+def line_coverage(project):
+    """Reported line hits for the current tested sources, never behavioral coverage."""
+    if project.skipped:
+        return {}
+    try:
+        proof = _latest(project.root)
+        if (not proof or proof["status"] != "aprovado" or not proof.get("line_coverage_sha256")
+                or proof["fingerprint"] != _fingerprint(project.root, project.files)):
+            return {}
+        data = _coverage_bytes(project.root)
+        if not data or sha256(data).hexdigest() != proof["line_coverage_sha256"]:
+            return {}
+        result = {}
+        for raw, row in json.loads(data)["files"].items():
+            # Never open a path supplied in a report. Only join on indexed names.
+            name = raw.replace("\\", "/").removeprefix("./")
+            if name not in project.records or not name.endswith(".py"):
+                continue
+            hits, misses = row["executed_lines"], row["missing_lines"]
+            end = len(project.files[name].splitlines())
+            if (name in result or not isinstance(hits, list) or not isinstance(misses, list)
+                    or any(type(n) is not int or not 1 <= n <= end for n in hits + misses)
+                    or len(set(hits + misses)) != len(hits) + len(misses)):
+                return {}
+            result[name] = (sorted(hits), sorted(misses))
+        return result
+    except _INVALID:
+        return {}
+
+
 def last_command(project):
     """The process result is independent of identifying a test suite."""
     try:
@@ -263,17 +322,25 @@ def run(root, command, timeout=120, *, quiet=False):
     dest = confined(root, EVIDENCE)
     dest.parent.mkdir(exist_ok=True)
     before = _fingerprint(root, files)
+    runner = validation.runner(command)
+    old_report = _coverage_bytes(root) if runner in {"unittest", "pytest"} else None
     start = monotonic()
     code, reason, output, truncated = _execute(root, command, timeout, quiet)
+    report = _coverage_bytes(root) if not code and old_report is not None else None
     if read(root) != (files, []):
         reason = "codigo_mudou"
     if quiet and (code or reason):
         print(_detail(output, code, reason), file=sys.stderr)
     result = _metadata(before, command, code, reason, start)
     proof = None
-    if validation.runner(command):
+    if runner:
         test = _suite(command, files, output, truncated, result)
-        proof = _proof(result, [test] if test else [])
+        # Bind only a new or changed report from this run to the existing proof.
+        # Missing, stale or malformed coverage never changes whether tests passed.
+        measured = {}
+        if test and not reason and report and report != old_report:
+            measured["line_coverage_sha256"] = sha256(report).hexdigest()
+        proof = _proof({**result, **measured}, [test] if test else [])
     _store(root, result, proof)
     return {**result, "tests": _public(proof) if proof else _empty("sem_comando")}
 

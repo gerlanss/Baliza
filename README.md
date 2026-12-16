@@ -1,6 +1,6 @@
 # Baliza
 
-## Baliza 1.4.0
+## Baliza 1.5.0
 
 Baliza helps AI agents understand projects, locate rules, and apply changes with local validation. The AI asks whether to integrate Baliza, remembers the answer per project, and carries out the technical steps.
 
@@ -21,6 +21,41 @@ On an integrated project, `baliza sync --apply` also removes entries for current
 ### Integration question on the first request
 
 Open the folder normally and start a new conversation. User installation supports Codex, Claude Code, DeepSeek Harness, OpenCode 1, Cursor, and VS Code with the Copilot agent. The question also works in an empty folder without Git. Opening it does not create project files. If no [choice for this project](#one-choice-per-project) exists, the AI should ask whether it can integrate Baliza. A recorded answer applies to other clients opening the same root. For clients that rely on Markdown, load `BALIZA.md` in the agent instructions to follow this flow.
+
+### Planning a change
+
+Tell the agent what should change in your own words. For a broad task, it can ask Baliza for a short plan. For instance, when adding multiple storefronts the agent can check where order data assumes a single store. The following are examples of internal agent queries.
+
+```powershell
+baliza plan "Support multiple stores" --term orders --scope store_id
+baliza plan --file src/orders.py --limit 2 --json
+baliza impact --portable src/orders.py --symbol list_orders
+baliza plan
+```
+
+The agent translates the request into project terms. The local planner matches words against paths, symbols, identifiers, routes, contracts and recorded decisions. Supply additional terms in the source language with `--term`. Use `--file` to anchor an investigation. A task with no matches returns `no_match`. With no task, Baliza prioritizes maintenance across the project.
+
+The plan traces up to two hops, identifies contracts to inspect, points to tests and proposes an order for checking and changing the code. It also highlights possible assumptions, such as selecting the first result or enforcing a unique key. With a proposed partition column, `--scope` looks for fixed identifiers and literal SQL statements that omit the column. A database policy, view or upstream filter can still enforce isolation. Check the lines and try the suggested counterexample before changing a rule.
+
+Output defaults to three items per evidence group. `--limit` accepts 1 through 20. The ordered steps are separate. Use `--json` for structured locations, reasons and confidence. With an integrated project and an explicit `--session ID`, repeated text queries return only changes and can reuse the source index. `--full` bypasses that output filter. Task descriptions and answers are not saved by query memory.
+
+### Review priorities and test evidence
+
+`review`, `plan` and portable `health` rank findings before applying the display limit. The score compares task relevance, confidence, complexity, depth, distinct consumers, imports, recent changes and available test evidence. Higher scores mean review sooner. A score is not a probability. On a standalone repository Baliza samples up to 50 first-parent commits. Missing history and line coverage appear as `null` in JSON. The extra history query and ranking only run on demand.
+
+When an authorized Python test run writes a new or changed root `coverage.json` in coverage.py format, Baliza can associate reported hits and misses with each function. For example, in a trusted project already using pytest-cov, the agent can run `baliza --portable test --run -- python -m pytest --cov=src --cov-report=json:coverage.json`. The runner must recognize a passing suite. The report must be unignored, at most 4 MiB, and match the recorded digest and current tested sources. A test reference alone only shows a connection. Even executed lines do not establish that assertions check the right behavior.
+
+### Architecture decisions
+
+The agent can recall a confirmed rationale with `baliza decision --file src/orders.py`. To document a decision within the authorized scope, it first previews the record and then adds `--apply` to create it.
+
+```powershell
+baliza decision --file src/orders.py --title "Keep writes together" --why "Creating the order and reserving stock must commit in one transaction."
+```
+
+Recording requires an accepted and applied integration. Each decision is a new Markdown file under `docs/decisions/` with a title, rationale and up to 12 indexed sources. Write the explanation in the person's requested language. Keep sensitive data out of these shareable files. Baliza does not infer a rationale from source code or conversation history.
+
+Planning, portable impact and focused maintenance can recall these records. A changed source marks the rationale for review. Use `--supersedes ID` for a replacement and `--history` to inspect earlier choices. Edited records are preserved and excluded from automatic recall. Removing or ignoring a source also hides the linked rationale from recall without deleting the original document.
 
 ### Empty searches in OpenCode 1 and DeepSeek Harness
 
@@ -99,7 +134,9 @@ Baliza looks for at least two neighboring files with a shared domain prefix, imp
 
 The plan checks local import relationships before and after, adjusts identifiable paths in comments, and updates the map. The same suite must then continue passing with the same count. Failure or loss of tests rolls back the batch. A conflicting concurrent edit is preserved and flagged for review. External effects of the tests themselves are outside that rollback. Hooks never start this test run. After successful reorganization, use project history to undo it. `integrate --undo` remains limited to the original integration batch.
 
-Automatic moves cover Python and JS/TS modules with static resolution and recognized unittest, pytest, or Node selections. Do not use this path to move framework routes, generated sources, or files governed by a Python module manifest. With an incomplete index, collision, uncertain dynamic dependency, or insufficient test evidence, the group remains in place. Links and counts help select and revalidate a batch. They do not measure line coverage or guarantee compatibility with external consumers.
+Automatic moves cover Python and JS/TS modules with static resolution and recognized unittest, pytest, or Node selections. A group stays in place when it would move a recognized script target, a Sema implementation or a file named by an active decision. Baliza also defers moves when it cannot verify the decision records.
+
+Do not use this path to move framework routes, generated sources, or files governed by a Python module manifest. With an incomplete index, collision, uncertain dynamic dependency, or insufficient test evidence, the group remains in place. Links and counts help select and revalidate a batch. They do not measure line coverage or guarantee compatibility with external consumers.
 
 ### Quiet organization guidance
 
@@ -194,7 +231,9 @@ The local `.baliza/integration/last.json` record contains the previous file vers
 <a id="manutenção-do-mapa"></a>
 ### Map maintenance
 
-In Codex with hooks from 1.0.6 onward, completion (`Stop`) can silently update `docs/BALIZA.md` and its hash in the receipt. This requires an affirmative preference, a valid prior integration, an intact map, and a complete read. The update is deferred if the check fails, a blocking error exists, configured test evidence is missing, or the check has consumed more than half its time budget. Map updates preserve batch rollback. Comment maintenance runs separately before the check. A current map does not need another write.
+Starting in 1.5, [supported user integrations](WINDOWS.md#global-activation) can silently refresh `docs/BALIZA.md` at completion. They require an affirmative preference, a valid prior integration, an intact map and a complete read. The hook compares a digest of eligible inputs, skips unchanged content and reuses indexed facts when an index is available. A source edit can change the receipt even when the rendered map stays identical. The hook preserves manual edits, never starts tests and sends no extra prompt. Delivery depends on the client and its trust settings.
+
+A project-local Codex `Stop` hook takes precedence over the global Codex hook. It can defer the update if the check fails, a blocking error exists, configured test evidence is missing, or the time budget is low. Global completion hooks update the map independently of test status. A current map is not proof of passing tests. Map updates preserve batch rollback.
 
 The agent can inspect `last_stop.map_status` in `doctor` or call `sync` directly. For clients without a completion event, the CLI provides the same way to update an authorized map.
 
@@ -222,7 +261,7 @@ Portable mode locates symbols, links calls, and points out routes and local impo
 <a id="projetos-python-com-manifesto"></a>
 ## Python projects with a manifest
 
-Baliza checks contracts between Python modules and helps locate rules before editing. Version 1.4.0 retains manifest version 1. No new fields or external service are required.
+Baliza checks contracts between Python modules and helps locate rules before editing. Version 1.5.0 retains manifest version 1. No new fields or external service are required.
 
 | When | Behavior |
 | --- | --- |

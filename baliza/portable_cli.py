@@ -10,11 +10,11 @@ from .evidence import EVIDENCE
 
 
 NOTICE = "Partial static analysis. Python boundaries and test coverage are not validated."
-GROUPS = dict(symbols="Symbols", contracts="Related contracts", consumers="Consumers",
+GROUPS = dict(symbols="Symbols", contracts="Related contracts", relations="Cross-file evidence", consumers="Consumers",
               dependencies="Dependencies", tests="References in test files", imports="Local imports",
               routes="Routes", missing="Local imports to check", changed="Changes",
               limits="Files at warning or above line limit", organization="Organization",
-              sources="Reuse points", scenarios="Test scenarios")
+              sources="Reuse points", scenarios="Test scenarios", decisions="Architecture decisions")
 
 
 def _fingerprint(files):
@@ -141,8 +141,20 @@ def _render(data):
             continue
         lines.append(f"{title} · {len(data[key])} of {data['totals'][key]}")
         for item in data[key]:
+            if key == "decisions":
+                lines.append(f"  {item['path']} · {item['status']} · {item['title']} · {item['why']}")
+                continue
+            if key == "relations":
+                lines.append(f"  {item['kind']} {item['name']} · {item['source']}:{item['line']} "
+                             f"→ {item['target']}:{item['target_line']} ({item['confidence']})")
+                continue
             if key == "limits":
                 lines.append(f"  {item['path']} · {limits.describe(item)}")
+                continue
+            if key == "organization" and "score" in item:
+                from .project_map import _finding_note
+                lines.append(f"  {item['path']}:{item['line']} · {_finding_note(item, 'en')} · "
+                             f"Priority {item['score']} · " + ", ".join(item["reasons"][:3]))
                 continue
             if key in {"organization","sources","scenarios"}:
                 lines.append(f"  {item['path']}:{item['line']} · {item['note']}")
@@ -172,10 +184,13 @@ def run(args):
         return _check(project,args)
     query = args.cmd in {"explain","impact"}
     if query:
-        data = project.query(args.file, args.symbol, args.line)
+        data = project.query(args.file, args.symbol, args.line, relation_limit=None)
         if not data["target"] or args.full:
             data["responsibility"] = responsibilities.describe(project, args.file)
         if args.cmd == "impact":
+            from .decisions import relevant
+            if recorded := relevant(project, {args.file}):
+                data["decisions"] = recorded
             sources = flow.sources(project, review.audit(project), path=args.file, target=data["target"])
             if sources:
                 data["sources"] = [r for r in sources if args.full or r["confidence"]=="high"]
@@ -215,8 +230,11 @@ def run(args):
     for key in GROUPS:
         if isinstance(data.get(key), list):
             data["totals"][key] = len(data[key])
+            if key == "organization" and args.cmd == "health":
+                from .risk import rank
+                data[key] = rank(project, data[key], limit=limit)
             if not getattr(args,"full",False):
-                cap = min(2,limit) if query and key in {"sources","scenarios"} else limit
+                cap = min(2,limit) if query and key in {"sources","scenarios","decisions"} else limit
                 data[key] = data[key][:cap]
     if args.format=="json":
         print(json.dumps(data,ensure_ascii=True,indent=2))

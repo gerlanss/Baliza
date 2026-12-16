@@ -19,8 +19,8 @@ class UserHooks(unittest.TestCase):
         self.python = Path(sys.executable)
         self.script = self.home / "nova pasta & café/baliza/global_hook.py"
 
-    def edit(self, client, before, remove=False):
-        return patch(client, before, self.python, self.script, remove=remove)
+    def edit(self, client, before, remove=False, **opts):
+        return patch(client, before, self.python, self.script, remove=remove, **opts)
 
     def test_default_locations_and_repeated_install(self):
         self.assertEqual(targets(self.home), {
@@ -32,7 +32,9 @@ class UserHooks(unittest.TestCase):
             self.assertIsNone(self.edit(client, None, remove=True))
             root = json.loads(data)
             self.assertEqual(set(root), {"hooks"})
-            self.assertEqual(set(root["hooks"]), {"SessionStart"})
+            self.assertEqual(set(root["hooks"]), {"SessionStart", "Stop"})
+            stop, = root["hooks"]["Stop"]
+            self.assertNotIn("matcher", stop)
             group, = root["hooks"]["SessionStart"]
             self.assertEqual(group["matcher"], "startup")
             handler, = group["hooks"]
@@ -40,6 +42,7 @@ class UserHooks(unittest.TestCase):
             self.assertIn("-B -I -S", handler["command"])
             self.assertIn(self.script.as_posix(), handler["command"])
             self.assertIn(client, handler["command"])
+            self.assertEqual(stop["hooks"][0]["command"], handler["command"])
             self.assertNotIn("args", handler)  # Older Claude clients ignore args.
             if client == "codex" and os.name == "nt":
                 self.assertEqual(handler["commandWindows"], handler["command"])
@@ -57,9 +60,27 @@ class UserHooks(unittest.TestCase):
                     old = text.encode()
                     data = self.edit(client, old)
                     self.assertEqual(self.edit(client, data), data)
-                    self.assertEqual(self.edit(client, data, remove=True), old)
+                    keep = json.loads(old).get("hooks", {}).get("Stop") == []
+                    self.assertEqual(self.edit(client, data, remove=True, keep_empty=keep), old)
                     self.assertEqual(self.edit(client, old, remove=True), old)
                     self.assertIn("SessionStart", json.loads(data)["hooks"])
+
+    def test_upgrade_preserves_custom_stop_and_does_not_adopt_unowned_hooks(self):
+        for client in targets(self.home):
+            group = json.loads(self.edit(client, None))["hooks"]["SessionStart"][0]
+            foreign = {"hooks":[{"type":"command","command":"echo test"}]}
+            old = json.dumps({"hooks":{"SessionStart":[group], "Stop":[foreign]}}).encode()
+            self.assertEqual(self.edit(client, old, owned=False), old)
+            current = self.edit(client, old)
+            self.assertEqual(len(json.loads(current)["hooks"]["Stop"]), 2)
+            self.assertEqual(json.loads(self.edit(client, current, remove=True)), {"hooks":{"Stop":[foreign]}})
+            conf = json.loads(current)
+            for hook in conf["hooks"]["Stop"]:
+                if hook != foreign:
+                    hook["hooks"][0]["timeout"] = 91
+            for remove in (True, False):
+                with self.assertRaises(ValueError):
+                    self.edit(client, json.dumps(conf).encode(), remove=remove)
 
     def test_preserve_user_edits_after_registration(self):
         for client in targets(self.home):

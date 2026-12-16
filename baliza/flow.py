@@ -501,7 +501,7 @@ def _safe(graph, source, consumer):
 def _evidence(graph, project, path, name):
     uses = graph.users.get((path, name), ())
     tests = sum(bool(_TEST.search(p)) for p in uses)
-    return len(uses)-tests, tests, len(project.contracts.get(name, ()))
+    return len(uses)-tests, tests, len(project.contracts.get((path, name), ()))
 
 
 def _origin(project, graph, row):

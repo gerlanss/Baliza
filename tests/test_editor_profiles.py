@@ -33,6 +33,13 @@ class Editors(unittest.TestCase):
                 self.assertEqual(config["version"], 1)
                 hook, = config["hooks"]["sessionStart"]
                 self.assertTrue(hook[field].endswith(" " + client))
+                event = "agentStop" if client == "vscode" else "stop"
+                stop, = config["hooks"][event]
+                self.assertTrue(stop[field].endswith(" vscode-stop" if client == "vscode" else " cursor"))
+                del config["hooks"][event]
+                legacy = encoded(config)
+                self.assertEqual(editor_profiles.patch(client, legacy, PYTHON, SCRIPT), raw)
+                self.assertEqual(editor_profiles.patch(client, legacy, PYTHON, SCRIPT, owned=False), legacy)
                 self.assertEqual(editor_profiles.patch(client, raw, PYTHON, SCRIPT), raw)
                 self.assertIsNone(editor_profiles.patch(client, raw, PYTHON, SCRIPT, remove=True))
                 self.assertIsNone(editor_profiles.patch(client, None, PYTHON, SCRIPT, remove=True))
@@ -42,7 +49,7 @@ class Editors(unittest.TestCase):
         raw = editor_profiles.patch("cursor", encoded(original), PYTHON, SCRIPT)
         data = json.loads(raw)
         data["hooks"]["sessionStart"].append({"command": "last"})
-        data["hooks"]["stop"] = [{"command": "audit"}]
+        data["hooks"]["stop"].append({"command": "audit"})
         changed = json.dumps(data).encode()
         self.assertEqual(editor_profiles.patch("cursor", changed, PYTHON, SCRIPT), changed)
         restored = editor_profiles.patch("cursor", changed, PYTHON, SCRIPT, remove=True)

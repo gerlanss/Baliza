@@ -34,6 +34,24 @@ def main(argv=None):
     scan=s.add_parser("scan",help="identify languages, frameworks, and routes without running the project")
     scan.add_argument("--limit",type=int,default=5)
     output_options(scan)
+    plan=s.add_parser("plan",help="prioritize maintenance or trace a proposed change with local evidence")
+    plan.add_argument("task",nargs="?",default="",help="short task description in the person's language")
+    plan.add_argument("--term",action="append",default=[],help="additional code term or synonym, repeatable")
+    plan.add_argument("--file",action="append",default=[],help="explicit source anchor, repeatable")
+    plan.add_argument("--scope",help="proposed partition key to check in defaults and literal SQL")
+    plan.add_argument("--limit",type=int,default=3,help="maximum per section, 1 to 20")
+    plan.add_argument("--session",help="return only new text for an explicit session")
+    plan.add_argument("--full",action="store_true",help="bypass query memory")
+    output_options(plan)
+    decision=s.add_parser("decision",help="recall architecture decisions or prepare an explicit rationale")
+    decision.add_argument("--file",action="append",default=[],help="indexed source, repeatable")
+    decision.add_argument("--title",help="confirmed decision in the requested language")
+    decision.add_argument("--why",help="confirmed rationale in the requested language")
+    decision.add_argument("--supersedes",help="identifier of a previous decision")
+    decision.add_argument("--history",action="store_true",help="include superseded records")
+    decision.add_argument("--apply",action="store_true",help="create a new record in an integrated project")
+    decision.add_argument("--limit",type=int,default=3)
+    output_options(decision)
     review=s.add_parser("review",help="review duplication and responsibilities across languages")
     review.add_argument("--file",metavar="FILE",help="include file evidence and filter findings")
     review.add_argument("--limit",type=int,default=5)
@@ -158,6 +176,12 @@ def main(argv=None):
     demo.add_argument("--agent",choices=("codex","harness","opencode"),default="codex")
     a=p.parse_args(argv)
     try:
+        if a.cmd=="plan":
+            from .planning import report
+            return report(a)
+        if a.cmd=="decision":
+            from .decisions import report
+            return report(a)
         if a.cmd=="dismiss":
             from .advice import dismiss
             return dismiss(a)

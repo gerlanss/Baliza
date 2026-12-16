@@ -166,6 +166,7 @@ def project_hint(root, paths, ref):
 def report(project, args):
     """Deliberately short output. Per-file details are available through explain."""
     from .portable_cli import _changes
+    from .risk import rank
     if args.limit < 1:
         raise ValueError("the limit must be positive")
     if args.file and args.file not in project.records:
@@ -178,9 +179,12 @@ def report(project, args):
         rows = audit(project)
     if args.file:
         rows = [r for r in rows if intersects(r, {args.file})]
+    # Keep cached facts and the hook's dismissal keys independent of changing
+    # history and test evidence. Only prioritize the explicit review response.
+    focus = {args.file} if args.file else selected if args.changed else ()
     result = dict(scope="new" if args.changed else "project", partial=partial or bool(project.skipped),
                   files=len(project.records), total=len(rows), by_rule=dict(Counter(r["rule"] for r in rows)),
-                  findings=rows[:args.limit])
+                  findings=rank(project, rows, focus=focus, limit=args.limit))
     if revision:
         result["base"] = revision
     if args.file:
@@ -194,6 +198,7 @@ def report(project, args):
                 result["maintenance"] = row
                 break
     if args.format == "text":
+        from .project_map import _finding_note
         print(f"{result['total']} review findings · {result['files']} sources · static analysis")
         if result["partial"]:
             print("Partial read. Query the full diagnosis with scan and review.")
@@ -203,7 +208,10 @@ def report(project, args):
             file = result["maintenance"]["path"]
             print(f"Maintenance · maintain --file {file}")
         for row in result["findings"]:
-            print(f"{row['path']}:{row['line']} · {row['note']}")
+            print(f"{row['path']}:{row['line']} · {_finding_note(row, 'en')}")
+            why = " · ".join(row["reasons"][:3])
+            if why:
+                print(f"  Priority {row['score']} · {why}")
     else:
         print(json.dumps(result, ensure_ascii=True, separators=(",", ":")))
     return 0
