@@ -6,6 +6,10 @@ A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar m
 
 ### Experimento Pawline
 
+<a href="https://youtu.be/9paWVFr0zYM"><img src="lab/youtube/Pawline-PT-BR.png" width="520" alt="Assistir ao experimento Pawline no YouTube. Os testes detectaram 1 de 3 bugs sem a Baliza e 3 de 3 com a Baliza."></a>
+
+[Assistir ao comparativo no YouTube · 3min55s](https://youtu.be/9paWVFr0zYM)
+
 Dois agentes receberam o mesmo pedido para criar um sistema de gestão veterinária. Na versão final, a suíte do agente sem Baliza tinha 22 testes e detectou um dos três defeitos simulados. A do agente com Baliza tinha 17 testes e detectou os três. Essa comparação descreve uma rodada. O [protocolo do laboratório](lab/README.md) e o [roteiro do vídeo](lab/youtube/Pawline-Script.md) mostram como avaliamos os dois projetos.
 
 ### Alertas durante a edição

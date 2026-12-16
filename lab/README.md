@@ -6,6 +6,10 @@ The English broadcast displays the current file tree, saved excerpts, detected i
 
 ## Watching the comparison
 
+<a href="https://youtu.be/9paWVFr0zYM"><img src="youtube/Pawline-EN.png" width="520" alt="Watch the Pawline experiment on YouTube. The tests caught 1 of 3 bugs without Baliza and 3 of 3 with Baliza."></a>
+
+[Watch on YouTube · Two AI Agents Built the Same SaaS. Then We Planted 3 Bugs (3:55)](https://youtu.be/9paWVFr0zYM)
+
 The [YouTube materials](youtube/) include the English and Brazilian Portuguese thumbnails, titles, descriptions and captions. The [English script](youtube/Pawline-Script.md) follows the 21 scenes of the edited video. Each language text file starts with the title, followed by the description and chapter markers.
 
 Open **Pawline-Watch.html** alongside the videos. Switching audio preserves the current chapter, timestamp and playback speed. Choose captions independently using the CC menu. **Pawline-Comparison.mp4** plays English by default. **Pawline-English.mp4** and **Pawline-Portuguese.mp4** work in players that cannot select audio tracks. The real-time and 12× recordings preserve the original frame sequence without narration. **Pawline-Report.html** separates fresh installation checks, upgrades and the developer suites.
