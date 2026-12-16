@@ -17,8 +17,7 @@ from baliza.manifest import load
 
 class Health(unittest.TestCase):
     def setUp(self):
-        Path("build").mkdir(exist_ok=True)
-        tmp = tempfile.TemporaryDirectory(dir="build")
+        tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.put("shop/__init__.py", "from .orders import save as place\n")

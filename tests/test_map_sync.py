@@ -3,6 +3,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -47,10 +48,17 @@ class MapSync(unittest.TestCase):
         return {p.relative_to(self.root).as_posix(): p.read_bytes()
                 for p in self.root.rglob("*") if p.is_file()}
 
-    def check(self, status, *, apply=True, project=None):
+    def check(self, status, *, apply=True, project=None, allow_ignore=False):
         before = self.snapshot()
         project = project or Project(self.root, persist=False)
-        with patch("subprocess.run", side_effect=AssertionError("execução externa")):
+        real_run = subprocess.run
+        def only_ignore(args, **kwargs):
+            if not allow_ignore or not isinstance(args, list) or not args or args[0] != "git":
+                raise AssertionError("execução externa não autorizada")
+            if "check-ignore" not in args and not ("init" in args and "--bare" in args):
+                raise AssertionError("comando Git não autorizado")
+            return real_run(args, **kwargs)
+        with patch("subprocess.run", side_effect=only_ignore):
             result = sync(project, apply=apply)
         self.assertEqual(result["status"], status)
         if status != "updated":
@@ -113,6 +121,87 @@ class MapSync(unittest.TestCase):
         self.assertEqual(row["after"]["price.ts"], initial["after"]["price.ts"])
         self.cli("--undo", code=2)
         self.assertEqual(changed, self.source.read_bytes())
+
+    def test_initial_map_omits_sources_ignored_by_project_rules(self):
+        (self.root/".gitignore").write_text("private/\n*.local.js\n", encoding="utf8")
+        private = self.root/"private"
+        private.mkdir()
+        (private/"hidden.js").write_text(
+            "export function hiddenCustomerLedger() {}\n", encoding="utf8"
+        )
+        data = self.root/"data"
+        data.mkdir()
+        (data/"secret.local.js").write_text(
+            "export function hiddenSessionToken() {}\n", encoding="utf8"
+        )
+        visible = self.root/"src"
+        visible.mkdir()
+        (visible/"visible.js").write_text(
+            "export function visiblePrice() {}\n", encoding="utf8"
+        )
+        self.integrate()
+        document = self.map.read_text(encoding="utf8")
+        self.assertIn("visible.js", document)
+        self.assertIn("visiblePrice", document)
+        for private_text in ("private/", "hidden.js", "hiddenCustomerLedger",
+                             "secret.local.js", "hiddenSessionToken"):
+            with self.subTest(private_text=private_text):
+                self.assertNotIn(private_text, document)
+
+    def test_sync_removes_previously_indexed_source_after_new_ignore_rule(self):
+        private = self.root/"private"
+        private.mkdir()
+        (private/"hidden.js").write_text(
+            "export function hiddenCustomerLedger() {}\n", encoding="utf8"
+        )
+        self.integrate()
+        before = self.map.read_text(encoding="utf8")
+        self.assertIn("hidden.js", before)
+        self.assertIn("hiddenCustomerLedger", before)
+
+        (self.root/".gitignore").write_text("private/\n", encoding="utf8")
+        self.check("updated", allow_ignore=True)
+        document = self.map.read_text(encoding="utf8")
+        for private_text in ("private/", "hidden.js", "hiddenCustomerLedger"):
+            with self.subTest(private_text=private_text):
+                self.assertNotIn(private_text, document)
+        self.assertIn("price.ts", document)
+        self.check("current", allow_ignore=True)
+
+    def test_nested_ignore_and_negation_apply_to_the_map_inputs(self):
+        feature = self.root/"feature"
+        feature.mkdir()
+        (feature/".gitignore").write_text("*.secret.js\n!allowed.secret.js\n", encoding="utf8")
+        (feature/"hidden.secret.js").write_text(
+            "export function hiddenFeature() {}\n", encoding="utf8"
+        )
+        (feature/"allowed.secret.js").write_text(
+            "export function allowedFeature() {}\n", encoding="utf8"
+        )
+        project = Project(self.root, persist=False)
+        self.assertNotIn("feature/hidden.secret.js", project.files)
+        self.assertIn("feature/allowed.secret.js", project.files)
+        self.integrate()
+        document = self.map.read_text(encoding="utf8")
+        self.assertIn("feature/allowed.secret.js", document)
+        self.assertIn("allowedFeature", document)
+        self.assertNotIn("feature/hidden.secret.js", document)
+        self.assertNotIn("hiddenFeature", document)
+
+    def test_ignored_source_is_not_read_during_integration(self):
+        (self.root/".gitignore").write_text("private/\n", encoding="utf8")
+        private = self.root/"private"
+        private.mkdir()
+        secret = private/"hidden.js"
+        secret.write_text("export function hiddenFeature() {}\n", encoding="utf8")
+        read_bytes = Path.read_bytes
+        def guarded(path):
+            if path == secret:
+                raise AssertionError("ignored source was read")
+            return read_bytes(path)
+        with patch.object(Path, "read_bytes", guarded):
+            self.integrate()
+        self.assertNotIn("hiddenFeature", self.map.read_text(encoding="utf8"))
 
     def test_preview_receipt_remains_reversible_after_new_map(self):
         original = self.source.read_bytes()

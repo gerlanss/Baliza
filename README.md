@@ -1,6 +1,6 @@
 # Baliza
 
-## Baliza 1.3.4
+## Baliza 1.3.5
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
@@ -9,6 +9,10 @@ A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar m
 Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na raiz desta distribuição. A CLI entra automaticamente no PATH do usuário. Abra um terminal novo e confira com `baliza --version` e `baliza doctor --user`. O instalador registra a Baliza nos [perfis de usuário compatíveis](WINDOWS.md#ativação-global). Reinicie os clientes abertos. No Codex, revise o novo gancho em `/hooks`.
 
 A instalação disponibiliza a skill nos diretórios globais compatíveis e preserva skills preexistentes. Ela orienta a IA a usar a CLI instalada e respeitar a decisão de integração de cada projeto. A descoberta e o uso dependem do cliente e da configuração de skills.
+
+Ao criar o inventário e o mapa, a Baliza respeita as regras de exclusão do Git, inclusive `.gitignore` em projetos que ainda não foram inicializados com Git. Arquivos correspondentes ficam fora da análise mesmo se já estiverem rastreados. Para interpretar essas regras, é preciso ter Git disponível. Se a verificação falhar, a análise é interrompida.
+
+O `.gitignore` controla seleção de arquivos e não garante, sozinho, que o mapa seja público ou não contenha dados sensíveis. Fontes incluídas ainda podem mencionar dados privados. Índices, mapas e recibos produzidos antes desta versão podem conservar dados anteriores. Revise esses artefatos antes de compartilhá-los ou substituí-los.
 
 ### Pergunta de integração no primeiro pedido
 
@@ -163,7 +167,7 @@ A Baliza continua lendo escolhas anteriores e manuais em `.baliza/preferences/in
 ### Protocolo de integração para agentes
 
 1. Se o plugin já registrou a decisão, continue o pedido original. Nos demais clientes, consulte `python -B -m baliza --root PROJETO preference`. Com `status: ask`, apresente `question` e `options` no chat e permita uma resposta livre. Aguarde a resposta real. Passe o texto literal como um argumento de `preference --answer TEXTO --apply`. Isso cria o mapa somente com aceite inequívoco e recusa sobrescrever uma escolha existente. Sem `--apply`, o comando apenas grava ou altera a preferência. Com `no`, `later` ou `custom`, não insista. Nunca execute o conteúdo do arquivo.
-2. Com `yes`, chame `integrate --auto` na mesma raiz. A análise é local, sem escrita, cache ou execução do projeto. A resposta JSON lista ações concretas, pontos de pressão por tamanho e as validações disponíveis. Chamar `integrate` diretamente também devolve a pergunta se a escolha estiver pendente.
+2. Com `yes`, chame `integrate --auto` na mesma raiz. A análise é local, sem escrita no projeto, cache ou execução de código do projeto. Em uma pasta sem repositório, o Git usa uma pasta temporária separada para interpretar as regras de exclusão. A resposta JSON lista ações concretas, pontos de pressão por tamanho e as validações disponíveis. Chamar `integrate` diretamente também devolve a pergunta se a escolha estiver pendente.
 3. Se `status` for `planned` e a tarefa autorizar a edição e execução no projeto confiável, use os argumentos de `next` na mesma CLI e raiz. O identificador em `--expect` vincula o plano às entradas analisadas. Se algo mudou, recalcule. Como atalho, `integrate --auto --apply` planeja e aplica na mesma chamada.
 4. Leia `verification` e `checks`. `passed` vale para os processos selecionados. Uma checagem de tipos sozinha não comprova comportamento. Se aparecer `not_run`, trate a validação como pendente. Se restar um arquivo acima do teto, investigue os símbolos e consumidores apontados antes de dividi-lo. `unchanged` dispensa repetir o trabalho.
 5. `integrate --undo --auto` calcula a reversão do último lote. Aplique `next` com as mesmas condições de escopo. Edições posteriores nos arquivos do lote ou novos imports detectados do módulo extraído impedem a reversão.
@@ -209,7 +213,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.4 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.5 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |

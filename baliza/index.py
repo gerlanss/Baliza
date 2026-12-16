@@ -231,6 +231,7 @@ class Cache:
         self.dirty = set()
         self.defer = defer
         self.inventory = None
+        self.ignored = set()
         self.brief = {}
         self.counts = {}
         if db is not None:
@@ -372,6 +373,11 @@ def collect(man, *, persist=False, stats=None, cache=None):
     for root in sorted(tests | {m.root for m in man.modules.values()}):
         for source, regular in _sources(man.path(root)):
             paths[source.relative_to(man.workspace).as_posix()] = (source, regular)
+    # Filter before reading source bytes and before persisting facts or links.
+    from .ignore import ignore_paths
+    ignored = ignore_paths(man.workspace, paths)
+    cache.ignored = ignored
+    paths = {path: item for path, item in paths.items() if path not in ignored}
     cache.inventory = {p for p in paths if man.match(p)}
     result = Records(cache)
     for path in sorted(paths.keys() - man.exclude.keys()):

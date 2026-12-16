@@ -13,6 +13,7 @@ from . import __version__
 from .languages import LANGUAGES, analyze
 from .manifest import Manifest, confined
 from .index import _open, token
+from .ignore import ignore_paths
 
 _IGNORED = frozenset("""
     .git .hg .svn .agents .codex .claude .baliza .sentryward .tmp .venv venv
@@ -46,8 +47,9 @@ def _input(name):
 
 
 def inventory(root):
-    """Sem depender do Git. Diretórios de ferramentas e links ficam de fora."""
+    """Diretórios de ferramentas, links e caminhos ignorados ficam de fora."""
     pending = [root]
+    found = []
     while pending:
         directory = pending.pop()
         with os.scandir(directory) as children:
@@ -62,7 +64,9 @@ def inventory(root):
                 if stat.S_ISDIR(info.st_mode):
                     pending.append(file)
                 elif stat.S_ISREG(info.st_mode) and _input(name):
-                    yield file.relative_to(root).as_posix(), info.st_size
+                    found.append((file.relative_to(root).as_posix(), info.st_size))
+    ignored = ignore_paths(root, (path for path, _ in found))
+    yield from ((path, size) for path, size in found if path not in ignored)
 
 
 def validate_root(root):

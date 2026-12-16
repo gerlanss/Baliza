@@ -209,9 +209,23 @@ def check(man: Manifest, changed: set[str], ref: str|None, audit=False, *, conce
     else:
         code_paths={p.relative_to(man.workspace).as_posix() for m in man.modules.values()
                     for p in man.path(m.root).rglob("*.py") if "__pycache__" not in p.parts}
+    from .ignore import ignore_paths
+    candidates = code_paths | {p for p in changed if p.endswith(".py")}
+    ignored = ignore_paths(man.workspace, candidates)
+    incomplete = ignored & code_paths
+    if cache:
+        incomplete |= cache.ignored
+        ignored |= cache.ignored
+    incomplete -= man.exclude.keys()
+    code_paths = code_paths - ignored
+    changed = changed - ignored
     indexed={dotted(p):p for p in sorted(code_paths-man.exclude.keys())}
     graph={p:set() for p in indexed.values()}
     findings=[]
+    if incomplete:
+        findings.append(Finding("erro", "analise_parcial", "architecture.json",
+                                "Arquivos Python ignorados pelo Git não foram analisados; "
+                                "a verificação não abrange todo o manifesto."))
     if analyzed is None:
         analyzed=set()
     review=_Review(man,changed,ref,audit,concentration,required,indexed,graph,analyzed)

@@ -49,6 +49,9 @@ class UserInstallTests(unittest.TestCase):
         self.manage("install", True)
         project = self.home.parent / "Projeto & teste á"
         project.mkdir()
+        # Keep this synthetic checkout independent from the parent repository's
+        # build/ ignore rule, even though the fixture itself lives under build/.
+        subprocess.run(["git", "-C", str(project), "init", "-q", "--template="], check=True)
         (project / "baliza.py").write_text('raise SystemExit("shadow")', encoding="utf8")
         env = {**os.environ, "PATH": str(self.bin) + ";" + os.environ["PATH"], "PYTHONPATH": str(project)}
         def run(args, status):

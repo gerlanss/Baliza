@@ -167,17 +167,23 @@ class Portable(unittest.TestCase):
     def test_portable_receipts_before_onboarding_are_still_recognized(self):
         self.repo()
         receipt = self.root/".baliza/install.json"
-        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1", "1.3.2", "1.3.3"):
+        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1", "1.3.2", "1.3.3", "1.3.4"):
             with self.subTest(version=version):
                 install(self.root, True, portable=True)
                 state = json.loads(receipt.read_bytes())
                 state["version"] = version
+                ignore_file = ".baliza/runtime/baliza/ignore.py"
+                del state["files"][ignore_file]
+                (self.root/ignore_file).unlink()
                 new_file = ".baliza/runtime/baliza/onboarding.py"
                 if version in ("1.0.6", "1.2.0"):
                     del state["files"][new_file]
                     (self.root/new_file).unlink()
                 receipt.write_text(json.dumps(state), encoding="utf8")
                 self.assertFalse(inspect(self.root, read_state(self.root))["hook_mismatch"])
+                self.assertEqual(remove(self.root, True)["action"], "removed")
+                self.assertEqual(install(self.root, True, portable=True)["action"], "installed")
+                self.assertTrue((self.root/ignore_file).is_file())
                 self.assertEqual(remove(self.root, True)["action"], "removed")
 
     def test_portable_bundles_load_real_checker(self):

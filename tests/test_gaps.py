@@ -42,8 +42,7 @@ CASES = """\
 
 class Gaps(unittest.TestCase):
     def setUp(self):
-        Path("build").mkdir(exist_ok=True)
-        folder = TemporaryDirectory(dir="build")
+        folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve()
         self.put(ENTRY, "from .inventory import run\n")

@@ -1,5 +1,13 @@
 # Estado do piloto
 
+## Baliza 1.3.5
+
+A suíte completa passou nos 570 testes.
+
+O inventário e a coleta automática de fontes passaram a considerar as regras de exclusão do Git antes da leitura. Nos testes com projetos sintéticos, o mapa omitiu arquivos em `private/`, tanto em uma pasta sem repositório quanto em um repositório que já rastreava uma fonte ignorada. Também foram verificadas regras aninhadas, exceções, alterações nas regras e falha fechada quando o Git está indisponível.
+
+As verificações do modo com manifesto indicam análise parcial quando encontram fontes Python excluídas. Esses testes não garantem que artefatos gerados anteriormente tenham sido apagados ou que dados presentes em fontes incluídas não apareçam no mapa.
+
 ## Baliza 1.3.4
 
 A skill de integração e manutenção foi atualizada para projetos com diferentes tecnologias. A instalação global disponibiliza a skill nos diretórios pessoais compatíveis e preserva arquivos não gerenciados. Os testes cobriram prévia, atualização, conflitos, reversão e desinstalação.

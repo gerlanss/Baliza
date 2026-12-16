@@ -17,6 +17,7 @@ Use a CLI instalada `baliza` na raiz do projeto. Se ela não estiver no PATH do 
 ## Durante o trabalho
 
 - Use a Baliza quando ajudar na tarefa, sem consultas repetitivas. `baliza scan` identifica tecnologias. `baliza impact ARQUIVO --symbol SIMBOLO` ajuda a encontrar relações e testes. `baliza review` examina organização. Escolha a consulta necessária e prossiga com a implementação.
+- Respeite as exclusões do projeto. O inventário considera as regras do Git, mas isso não garante que um mapa seja adequado para compartilhar. Revise informações sensíveis e artefatos gerados por versões anteriores.
 - Projetos de várias linguagens podem ser analisados sem manifesto Python. Quando precisar de `check` ou `health` sem `architecture.json`, use `baliza --portable`. A análise estática pode ser parcial e não comprova execução nem cobertura.
 - Organize por responsabilidades, inclusive em pastas e subpastas quando fizer sentido para o projeto. `baliza organize` apresenta propostas. `organize --apply` pode mover grupos reconhecidos após verificações de imports e testes, com reversão quando a validação falhar. Revise o resultado e preserve alterações concorrentes. Não prometa que todos os frameworks ou vínculos dinâmicos serão reconhecidos.
 - Documente decisões, regras e relações úteis à manutenção nos arquivos adequados. Atualize os comentários quando o código ou os caminhos mudarem. Evite comentários redundantes e referências que não tenham sido verificadas.
