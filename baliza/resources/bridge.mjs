@@ -17,8 +17,8 @@ export function cliFallback() {
     if (!launcher || !statSync(launcher).isFile()) return "";
   } catch { return ""; }
   const path = launcher.replaceAll("'", "''");
-  return "Baliza · Se o comando baliza não estiver no PATH, no PowerShell use & '" +
-    path + "' seguido dos mesmos argumentos. Não procure o executável.";
+  return "Baliza · If baliza is not on PATH, use & '" + path +
+    "' in PowerShell with the same arguments. Do not search for the executable.";
 }
 
 export function missingCli(tool, args, text) {
@@ -90,7 +90,7 @@ function preferenceAllows(location) {
     if (!info.isFile() || info.nlink !== 1 || info.size > limit) return false;
     const raw = readFileSync(path, "utf8").replace(/^\uFEFF/u,"");
     if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\uFEFF]/u.test(raw)) return false;
-    const key = raw.trim().toLowerCase().replace(/\s+/gu," ").replace(/[.!]+$/u,"").trim();
+    const key = raw.normalize("NFC").trim().toLowerCase().replace(/\s+/gu," ").replace(/[.!]+$/u,"").trim();
     return yes.includes(key);
   } catch { return false; }
 }
@@ -102,14 +102,30 @@ export function toolsEnabled(location) {
 }
 
 export const question = "Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar código e rodar verificações locais.";
-export const offer = 'O plugin registra a escolha. Antes de qualquer ferramenta, responda só com a frase abaixo, ' +
-  'sem acrescentar nada. Aguarde a resposta do usuário.\n' + question;
+export const englishQuestion = "Would you like to integrate Baliza into this project? The AI may document and reorganize code and run local checks.";
+export const offer = "Ask in the user's language. If a clear, unconditional reply was not saved, " +
+  "internally record canonical Yes, No or Later with baliza preference --answer TEXT --apply. " +
+  "Respect conditions; never infer approval. Never ask the user to run commands.\n" +
+  "EN: " + englishQuestion + "\nPT: " + question;
+
+export const interpretationGuidance = "Baliza · Check the previous assistant message and user reply. " +
+  "Only if it was a standalone, affirmative offer to integrate Baliza and the reply is unambiguous and unconditional, " +
+  "record Yes, No, or Later with baliza preference --answer TEXT --apply. The agent runs this internally. " +
+  "If conditional or unclear, do not record approval or integrate; respect the user's conditions.";
+
+// Other-language questions receive guidance only. They never trigger a saved choice.
+export function possibleQuestion(text) {
+  if (typeof text !== "string" || text.length > 512 || !/\bbaliza\b/iu.test(text)) return false;
+  const marks = text.match(/[?？؟]/gu);
+  return marks?.length === 1 && /[?？؟]\s*$/u.test(text) &&
+    /\b(?:integr[\p{L}]*|add|connect|activ[\p{L}]*|ativ[\p{L}]*|habilit[\p{L}]*|enable|instal[\p{L}]*|agreg[\p{L}]*|ajout[\p{L}]*)\b/iu.test(text);
+}
 
 export async function integrationPrompt(location) {
   if (!inProject(location) || preferenceAllows(location) !== null) return "";
   const event = {cwd:resolve(location), hook_event_name:"SessionStart", source:"startup"};
   const prompt = await run(event, ["--preference-context","offer"], "", 4000);
-  return prompt.includes(question) ? offer : prompt;
+  return prompt.includes(englishQuestion) ? offer : prompt;
 }
 
 export function plainText(parts) {
@@ -122,11 +138,16 @@ export function plainText(parts) {
 export function asked(text) {
   if (typeof text !== "string") return false;
   const bare = text.replace(/[*_“”"]/gu, "").replace(/\s+/gu, " ").trim();
-  if (bare === question || bare === question.split("?")[0] + "?") return true;
+  const selected = [question, englishQuestion].find(q =>
+    bare === q || bare === q.split("?")[0] + "?" || bare.startsWith(q + " "));
+  if (!selected) return false;
+  if (bare === selected || bare === selected.split("?")[0] + "?") return true;
   // Some clients append a list of options. Never accept another question,
   // instructions, a negation or arbitrary text after the original offer.
-  if (!bare.startsWith(question + " ")) return false;
-  return /^(?:responda |opções: )?sim, não(?:,| ou) depois(?: ou (?:escreva livremente|texto livre))?(?: [—-] a escolha será registrada pelo plugin)?\.?$/iu.test(bare.slice(question.length + 1));
+  const suffix = bare.slice(selected.length + 1);
+  if (selected === question)
+    return /^(?:responda |opções: )?sim, não(?:,| ou) depois(?: ou (?:escreva livremente|texto livre))?(?: [—-] a escolha será registrada pelo plugin)?\.?$/iu.test(suffix);
+  return /^(?:answer |options: )?yes, no(?:,| or) later(?: or (?:write freely|free text))?(?: [—-] the plugin will save your choice)?\.?$/iu.test(suffix);
 }
 
 export async function submitChoice(location, answer) {
@@ -134,8 +155,8 @@ export async function submitChoice(location, answer) {
   const target = root ?? realpathSync(location);
   const program = fileURLToPath(new URL(global ? "../onboarding.py" : "./runtime/baliza/onboarding.py", import.meta.url));
   const response = await execute(program, [target], answer,
-    "Baliza · Não foi possível confirmar a preferência. Informe a pendência sem repetir comandos.", state.timeoutMs);
-  if (/^Baliza · (?:Mapa criado|Integração concluída)\./.test(response)) {
+    "Baliza · Could not confirm the preference. Report the pending step without repeating commands.", state.timeoutMs);
+  if (/^Baliza · (?:Mapa criado|Integração concluída|Map created|Integration completed)\./.test(response)) {
     const fallback = cliFallback();
     return [response, fallback].filter(Boolean).join("\n");
   }
@@ -147,7 +168,7 @@ export function inspect(location, sessionId) {
   if (global && !existsSync(join(location, ".baliza/integration/last.json"))) return Promise.resolve("");
   const event = {cwd: resolve(location), hook_event_name: "PostToolUse",
     session_id: typeof sessionId === "string" ? sessionId : undefined};
-  return run(event, [], "Baliza não conseguiu verificar a arquitetura. Rode check antes de concluir.", state.timeoutMs);
+  return run(event, [], "Baliza could not verify the architecture. Run check before finishing.", state.timeoutMs);
 }
 
 function run(event, options, fallback, timeout) {

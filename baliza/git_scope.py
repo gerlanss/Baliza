@@ -53,7 +53,7 @@ def before(root: Path, ref: str | None, path: str) -> bytes | None:
 
 
 def before_many(root, ref, paths):
-    """Um processo Git por lote. Em caso de formato inesperado use a leitura individual."""
+    """One Git process per batch. Fall back to individual reads for unexpected formats."""
     paths = sorted(paths)
     if len(paths) > 1 and all("\n" not in p and "\r" not in p for p in paths):
         requests = b"".join(os.fsencode(f"{ref}:{path}\n") for path in paths)
@@ -93,7 +93,7 @@ def _batch(root, option, requests):
 
 
 def before_bounded(root, ref, paths):
-    """None no lote indica revisão parcial. None em uma entrada indica arquivo novo."""
+    """None for the batch indicates a partial review. None for an entry means a new file."""
     if (not isinstance(ref, str) or not ref or any(c in ref for c in "\r\n\0:")
             or isinstance(paths, (str, bytes))):
         return None
@@ -105,7 +105,7 @@ def before_bounded(root, ref, paths):
                or any(part in ("", ".", "..") for part in p.split("/")) for p in paths):
             return None
         requests = [os.fsencode(f"{ref}:{p}") for p in paths]
-        # Sem validar o commit, o Git também diria "missing" para uma base inexistente.
+        # Without commit validation, Git also reports "missing" for a nonexistent base.
         meta = _batch(root, "--batch-check", [os.fsencode(ref+"^{commit}"), *requests])
         source = _OBJECT.fullmatch(meta.readline())
         if not source or source[2] != b"commit":
@@ -130,7 +130,7 @@ def before_bounded(root, ref, paths):
             targets.append(path)
         if meta.read(1):
             return None
-        # Solicite os objetos já medidos, mesmo se a referência mudar entre os lotes.
+        # Request the measured objects even if the reference changes between batches.
         if by_oid:
             data = _batch(root, "--batch", by_oid)
             for expected, size, targets in by_oid.values():

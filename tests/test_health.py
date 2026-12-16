@@ -67,7 +67,7 @@ class Health(unittest.TestCase):
         self.assertEqual(impact["module"], "shop")
         self.assertEqual(impact["dependents"], ["payment", "web"])
         self.assertIn("shop/orders.py:1", render(data))
-        self.assertIn("pública", render(data))
+        self.assertIn("public", render(data))
         bounded = health(self.man, index, limit=1)
         self.assertEqual(bounded["growth"], [public])
         self.assertEqual(bounded["totals"]["growth"], 2)
@@ -85,7 +85,7 @@ class Health(unittest.TestCase):
         self.put("shop/broken.py", "def bad(\n")
         data = health(self.man, collect(self.man))
         self.assertIsNone(data["revision"])
-        self.assertIn("indisponível", render(data))
+        self.assertIn("unavailable", render(data))
         self.assertEqual(data["skipped"][0]["path"], "shop/broken.py")
         self.assertEqual([row["imported"] for row in data["private_tests"]], ["shop._private", "shop.orders.save"])
         self.assertIn("tests/test_orders.py", render(data))
@@ -133,7 +133,7 @@ class Health(unittest.TestCase):
         data = health(self.man, index, base="missing")
         self.assertIsNone(data["revision"])
         self.assertEqual(data["impact"], [])
-        self.assertIn("indisponível", render(data))
+        self.assertIn("unavailable", render(data))
         with self.assertRaises(ValueError):
             health(self.man, index, limit=0)
 
@@ -174,4 +174,4 @@ class Health(unittest.TestCase):
             self.assertEqual(output.getvalue(), render(data) + "\n")
         with redirect_stdout(StringIO()) as output:
             self.assertEqual(main([*args, "--limit", "1", "--base", "other", "--format", "text"]), 0)
-            self.assertIn("1 de 3", output.getvalue())
+            self.assertIn("1 of 3", output.getvalue())

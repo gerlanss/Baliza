@@ -1,4 +1,4 @@
-"""Atualização das duas pontas de uma ligação, inclusive antes dos testes."""
+"""Update both ends of a link, including before tests."""
 import json
 from pathlib import Path
 from contextlib import redirect_stdout, redirect_stderr

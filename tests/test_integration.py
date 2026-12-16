@@ -1,4 +1,4 @@
-"""A API padrão é um protocolo JSON para o agente, sem prompts interativos."""
+"""The default API is a JSON protocol for the agent without interactive prompts."""
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 import json
@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from baliza.__main__ import main
-from baliza.integration import MAP, RECEIPT
+from baliza.integration import MAP, RECEIPT, _render
 from baliza.portable import Project
 
 
@@ -43,6 +43,16 @@ class Integration(unittest.TestCase):
         self.put(".env", "FAKE_SECRET=nonpublic")
         self.put("node_modules/no.ts", "export function ignored() {}")
 
+    def test_text_preview_uses_english_labels(self):
+        report = dict(action="integrate", applied=False, files=1, skipped=[],
+                      limits=[], changes=[dict(action="create", path="new.py",
+                      lines_before=0, lines_after=3)], local_files=[], verification="not_run")
+        text = _render(report)
+        self.assertIn("Integration · preview", text)
+        self.assertIn("Create new.py", text)
+        self.assertIn("3 lines", text)
+        self.assertIn("Review with --diff", text)
+
     def test_agent_can_follow_next_without_io_during_preview(self):
         self.project()
         original = self.files()
@@ -74,7 +84,7 @@ class Integration(unittest.TestCase):
         before = self.files()
         failure = self.cli(*plan["next"], code=2)
         self.assertEqual(failure["status"], "stale_plan")
-        self.assertIn("desatualizado", failure["error"])
+        self.assertIn("stale", failure["error"])
         self.assertEqual(before, self.files())
 
     def test_pressure_organizes_and_verifies_python_without_a_user_command(self):
@@ -102,7 +112,7 @@ class Integration(unittest.TestCase):
         original = self.files()
         result = self.cli("integrate","--auto","--apply",code=2)
         self.assertEqual((result["status"],result["verification"]), ("rolled_back","failed"))
-        self.assertIn("revertido", result["error"])
+        self.assertIn("rolled back", result["error"])
         self.assertIn("caso regressivo", result["error"])
         self.assertEqual(self.files(), original)
 
@@ -113,7 +123,7 @@ class Integration(unittest.TestCase):
                  "    def test_cost(self): Path('extra.py').write_bytes(b'x=1')\n")
         result = self.cli("integrate","--auto","--apply",code=2)
         self.assertEqual(result["status"], "rolled_back")
-        self.assertIn("mudaram", result["error"])
+        self.assertIn("changed", result["error"])
         self.assertNotIn(MAP, self.files())
         self.assertIn("extra.py", self.files())
 
@@ -146,7 +156,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(original, self.files())
         self.put("almost.py", "# line\n"*999+"def valid(): return 2\n")
         err = self.cli("integrate","--annotate","almost.py","--apply",code=2)
-        self.assertIn("excesso",err["error"])
+        self.assertIn("excess",err["error"])
 
     def test_full_audit_and_short_default_response(self):
         for i in range(8):

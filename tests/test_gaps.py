@@ -1,4 +1,4 @@
-"""Sinais de revisão de testes. Nenhum arquivo do projeto pode ser executado."""
+"""Test-review signals. No project file may be executed."""
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -72,7 +72,7 @@ class Gaps(unittest.TestCase):
         report = health("--tests")
         self.assertEqual(report["totals"], {"test_gaps": 1, "skipped": 0})
         self.assertEqual(report["test_gaps"], self.rows())
-        self.assertIn("cobertura", report["note"])
+        self.assertIn("coverage", report["note"])
 
     def test_peer_action_and_wrapper_alias_locate_specific_example(self):
         row, = self.rows()

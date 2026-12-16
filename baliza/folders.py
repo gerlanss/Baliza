@@ -1,4 +1,4 @@
-"""Agrupe fontes vizinhas apenas quando nome, relações e testes sustentarem a mudança."""
+"""Group neighboring sources only when names, relations, and tests support the move."""
 from collections import defaultdict
 import keyword
 from pathlib import PurePosixPath, PureWindowsPath
@@ -42,7 +42,7 @@ def _parts(path, project):
         return []
     tokens = _words(p.stem)
     parents = [v.lower() for v in p.parent.parts]
-    # O arquivo conserva seu nome. Reconheça um prefixo já presente na pasta.
+    # The file keeps its name. Recognize a prefix already present in the folder.
     for size in range(min(len(parents),len(tokens)),0,-1):
         if parents[-size:]==tokens[:size]:
             tokens=tokens[size:]
@@ -55,7 +55,7 @@ def _parts(path, project):
 
 
 def _covered(links, path, tests):
-    """Admita uma importação direta da suíte ou um único intermediário de produção."""
+    """Accept a direct suite import or one production intermediary."""
     refs = links[path]
     if tests.intersection(refs["tests"]):
         return True
@@ -63,7 +63,7 @@ def _covered(links, path, tests):
 
 
 def _cohesive(group, links):
-    # Um índice ou uma bateria de testes que apenas importa tudo não prova coesão.
+    # An index or test suite that merely imports everything does not prove cohesion.
     files = set(group)
     seen, pending = set(), [min(files)]
     while pending:
@@ -82,14 +82,14 @@ def _free(project, folder, occupied):
     parent = confined(project.root,str(folder.parent)) if folder.parent.parts else project.root
     if not parent.is_dir():
         return False
-    # Não assuma a propriedade de uma pasta existente ou de um módulo homônimo.
+    # Do not take ownership of an existing folder or same-named module.
     if parent not in occupied:
         occupied[parent] = {p.name.split(".")[0].casefold() for p in parent.iterdir()}
     return folder.name.casefold() not in occupied[parent]
 
 
 def selected_tests(project, command):
-    """Não use um teste unitário isolado para justificar movimentos fora do seu alcance."""
+    """Do not use an isolated unit test to justify moves outside its scope."""
     runner = validation.runner(command)
     tests = {p for p in project.records if _TEST.search(p)}
     if runner == "unittest":
@@ -126,10 +126,10 @@ def selected_tests(project, command):
 
 
 def _folders(folder, group, links):
-    """Uma divisão só é útil se separa um subconjunto próprio e conectado.
+    """A split is useful only if it separates a distinct, connected subset.
 
-    Cada passo reduz o número de arquivos e consome um segmento do nome.
-    A pilha evita depender da profundidade de recursão do interpretador.
+    Each step reduces the number of files and consumes one name segment.
+    The stack avoids depending on the interpreter's recursion depth.
     """
     targets = {}
     pending = [(folder,group,1)]
@@ -150,7 +150,7 @@ def _folders(folder, group, links):
 
 
 def _flat_web(project):
-    """Só considere Python plano, separado de uma única interface no navegador."""
+    """Consider only flat Python code separated from a single browser interface."""
     if project.missing or {"architecture.json", "setup.py", "setup.cfg"}.intersection(project.files):
         return set()
     modules, front = set(), defaultdict(set)
@@ -179,7 +179,7 @@ def _flat_web(project):
 
 
 def _backend(modules, links, tests, changed):
-    """A entrada e os testes não podem ser a única ligação entre os módulos."""
+    """The entry point and tests cannot be the only links between modules."""
     if any(not modules.issuperset(links[p]["used_by"] + links[p]["imports"]) for p in modules):
         return
     entries = {p for p in modules if not links[p]["used_by"]}
@@ -198,14 +198,14 @@ def _backend(modules, links, tests, changed):
             pending.extend(group.intersection(links[path]["imports"]) - reached)
     if reached != group or not all(_covered(links, p, tests) for p in group):
         return
-    # Um módulo isolado só acompanha o núcleo se for dependência direta da entrada.
+    # An isolated module accompanies the core only if the entry directly depends on it.
     core = {p for p in group if not group.isdisjoint(links[p]["imports"] + links[p]["used_by"])}
     if len(core) >= 3 and group - core <= direct and _cohesive(core, links):
         return {p: "backend/" + p for p in sorted(group)}
 
 
 def proposals(project, tests, changed=None):
-    """Escolha uma responsabilidade por lote e crie subpastas só para subgrupos próprios."""
+    """Choose one responsibility per batch and nest only distinct subgroups."""
     if project.skipped or not tests:
         return
     occupied = {}

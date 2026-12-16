@@ -101,8 +101,8 @@ def handle(client, event):
             preference.state(root)["status"] == "yes" and
             safe(root, ".baliza/integration/last.json").is_file()):
         quoted = str(executable).replace("'", "''")
-        text = ("Baliza integrada. Se baliza não estiver no PATH, no PowerShell "
-                f"use & '{quoted}' com os mesmos argumentos.")
+        text = ("Baliza is integrated. If baliza is not on PATH, in PowerShell "
+                f"use & '{quoted}' with the same arguments.")
         available = False
     if not text:
         return {}
@@ -110,7 +110,7 @@ def handle(client, event):
     # The managed executable is fixed relative to this installed hook.
     if client != "native" and available:
         quoted = str(executable).replace("'", "''")
-        text += f" Se baliza não estiver no PATH, no PowerShell use & '{quoted}' com os mesmos argumentos."
+        text += f" If baliza is not on PATH, in PowerShell use & '{quoted}' with the same arguments."
     if client == "cursor":
         return {"additional_context": text}
     if client == "vscode" and event.get("hook_event_name") != "SessionStart":

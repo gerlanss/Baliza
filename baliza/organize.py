@@ -1,4 +1,4 @@
-"""Planejar uma mudança de estrutura e validá-la dentro da transação da integração."""
+"""Plan a structural change and validate it within the integration transaction."""
 from codecs import BOM_UTF8
 import json
 from pathlib import PurePosixPath
@@ -28,7 +28,7 @@ def _directories(moves):
 
 
 def _rewritten(project, moves):
-    """Recalcule as duas pontas das referências. Não aceite uma perda de aresta."""
+    """Recompute both ends of references. Do not accept a lost edge."""
     from . import move_notes
     python = next(iter(moves)).endswith(".py")
     if python:
@@ -40,36 +40,36 @@ def _rewritten(project, moves):
     if python:
         files.update({f"{d}/__init__.py":"" for d in _directories(moves)})
     _check(len(files)<=MAX_FILES and sum(len(t.encode()) for t in files.values())<=MAX_BYTES,
-           "o movimento excederia o limite do índice")
+           "the move would exceed the index limit")
     updated = Project(project.root,snapshot=(files,[]),reuse=project)
-    _check(not updated.missing, "import local não resolvido")
+    _check(not updated.missing, "unresolved local import")
     links = graph(updated)
     for old, row in graph(project).items():
         new = moves.get(old,old)
         wanted = sorted(moves.get(p,p) for p in row["imports"])
-        _check(links[new]["imports"]==wanted, f"dependências diferentes em {old}")
+        _check(links[new]["imports"]==wanted, f"dependencies differ in {old}")
     return updated,links
 
 
 def _plan(project, moves, protected):
     root = project.root
     state, guards = note_sync._stamp(root,remove=False)
-    _check(state=="ready", "a organização requer uma integração íntegra e aceita")
+    _check(state=="ready", "organization requires an intact and accepted integration")
     record = map_sync._validated_record(root,guards[tx.RECEIPT],guards[MAP])
     _check(not set(record["before"]).intersection(moves),
-           "origem necessária para reverter uma extração ou anotação anterior")
-    _check(not protected.intersection(moves), "uma entrada protegida seria movida")
+           "source is needed to undo a previous extraction or annotation")
+    _check(not protected.intersection(moves), "a protected entry would be moved")
     if next(iter(moves)).endswith(".py"):
-        _check(guards["architecture.json"] is None, "contrato de módulos declarado")
+        _check(guards["architecture.json"] is None, "a module contract is declared")
     for folder in _directories(moves):
-        _check(not tx.safe(root,folder).exists(), f"pasta de destino já existe: {folder}")
+        _check(not tx.safe(root,folder).exists(), f"destination folder already exists: {folder}")
     updated, links = _rewritten(project,moves)
     before, after = guards.copy(), guards.copy()
     origins = {new:old for old,new in moves.items()}
     files = updated.files.copy()
     folded = set()
     for path in sorted(updated.records):
-        _check(path.casefold() not in folded, "colisão de nomes")
+        _check(path.casefold() not in folded, "name collision")
         folded.add(path.casefold())
         original = origins.get(path,path)
         text = files[path]
@@ -79,30 +79,30 @@ def _plan(project, moves, protected):
         raw = tx._read(root,original)
         if original in project.files:
             _check(raw is not None and raw.decode("utf-8-sig")==project.files[original],
-                   f"edição concorrente em {original}")
+                   f"concurrent edit in {original}")
             tx._sources(project,[original],[])
         else:
-            _check(raw is None and path.endswith("/__init__.py"),"destino inesperado")
+            _check(raw is None and path.endswith("/__init__.py"),"unexpected destination")
         codec = "utf-8-sig" if raw and raw.startswith(BOM_UTF8) else "utf-8"
         data = text.encode(codec)
         if note_sync._eligible(path,text) and (link_note._MARK.search(text)
                                               or len(text.splitlines())<note_sync.WARNING-1):
             data = note_sync._transform(path,data,links[path],remove=False)
         if path in origins:
-            _check(tx._read(root,path) is None, "destino ocupado")
+            _check(tx._read(root,path) is None, "destination already occupied")
         elif data==raw:
             continue
-        _check(len(data)<=tx.MAX_FILE, "fonte acima do limite")
+        _check(len(data)<=tx.MAX_FILE, "source exceeds the size limit")
         before[path] = None if path in origins else raw
         after[path] = data
         files[path] = data.decode("utf-8-sig")
-    # Publique as origens removidas por último. _commit guarda os bytes para reversão.
+    # Publish removed origins last. _commit saves the bytes for rollback.
     for origin in moves:
         raw = tx._read(root,origin)
-        _check(raw is not None and raw.decode("utf-8-sig")==project.files[origin],"origem alterada")
+        _check(raw is not None and raw.decode("utf-8-sig")==project.files[origin],"source changed")
         before[origin],after[origin] = raw,None
     final = Project(root,snapshot=(files,[]),reuse=updated)
-    _check(graph(final)==links,"anotações alteraram os imports")
+    _check(graph(final)==links,"annotations changed the imports")
     new_map = generate(final,final.overview(),tx.audit(final))
     if b"\r\n" in before[MAP]:
         new_map = new_map.replace(b"\n",b"\r\n")
@@ -110,13 +110,13 @@ def _plan(project, moves, protected):
     record.pop("tests",None)
     after[MAP],after[tx.RECEIPT] = new_map,encoded(record)
     _check(len(after[MAP])<=tx.MAX_FILE and len(after[tx.RECEIPT])<=tx.MAX_RECORD,
-           "mapa ou recibo excede o limite")
+           "map or receipt exceeds the size limit")
     return before,after,files
 
 
 def _verify(root,checks,timeout=120):
     proof = evidence.validate(root,checks,prevent_bytecode=True,timeout=timeout)
-    _check(proof and proof.get("suites"),"suíte sem evidência")
+    _check(proof and proof.get("suites"),"test suite has no evidence")
     return proof
 
 
@@ -125,12 +125,12 @@ def _execute(project,moves,changes,checks,baseline,timeout):
     before,after,files = changes
     created = []
     def verify():
-        _check(read(root)==(files,[]),"o índice mudou durante o movimento")
+        _check(read(root)==(files,[]),"the index changed during the move")
         proof = _verify(root,checks,timeout)
-        _check(proof["suites"]==baseline["suites"],"o conjunto ou a contagem de testes mudou")
-        _check(read(root)==(files,[]),"as fontes mudaram durante a validação")
+        _check(proof["suites"]==baseline["suites"],"the test suites or counts changed")
+        _check(read(root)==(files,[]),"the sources changed during validation")
         return proof
-    # Crie somente pastas novas sob a mesma trava. Uma pasta de terceiros nunca é adotada.
+    # Create only new folders under the same lock. Never adopt another party's folder.
     def prepare():
         for name in _directories(moves):
             folder = tx.safe(root,name)
@@ -140,7 +140,7 @@ def _execute(project,moves,changes,checks,baseline,timeout):
         return tx._apply(project,before,after,[],undo=False,prepare=prepare,validate=verify)
     except (Exception, KeyboardInterrupt):
         for folder in reversed(created):
-            # Remova apenas diretórios vazios criados por este lote.
+            # Remove only empty directories created by this batch.
             try:
                 folder.rmdir()
             except OSError:
@@ -170,7 +170,7 @@ def run(project, checks, *, apply=False, baseline=None, changed=None, timeout=12
         if baseline is None:
             baseline = _verify(project.root,checks)
         _check(baseline["fingerprint"]==evidence._fingerprint(project.root,project.files),
-               "a suíte inicial usou outra versão do projeto")
+               "the initial suite used a different project version")
         proof = _execute(project,moves,plan,checks,baseline,timeout)
         result.update(status="applied",tests=evidence._public(proof))
         return result
@@ -178,7 +178,7 @@ def run(project, checks, *, apply=False, baseline=None, changed=None, timeout=12
 
 
 def automatic(root, command, initial, timeout=120):
-    """Reutilize só o comando explícito e aprovado neste teste. Nunca execute testes em hooks."""
+    """Reuse only the explicit command approved for this test. Never run tests in hooks."""
     suite = initial.get("tests",{})
     if (initial.get("status")!="aprovado" or suite.get("status")!="aprovado"
             or not (root/tx.RECEIPT).is_file()):
@@ -203,7 +203,7 @@ def report(args):
     project = Project(args.root,persist=False)
     checks = validation.discover(project)
     if args.verify:
-        _check(validation.runner(args.verify),"use um executor de testes reconhecido")
+        _check(validation.runner(args.verify),"use a recognized test runner")
         checks=[dict(kind="tests",argv=args.verify)]
     selected = scope(project.root,args.base,False)[0] if args.changed else None
     try:

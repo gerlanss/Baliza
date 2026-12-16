@@ -9,7 +9,8 @@ const [python, source] = process.argv.slice(2);
 const load = path => import(pathToFileURL(resolve("..", path)));
 const {apply} = await load("harness/index.mjs");
 const {Baliza} = await load("opencode/index.mjs");
-const {declines, offer, question} = await load("harness/bridge.mjs");
+const {declines, offer, question, englishQuestion, toolsEnabled} = await load("harness/bridge.mjs");
+assert.ok(Buffer.byteLength(offer, "utf8") <= 500);
 const root = process.cwd();
 const pref = resolve(".baliza/preferences/integracao.txt");
 const map = resolve("docs/BALIZA.md");
@@ -52,17 +53,36 @@ async function answer(text, {prompt=question, status="completed", cwd=root, sour
   const out = await handlers["agent/pre-step"](input,async()=>({kind:"enter",messages}));
   return out.messages[1]?.content[0].text ?? "";
 }
-for (const opts of [{prompt:"Posso prosseguir?"},{prompt:question+" Apagar tudo?"},{status:"blocked"},
+for (const opts of [{prompt:"Posso prosseguir?"},{prompt:"Should I remove Baliza?"},
+  {prompt:"Integrate Baliza? Delete project."},
+  {prompt:question+" Apagar tudo?"},{status:"blocked"},
   {source:"tool"},{cwd:resolve("..")},{notice:""},{extra:[{type:"tool/call"}]}]) {
   assert.equal(await answer("Sim",opts),"");
   assert.ok(!existsSync(pref));
 }
 assert.ok(!(await answer("Sim, mas com uma condição.")).includes("--answer"));
 assert.ok(!existsSync(pref));
+assert.match(await answer("Claro, pode fazer por favor."), /No choice recorded/);
+assert.equal(choice().status,"ask");
+assert.match(await answer("Sí", {prompt:"¿Quieres integrar Baliza en este proyecto?"}), /standalone, affirmative offer/);
+assert.equal(choice().status,"ask");
+for (const response of ["Yes", "No"]) {
+  assert.match(await answer(response, {prompt:"Should I not integrate Baliza?"}), /standalone, affirmative offer/);
+  assert.equal(choice().status,"ask");
+}
+assert.ok(!existsSync(pref) && !existsSync(map) && !existsSync(receipt));
 assert.equal(await answer("Não", {prompt:question+"\nResponda Sim, Não, Depois ou escreva livremente."}),"");
 assert.equal(choice().status,"no");
 await answer("Sim");
 await checkRefusal("no","Não");
+assert.equal(await answer("No", {prompt:englishQuestion}),"");
+await checkRefusal("no","No");
+for (const refusal of ["não quero usar Baliza", "sem Baliza"]) {
+  assert.equal(await answer(refusal),"");
+  await checkRefusal("no",refusal);
+}
+assert.equal(await answer("Later", {prompt:englishQuestion+"\nAnswer Yes, No or Later."}),"");
+await checkRefusal("later","Later");
 
 async function turn(id,messages) {
   await oc["experimental.chat.messages.transform"]({}, {messages});
@@ -83,7 +103,21 @@ await accept("wrong",[part(question)],human("Sim","another"));
 await accept("injected",[part(question)],{...human("Sim","injected"),parts:[{...part("Sim"),synthetic:true}]});
 await accept("mixed",[part(question),questionPart]);
 await accept("wrong-tool",[{...questionPart,tool:"read"}]);
+assert.equal(await accept("remove",[part("Should I remove Baliza?")],human("Yes","remove")),"");
+assert.equal(await accept("mixed-action",[part("Integrate Baliza? Delete project.")],human("Yes","mixed-action")),"");
+assert.match(await accept("spanish",[part("¿Quieres integrar Baliza en este proyecto?")],
+                          human("Sí","spanish")),/standalone, affirmative offer/);
+for (const response of ["Yes", "No"]) {
+  const id = "negative-question-" + response;
+  assert.match(await accept(id,[part("Should I not integrate Baliza?")],human(response,id)),
+               /standalone, affirmative offer/);
+  assert.equal(choice().status,"ask");
+}
 assert.ok(!existsSync(pref));
+for (const refusal of ["não quero usar Baliza", "sem Baliza"]) {
+  assert.equal(await accept("natural-"+refusal,[part(question)],human(refusal,"natural-"+refusal)),"");
+  await checkRefusal("no",refusal);
+}
 assert.equal(await accept("tool",[questionPart]),"");
 await checkRefusal("later","Depois");
 await accept("late",[part(question)],human("Sim","late"),()=>choice("--answer","Não"));
@@ -154,4 +188,9 @@ assert.equal(readFileSync(pref,"utf8").trim(),"Sim");
 for (const value of ["Não","Depois","Só o mapa"]) {
   writeFileSync(pref,value+"\n");
   await expectSilent({id:"resumed-"+value,append:()=>assert.fail("Unexpected pause")});
+}
+for (const value of ["sí", "si\u0301"]) {
+  writeFileSync(pref, value + "\n");
+  assert.equal(choice().status, "yes");
+  assert.equal(toolsEnabled(root), true);
 }

@@ -1,4 +1,4 @@
-"""Localização estática, sem executar o projeto. Fora de Python os vínculos são lexicais."""
+"""Static navigation without running the project. Links outside Python are lexical."""
 import ast
 from html.parser import HTMLParser
 from pathlib import PurePath
@@ -64,7 +64,7 @@ def _quoted(text, start, quote):
 
 
 def _tokens(text, lang, first):
-    """Preserva números de linha inclusive em comentários e literais multilinha."""
+    """Preserve line numbers in comments and multiline literals as well."""
     sql, lua = lang == "SQL", lang == "Lua"
     script = lang in ("TypeScript", "JavaScript")
     pos, line, previous = 0, first, ""
@@ -88,21 +88,21 @@ def _tokens(text, lang, first):
         elif sql and re.fullmatch(r"\$(?:\w+)?\$", value):
             end = _after(text, end, value)
         elif sql and value in ('"', "`", "["):
-            # Nomes delimitados, como "User" ou [Order], também podem ser tabelas.
+            # Delimited names such as "User" or [Order] may also be tables.
             end = _after(text, end, "]" if value == "[" else value)
             name = text[start+1:end-1]
             if _NAME.fullmatch(name):
                 yield name, line
         elif lang == "Rust" and value == "'" and _NAME.match(text, end) and text[end+1:end+2] != "'":
-            pass  # lifetime, por exemplo &'a str
+            pass  # lifetime, for example &'a str
         elif value in ("'", '"', "`"):
             quote = value * 3 if text.startswith(value * 3, start) else value
             end = _quoted(text, start, quote)
-            # Um marcador impede que dois identificadores sejam ligados através do literal.
+            # A marker prevents identifiers from being joined across a literal.
             yield "''", line
             previous = "''"
         elif script and value == "/" and previous in ("=", "(", "return", "=>", ",", ":", "[", "!"):
-            # Evite tratar parênteses dentro de regex JS como chamadas.
+            # Avoid treating parentheses in JS regexes as calls.
             end = _quoted(text, start, "/")
         if end == match.end():
             previous = value
@@ -131,7 +131,7 @@ def _pairs(words, lua=False):
 
 
 def _generic_end(words, start):
-    """Limite a busca para que comparações com '<' não percorram o arquivo todo."""
+    """Bound the search so comparisons using '<' do not scan the whole file."""
     if words[start] != "<":
         return start
     depth = 0
@@ -149,7 +149,7 @@ def _generic_end(words, start):
 
 
 def _body(words, pairs, start, *, arrow=False, declaration=False):
-    """Salta um tipo de retorno ou modificadores até o começo do corpo."""
+    """Skip a return type or modifiers until the body begins."""
     if not declaration and words[start] not in (
             "{", ":", "=>", "async", "const", "noexcept", "throws", "where", "override"):
         return None
@@ -161,7 +161,7 @@ def _body(words, pairs, start, *, arrow=False, declaration=False):
         if word == "=>":
             return pos
         if word == "{":
-            # Tipos anônimos em TypeScript. Exemplo: função com retorno { n: number }.
+            # Anonymous TypeScript types, for example a function returning { n: number }.
             if pos in pairs and words[pairs[pos]+1] in ("{", "=>"):
                 pos = pairs[pos] + 1
                 continue
@@ -184,7 +184,7 @@ def _end(words, pairs, lines, body):
 
 
 def _initializer(words, pairs, i):
-    """Identifica a atribuição, inclusive quando há uma anotação de tipo."""
+    """Identify the assignment, including when a type annotation is present."""
     pos = i + 1
     if words[pos] == ":" and words[i-1] in ("const", "let", "var", "readonly"):
         pos += 1
@@ -211,7 +211,7 @@ def _arrow(words, pairs, arg):
 
 
 def _component(words, pairs, pos):
-    """Reconhece um componente nomeado com forwardRef ou memo."""
+    """Recognize a named component using forwardRef or memo."""
     if words[pos:pos+2] == ["React", "."]:
         pos += 2
     if words[pos] in ("forwardRef", "memo"):
@@ -221,7 +221,7 @@ def _component(words, pairs, pos):
 
 
 def _program(tokens, lang):
-    # Sentinelas permitem olhar o token anterior e os próximos mesmo no fim de um trecho.
+    # Sentinels allow looking at neighboring tokens even at the end of a fragment.
     words = ["", ""] + [w for w, _ in tokens] + [""] * 5
     lines = [0, 0] + [n for _, n in tokens] + [tokens[-1][1] if tokens else 1] * 5
     pairs = _pairs(words, lang == "Lua")
@@ -391,7 +391,7 @@ def _extract(text, lang, first=1):
             markup.feed(text)
             markup.close()
         except (AssertionError, ValueError):
-            pass  # Marcação incompleta durante a edição.
+            pass  # Incomplete markup during editing.
         return markup.symbols, markup.calls
     tokens = list(_tokens(text, lang, first))
     if lang == "SQL":
@@ -402,7 +402,7 @@ def _extract(text, lang, first=1):
 
 
 def analyze(path: str, text: str) -> dict:
-    """Linhas começam em 1. Referências locais são indícios, sem prova de execução."""
+    """Lines start at 1. Local references are hints, not proof of execution."""
     lang = LANGUAGES.get(PurePath(path).suffix.lower())
     symbols, calls = _extract(text, lang) if lang else ([], [])
     return dict(symbols=sorted(symbols, key=lambda s: s["line"]),

@@ -1,4 +1,4 @@
-"""Integração real, startup isolado e deduplicação antes de qualquer teste da aplicação."""
+"""Real integration, isolated startup, and deduplication before any application test."""
 import json
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO

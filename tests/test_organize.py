@@ -1,4 +1,4 @@
-"""Teste de ponta a ponta da reorganização em uma integração descartável."""
+"""End-to-end organization test in a disposable integration."""
 import json
 import shutil
 import sys

@@ -1,4 +1,4 @@
-"""Integração pelo CLI em projetos descartáveis, sem depender de Git ou Node."""
+"""CLI integration in disposable projects without requiring Git or Node."""
 from base64 import b64encode
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO

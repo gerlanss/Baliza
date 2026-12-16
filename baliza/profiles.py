@@ -18,7 +18,7 @@ def opencode(before, plugin, *, remove=False):
     # OpenCode 1 discovers JS modules in its global plugins directory.
     entry = ('export { Baliza } from ' + json.dumps(plugin.as_uri()) + ';\n').encode()
     if before is not None and before != entry:
-        raise ValueError("plugin OpenCode modificado ou não gerenciado")
+        raise ValueError("OpenCode plugin changed or unmanaged")
     return None if remove else entry
 
 
@@ -30,14 +30,14 @@ class Target:
 
     def read(self):
         if not self.base.is_absolute() or self.base.resolve() != self.base:
-            raise ValueError("raiz do perfil redirecionada")
+            raise ValueError("profile root is redirected")
         name = self.path.relative_to(self.base).as_posix()
         path = safe(self.base, name)
         if not path.exists():
             return None
         info = path.stat()
         if info.st_nlink != 1 or info.st_size > 8 * 1024 * 1024:
-            raise ValueError("configuração fora dos limites ou compartilhada por link")
+            raise ValueError("configuration exceeds limits or is shared by a link")
         return path.read_bytes()
 
     def render(self, home, before, remove):
@@ -70,7 +70,7 @@ def discover(profile, appdata, home, previous):
     dsh = profile / ".dsh"
     if dsh.is_dir() or shutil.which("dsh") or any(k.startswith("harness:") for k in previous):
         if dsh.resolve() != dsh:
-            raise ValueError("diretório do Harness redirecionado")
+            raise ValueError("Harness directory is redirected")
         plugin = home / "app/baliza/native/harness.mjs"
         for path in harness_profile.targets(dsh, plugin):
             name = "harness:" + path.parent.name
@@ -101,7 +101,7 @@ def ownership(before):
 
 def plan(command, home, roots, previous):
     if not isinstance(previous, dict):
-        raise ValueError("registro de plugins inválido")
+        raise ValueError("invalid plugin record")
     targets = discover(*roots, home, previous)
     removing = command == "uninstall"
     pending, statuses, record = [], {}, {}
@@ -111,16 +111,16 @@ def plan(command, home, roots, previous):
             continue
         try:
             if name not in targets:
-                raise ValueError("perfil anterior indisponível")
+                raise ValueError("previous profile is unavailable")
             target = targets[name]
             before = target.read()
             if target.client == "skill":
                 # A receipt owns an exact content hash, not the whole directory.
                 old_hash = previous.get(name)
                 if owned and (not isinstance(old_hash, str) or not old_hash.startswith("sha256:")):
-                    raise ValueError("registro da skill inválido")
+                    raise ValueError("invalid skill record")
                 if owned and before is not None and digest(before) != old_hash[7:]:
-                    raise ValueError("skill modificada pelo usuário")
+                    raise ValueError("skill modified by the user")
                 if removing:
                     after = None
                 else:
@@ -130,7 +130,7 @@ def plan(command, home, roots, previous):
                         if before == after:
                             statuses[name] = "external"
                             continue
-                        raise ValueError("skill existente não gerenciada")
+                        raise ValueError("existing skill is unmanaged")
                     record[name] = "sha256:" + digest(after)
                 if before == after:
                     statuses[name] = "absent" if removing else "registered"
@@ -140,7 +140,7 @@ def plan(command, home, roots, previous):
                 continue
             origin = previous[name] if owned else ownership(before)
             if origin not in ("new", "shared", *EMPTY_CONFIGS):
-                raise ValueError("registro de plugin inválido")
+                raise ValueError("invalid plugin record")
             if removing and before is None:
                 statuses[name] = "absent"
                 continue
@@ -160,7 +160,7 @@ def plan(command, home, roots, previous):
                 statuses[name] = "remove" if removing else "register"
         except (OSError, ValueError, TypeError, RecursionError) as exc:
             if command != "doctor":
-                raise ValueError(f"{name}: configuração preservada. Revise o perfil ({type(exc).__name__}).") from exc
+                raise ValueError(f"{name}: configuration preserved. Review the profile ({type(exc).__name__}).") from exc
             statuses[name] = "conflict"
     return record, statuses, pending
 
@@ -171,7 +171,7 @@ def write(changes):
     try:
         for target, old, new in changes:
             if target.read() != old:
-                raise ValueError(f"o perfil de {target.client} mudou durante a instalação")
+                raise ValueError(f"the {target.client} profile changed during installation")
             if new is None:
                 target.path.unlink()
             else:
@@ -186,7 +186,7 @@ def write(changes):
 def restore(completed):
     for target, current, original in reversed(completed):
         if target.read() != current:
-            raise ValueError(f"alteração concorrente preservada em {target.client}")
+            raise ValueError(f"concurrent change preserved in {target.client}")
         if original is None:
             target.path.unlink()
         else:

@@ -1,4 +1,4 @@
-"""Navegação de manutenção para agentes. Nunca grava comentários nem inventa justificativas."""
+"""Maintenance navigation for agents. Never writes comments or invents explanations."""
 import ast
 from hashlib import sha256
 import io
@@ -10,7 +10,7 @@ import tokenize
 from .code_docs import _GENERATED
 from .portable import Project, _TEST
 
-# Perguntas curtas sobre fatos locais. O agente precisa confirmar a razão no código.
+# Short questions about local facts. The agent must confirm the reason in code.
 _REASONS = {
     "transaction": ("Quais gravações precisam ser atômicas?", "Which writes must succeed together?"),
     "stock": ("Quando o saldo pode chegar a zero?", "When may the balance reach zero?"),
@@ -29,7 +29,7 @@ def _usable(path):
 
 
 def _python_notes(text):
-    """Não confunda um literal de SQL ou um # dentro de uma string com uma explicação."""
+    """Do not mistake a SQL literal or a # inside a string for an explanation."""
     tree = ast.parse(text)
     notes = {}
     for tok in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -110,7 +110,7 @@ def _one(project, path, links, english):
     notes = points[-1][3]
     comments = "\n".join(notes.values())
     links = {k:[p for p in paths if _usable(p)] for k, paths in links.items()}
-    # Um sumário ou mapa em outro arquivo não substitui uma referência local.
+    # A summary or map in another file does not replace a local reference.
     paths = [p for paths in links.values() for p in paths]
     mentioned = {p.rstrip(".").removeprefix("./") for p in re.findall(r"[\w@+\[\]./-]+",comments)}
     linked = bool(set(paths) & mentioned)
@@ -156,7 +156,7 @@ def integrated(project):
 
 
 def suggestion(project, paths, ref):
-    """Um único lembrete ao concluir, só quando há evidência nova e integração aceita."""
+    """One reminder on completion, only when evidence is new and integration is accepted."""
     from .review import baseline
     if not ref or project.skipped or not integrated(project):
         return []
@@ -171,13 +171,13 @@ def suggestion(project, paths, ref):
         for item in stale(project,prior):
             suggestions.append(dict(path=item["path"],line=item["line"],rule="referencia_desatualizada",
                                     category="validation",severity="aviso",key=_ref_key(item),
-                                    note=f"Linha {item['line']} · Atualize a referência a {item['missing']} no comentário."))
+                                    note=f"Line {item['line']} · Update the reference to {item['missing']} in the comment."))
     for row in wanted:
         if row["key"] in previous:
             continue
         suggestions.append(dict(path=row["path"],line=row.get("decision",{}).get("at",1),
                      rule="contexto_manutencao",category="validation",severity="aviso",key=row["key"],
-                     note="maintain --changed · Documente no código o porquê da decisão e os caminhos locais úteis. Evite repetir o óbvio."))
+                     note="maintain --changed · Document the reason for the decision and useful local paths in code. Avoid repeating the obvious."))
     return suggestions[:16]
 
 
@@ -198,17 +198,17 @@ def report(args):
     from .portable_cli import _changes
     project = Project(args.root, persist=False)
     if not 1 <= args.limit <= 20:
-        raise ValueError("informe um limite entre 1 e 20")
+        raise ValueError("provide a limit between 1 and 20")
     changed, ref = _changes(project, args.base) if args.changed else (set(project.records),None)
     selected = changed.copy()
     if args.file:
         if args.file not in project.records:
-            raise ValueError("arquivo fora do índice")
+            raise ValueError("file is outside the index")
         selected &= {args.file}
     if args.apply or args.preview or args.remove:
         from .note_sync import sync
         if args.apply and args.preview:
-            raise ValueError("escolha --preview ou --apply")
+            raise ValueError("choose --preview or --apply")
         status = sync(project,selected,apply=args.apply,remove=args.remove,single=args.file)
         print(json.dumps(status,ensure_ascii=True))
         return 0 if status["status"] in {"updated","current","stale"} else 2

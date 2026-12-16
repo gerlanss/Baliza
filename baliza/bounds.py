@@ -1,4 +1,4 @@
-"""Limites inteiros sobre uma expressão local. Nunca importe o código analisado."""
+"""Integer bounds on a local expression. Never import the analyzed code."""
 import ast
 
 
@@ -11,7 +11,7 @@ def _integer(node):
 
 
 def _terms(test, inverted=False):
-    """Converta uma condição de recusa em alternativas simples de rejeição."""
+    """Convert a refusal condition to simple rejection alternatives."""
     if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
         return _terms(test.operand, not inverted)
     if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And if inverted else ast.Or):
@@ -40,7 +40,7 @@ def _edge(term, inverted):
     value = _integer(threshold)
     if value is None:
         return
-    # Limite inclusivo na faixa aceita quando a recusa é estrita.
+    # The accepted range includes the boundary when rejection is strict.
     return expr, "lower" if lower != inverted else "upper", value, isinstance(op, (ast.Lt, ast.Gt)) != inverted
 
 
@@ -52,10 +52,10 @@ def _operand(node):
 
 
 def calculation(previous, test):
-    """Devolva a operação e os limites aceitos se o ramo verdadeiro recusar o valor.
+    """Return the operation and accepted bounds if the true branch rejects the value.
 
-    A expressão pode estar na condição ou ter um nome local atribuído na linha
-    lógica anterior. Não atravesse chamadas, atribuições ou caminhos alternativos.
+    The expression can be in the condition or have a local name assigned on the
+    preceding logical line. Do not cross calls, assignments, or alternate paths.
     """
     expression, edges = None, {}
     for term, inverted in _terms(test):

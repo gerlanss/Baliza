@@ -1,4 +1,4 @@
-"""Regressão do fluxo completo. Produtos sintéticos em memória e chamadas por rota."""
+"""Full-flow regression. Synthetic in-memory products and route calls."""
 from pathlib import Path
 import tempfile
 import unittest
@@ -101,8 +101,8 @@ class Validation(unittest.TestCase):
         message=stop()["systemMessage"]
         self.assertLessEqual(len(message.encode()),300)
         self.assertEqual(message.count("lacuna_teste"),1)
-        self.assertIn("saldo via ajuste",message)
-        self.assertIn("última unidade",message)
+        self.assertIn("adjust stock to zero",message)
+        self.assertIn("last unit",message)
         self.assertEqual(stop(),{})
         self.file.write_bytes((TEST+CASES).encode())
         self.assertEqual(self.cli(*run)["tests"]["count"],3)
@@ -132,8 +132,8 @@ class Validation(unittest.TestCase):
         self.assertEqual(self.cli(*run)["tests"]["count"], 2)
         note = stop()["systemMessage"]
         self.assertEqual(note.count("lacuna_teste"), 1)
-        self.assertIn("zerar saldo via ajuste", note)
-        self.assertNotIn("última unidade", note)
+        self.assertIn("adjust stock to zero", note)
+        self.assertNotIn("last unit", note)
         self.assertEqual(stop(), {})
         self.file.write_bytes((TEST + CASES).encode())
         self.assertEqual(self.cli(*run)["tests"]["count"], 3)

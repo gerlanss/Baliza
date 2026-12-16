@@ -89,7 +89,7 @@ class Release(TestCase):
         size=dict(rule="tamanho",severity="aviso",path="a.ts",note="700 linhas")
         other=dict(size,rule="import_local",note="arquivo ausente")
         first=hook_runtime.describe([size,other])
-        self.assertEqual(first.count("Aviso"),1)
+        self.assertEqual(first.count("Warning"),1)
         error=dict(size,severity="erro",rule="teto_linhas",note="1001 linhas")
         self.assertEqual(hook_runtime.describe([size,error,other]),hook_runtime.describe([error]))
 
@@ -167,7 +167,7 @@ test('large',()=>{assert.equal(accept(12),true);});
         self.assertEqual(self.event("Stop"),{})
         self.assertEqual(last_stop(self.root)["tests"]["count"],1)
         self.put("price.test.mjs",src+"test('other',()=>{assert.ok(accept(10));assert.ok(!accept(9));});")
-        self.assertIn("não verificados",str(self.event("Stop")))
+        self.assertIn("not verified",str(self.event("Stop")))
         self.cli(*args)
         self.assertEqual(self.event("Stop"),{})
         self.put("price.test.mjs",src.replace("accept(12)","accept(9)"))

@@ -1,4 +1,4 @@
-"""Manter as referências gerenciadas sem substituir justificativas escritas pelo agente."""
+"""Maintain managed references without replacing agent-written rationales."""
 from pathlib import PurePosixPath
 
 from . import integration as tx, link_note, map_sync, preference
@@ -24,7 +24,7 @@ def _eligible(path, text):
 
 
 def _stamp(root, *, remove):
-    """Exija preferência e recibo íntegros antes de editar qualquer fonte."""
+    """Require an intact preference and receipt before editing any source."""
     if not remove and preference.state(root)["status"] != "yes":
         return "disabled", {}
     if tx._file(root, ".baliza/integrate.lock").exists():
@@ -41,21 +41,23 @@ def _stamp(root, *, remove):
                      "architecture.json":tx._read(root,"architecture.json")}
 
 
-def _transform(path, data, links, *, remove):
-    # O rodapé legado tem checksum próprio. Nunca adote um resumo editado à mão.
+def _transform(path, data, links, *, remove, language="pt"):
+    # Legacy footers have their own checksum. Never adopt a manually edited summary.
     if not remove and b"baliza:doc[" in data:
-        data = annotate(path, data, responsibility=True)
+        data = annotate(path, data, responsibility=True, language=language)
     return link_note.update(path, data, links, remove=remove)
 
 
 def sync(project, selected, *, apply=False, remove=False, single=None):
-    """Inclua todos os comentários existentes, inclusive no outro lado de um import alterado."""
+    """Include all existing comments, including the other side of a changed import."""
     root = project.root
     if project.skipped:
         return dict(status="partial")
     state, before = _stamp(root, remove=remove)
     if state!="ready":
         return dict(status=state)
+    record = tx._receipt(before[tx.RECEIPT])
+    language = "en" if record.get("documentation") == "1.0.0-en" else "pt"
     links = graph(project)
     changed, conflicts = [], []
     after = dict(before)
@@ -73,15 +75,15 @@ def sync(project, selected, *, apply=False, remove=False, single=None):
                 continue
         try:
             if not _eligible(path,text):
-                raise ValueError("fonte incompatível")
+                raise ValueError("incompatible source")
             data = tx._read(root,path)
             if data is None or data.decode("utf-8-sig")!=text:
-                raise ValueError("a fonte mudou")
-            new = _transform(path,data,links[path],remove=remove)
+                raise ValueError("the source changed")
+            new = _transform(path,data,links[path],remove=remove,language=language)
             if data==new:
                 continue
             if len(new) > tx.MAX_FILE:
-                raise ValueError("arquivo muito grande")
+                raise ValueError("file too large")
             changed.append(path)
             before[path], after[path] = data, new
         except (ValueError, SyntaxError, RecursionError, OSError):
@@ -103,7 +105,7 @@ def sync(project, selected, *, apply=False, remove=False, single=None):
 
 
 def automatic(root, base=None):
-    """Chamado antes do teste ou da checagem. Uma edição invalida a evidência anterior."""
+    """Called before the test or check. An edit invalidates prior evidence."""
     root = root.resolve()
     if not (root/tx.RECEIPT).is_file():
         return {}

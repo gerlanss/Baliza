@@ -1,112 +1,120 @@
-# Compatibilidade da Baliza 1.3.3
+<a id="compatibilidade-da-baliza-133"></a>
+# Baliza compatibility
 
-## Integração conduzida pela IA
+<a id="integração-conduzida-pela-ia"></a>
+## AI-led integration
 
-No Windows, [a instalação do usuário](WINDOWS.md#ativação-global) registra a oferta de integração nos clientes detectados, incluindo Cursor e VS Code com Copilot. O registro não exige um manifesto nem um commit inicial.
+On Windows, the [user installation](WINDOWS.md#ativação-global) registers the integration offer with detected clients, including Cursor and VS Code with Copilot. Registration requires neither a manifest nor an initial commit.
 
-O [protocolo de integração](README.md#protocolo-de-integração-para-agentes) usa a mesma CLI nos clientes com acesso ao terminal. Com a integração do cliente carregada, Codex e Claude Code usam `SessionStart`, o Harness usa `agent/pre-step` e o OpenCode 1 usa os eventos experimentais de mensagens e sistema. A orientação pede à IA que ofereça a integração no primeiro pedido se a escolha ainda estiver pendente. A mesma preferência local é lida pelos clientes que usarem a mesma raiz. Em zCode, Kimi e clientes genéricos, o agente deve carregar `BALIZA.md` para receber a instrução inicial. O guia `consult.py` permite consultar a preferência e o plano. A CLI de origem registra a resposta e aplica as mudanças autorizadas.
+The [integration protocol](README.md#protocolo-de-integração-para-agentes) uses the same CLI in clients with terminal access. When the client integration is loaded, Codex and Claude Code use `SessionStart`, Harness uses `agent/pre-step`, and OpenCode 1 uses its experimental message and system events. The guidance asks the AI to offer integration on the first request when a choice is still pending. Clients opening the same root read the same local preference. In zCode, Kimi, and generic clients, the agent must load `BALIZA.md` to receive the initial instruction. The `consult.py` guide can query the preference and plan. The source CLI records the response and applies authorized changes.
 
-| Operação | Alcance |
+| Operation | Scope |
 | --- | --- |
-| Mapa e tamanho | Todas as fontes do índice portátil. Aviso desde 700 linhas e excesso acima de 1.000. `--portable check --all` verifica o conjunto. Na edição, dívida antiga sem crescimento fica silenciosa. |
-| Comentários internos | Python, TypeScript, JavaScript, Go e Rust em arquivos compatíveis. O modo automático prioriza extensões de módulo e a seleção explícita admite outros formatos reconhecidos, como TSX. O resumo registra uma operação observada quando disponível, com definições ou exportações como alternativa. |
-| Extração | `.py`, `.ts`, `.js` e `.mjs` com função simples e independente. Em Python, subpastas precisam ser pacotes. O atributo `__module__` muda. Em JS e TS, exige `export function` com retorno aritmético simples. As reexportações diretas geradas mantêm os vínculos das consultas. |
-| Validação automática | `unittest` declarado ou detectado em `tests` ou `test`, `node:test` em JS e TS com carregador local quando necessário, além do compilador TypeScript local em configurações simples. Lotes Node acima de 128 testes ou 8 KiB de argumentos ficam fora da seleção. |
+| Map and size | All sources in the portable index. A warning starts at 700 lines and the limit is exceeded above 1,000. `--portable check --all` checks the set. During editing, existing debt remains silent if it does not grow. |
+| In-file comments | Python, TypeScript, JavaScript, Go, and Rust in supported files. Automatic mode prioritizes module extensions, while explicit selection accepts other recognized formats such as TSX. The summary records an observed operation when available, falling back to definitions or exports. |
+| Extraction | `.py`, `.ts`, `.js`, and `.mjs` files with a simple, independent function. Python subfolders must be packages. The `__module__` attribute changes. JS and TS require an `export function` with a simple arithmetic return. Generated direct re-exports preserve query links. |
+| Automatic validation | `unittest` declared or detected in `tests` or `test`, `node:test` in JS and TS with a local loader when required, and the local TypeScript compiler for simple configurations. Node batches exceeding 128 tests or 8 KiB of arguments are excluded from selection. |
 
-A seleção por tamanho tem orçamento de busca. Pode deixar um caso para o agente analisar com `impact`. O índice parcial impede extrações automáticas. O modo portátil usa referências estáticas e não comprova cobertura de uma função, resolução dinâmica de imports ou equivalência de comportamento.
+Size-based selection has a search budget and can leave cases for the agent to investigate with `impact`. A partial index prevents automatic extractions. Portable mode uses static references and does not prove function coverage, dynamic import resolution, or behavioral equivalence.
 
-A aplicação automática pode executar código do projeto, inclusive testes, com limite de 120 segundos por comando. A descoberta não executa scripts arbitrários do `package.json`. Falhas na escrita ou na validação iniciam a recuperação dos arquivos da Baliza. Efeitos externos do comando, como alterações em um banco, ficam fora dessa reversão. Em caso de conflito de escrita, preserve o registro e confira os arquivos informados no erro.
+Automatic application can execute project code, including tests, with a 120-second limit per command. Discovery does not execute arbitrary `package.json` scripts. Write or validation failures trigger recovery of files managed by Baliza. External effects of a command, such as database changes, are outside that rollback. In case of a write conflict, preserve the record and inspect the files named in the error.
 
-## Limites de estoque em Python
+<a id="limites-de-estoque-em-python"></a>
+## Python stock limits
 
-A versão 1.0.1 reconhece comparações estritas de saldo, quantidade e ajuste em condições com exceção, inclusive alguns predicados com `or`. Busca requisições com dados literais ou vínculos simples no mesmo método de teste. Dados dinâmicos podem ficar inconclusivos. `mutate` também associa comparações em despachantes Python `route` ou `handle_api` a solicitações literais de `unittest`. `http_route` identifica a rota e `http_suite` indica uma suíte candidata quando há apenas um despachante, uma suíte e duas rotas comuns. O vínculo não comprova cobertura de uma rota.
+Version 1.0.1 recognizes strict balance, quantity, and adjustment comparisons in conditions with exceptions, including some predicates with `or`. It looks for requests with literal data or simple bindings in the same test method. Dynamic data can be inconclusive. `mutate` also associates comparisons in Python `route` or `handle_api` dispatchers with literal `unittest` requests. `http_route` identifies the route and `http_suite` indicates a candidate suite when there is only one dispatcher, one suite, and two common routes. The link does not prove route coverage.
 
-## Revisão estrutural
+<a id="revisão-estrutural"></a>
+## Structural review
 
-| Evidência | Alcance e limites |
+| Evidence | Scope and limitations |
 | --- | --- |
-| Responsabilidades por arquivo | Todas as linguagens indexadas, conforme as declarações e chamadas observáveis. Inclui evidências de consumidores, testes, rotas, contratos e módulos Python declarados quando disponíveis. |
-| Listas e tipos duplicados | JS e TS com listas literais ordenadas, uniões e estruturas simples. Python com listas, tuplas e `TypedDict` simples no nível do módulo. |
-| Tipos derivados e conversões repetidas | TS e JS com campos de retorno associados a uma chamada resolvida ou transformações equivalentes em `.map`. Duas conversões ficam na consulta. A partir de três, a sugestão pode aparecer na edição. |
-| Preparo duplicado | Chamadas resolvidas em JS, TS e Python, inclusive entre arquivos. Compara o argumento e as etapas reconhecidas do preparo. Distingue conversões diferentes. Hipóteses indiretas ficam na consulta. |
-| Origem para reuso | Em `impact` e `review --file`, pondera exportação, consumidores, testes e contratos. Descarta origens ambíguas ou com conflito detectável de ciclo ou de dependência entre cliente e servidor. |
-| Complexidade e coesão | Estimativa por função via AST Python ou leitura lexical compatível. Marca complexidade a partir de 12, profundidade a partir de quatro, 12 dependências locais ou três grupos independentes. Detecta ciclos no grafo resolvido. Arquivos com linhas de código compactadas aparecem na consulta. Uma função Python com complexidade estimada a partir de 35 e extensão de pelo menos 61 linhas pode receber uma orientação de edição se o problema for novo ou piorar. |
-| Extrações pequenas | Abaixo de 700 linhas, exige sinal de concentração e referência em teste à função candidata, além das restrições de linguagem e independência. A aplicação requer o fluxo de integração autorizado. |
-| Separação de responsabilidades | Em JS e TS, comparação aritmética com limite literal repetida entre tela e função compartilhada ou gravação direta via Prisma em cliente. Em contratos Sema, concentração de três ou mais grupos de tarefas com símbolos distintos. |
-| Mudança de LF e CRLF | Requer que o Git registre reescrita de pelo menos 90% das duas versões, com pelo menos 24 quebras por versão, 12 linhas de conteúdo distintas em comum e 70% de similaridade nas linhas significativas. |
+| Responsibilities by file | All indexed languages, based on observable declarations and calls. Includes evidence from consumers, tests, routes, contracts, and declared Python modules when available. |
+| Duplicate lists and types | JS and TS with ordered literal lists, unions, and simple structures. Python with simple module-level lists, tuples, and `TypedDict`. |
+| Derived types and repeated conversions | TS and JS return fields associated with a resolved call or equivalent transformations in `.map`. Two conversions remain available in the query. At three or more, a suggestion may appear during editing. |
+| Duplicate preparation | Resolved calls in JS, TS, and Python, including across files. Compares the argument and recognized preparation steps. Distinguishes different conversions. Indirect hypotheses remain in the query. |
+| Source for reuse | In `impact` and `review --file`, weighs exports, consumers, tests, and contracts. Discards ambiguous sources and those with detectable cycles or client/server dependency conflicts. |
+| Complexity and cohesion | Estimates per function using the Python AST or compatible lexical analysis. Flags complexity from 12, depth from four, 12 local dependencies, or three independent groups. Detects cycles in the resolved graph. Files with compressed lines of code appear in the query. A Python function with estimated complexity of at least 35 and at least 61 lines can receive editing guidance when the problem is new or has worsened. |
+| Small extractions | Below 700 lines, requires a concentration signal and a test reference to the candidate function, alongside language and independence restrictions. Application requires the authorized integration flow. |
+| Separation of responsibilities | In JS and TS, an arithmetic comparison with a repeated literal limit between a screen and a shared function, or direct Prisma writes in a client. For Sema contracts, concentration of three or more task groups with distinct symbols. |
+| LF and CRLF changes | Requires Git to record a rewrite of at least 90% of both versions, with at least 24 line breaks per version, 12 distinct content lines in common, and 70% similarity across meaningful lines. |
 
-`review` consulta a árvore atual. `review --changed` compara os grupos com a revisão Git escolhida e também verifica finais de linha. A comparação usa até 256 caminhos no diff de fontes e configurações relevantes, 2 MiB por arquivo histórico e 32 MiB por lote. Uma comparação incompleta retorna `partial`. O modo portátil oferece a revisão em `health` e inclui avisos fortes no `check` de edição. No modo de contratos Python os avisos extras durante a edição exigem integração aceita e ausência de outros achados. A verificação de encerramento conserva as regras de arquitetura e de evidência de testes.
+`review` queries the current tree. `review --changed` compares groups with the selected Git revision and also checks line endings. The comparison uses up to 256 paths in the diff of relevant sources and configuration, 2 MiB per historical file, and 32 MiB per batch. An incomplete comparison returns `partial`. Portable mode offers the review in `health` and includes strong warnings in the editing `check`. In Python contract mode, extra editing warnings require accepted integration and no other findings. The completion check retains the architecture and test-evidence rules.
 
-Os detectores locais de duplicação e comparações em JS e TS usam arquivos de até 262.144 caracteres. A leitura de duplicações considera até 40 mil tokens por arquivo de script, 96 registros por categoria e oito referências relacionadas por grupo. Essas heurísticas deixam casos de fora mesmo com `partial: false`. A coincidência de nomes ou de expressões não prova equivalência funcional.
+Local duplication and comparison detectors in JS and TS use files of up to 262,144 characters. Duplication analysis considers up to 40,000 tokens per script file, 96 records per category, and eight related references per group. These heuristics miss cases even with `partial: false`. Matching names or expressions do not prove functional equivalence.
 
-O Codex oferece atualização autorizada do mapa em `Stop`. A CLI `sync` permite a mesma inspeção nos demais clientes. A reversão reconhece os comentários da prévia 3. Instalações anteriores mantêm seu próprio runtime até a [atualização local](WINDOWS.md#atualizar-uma-instalação-local-anterior).
+Codex offers authorized map updates in `Stop`. The `sync` CLI provides the same inspection for other clients. Rollback recognizes comments from preview 3. Older installations retain their own runtime until [updated locally](WINDOWS.md#atualizar-uma-instalação-local-anterior).
 
-## Comparação com os projetos de referência
+<a id="comparação-com-os-projetos-de-referência"></a>
+## Comparison with reference projects
 
-A seleção de linguagens e clientes usa o [Sema 5.0.2](https://github.com/gerlanss/Sema/tree/b7b98063416ff9967df55b0cb63143fe77f29193) e o [Retoma](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061) consultados no GitHub. A Baliza atua nas mesmas famílias de projetos. A profundidade depende da linguagem.
+The language and client selection uses [Sema 5.0.2](https://github.com/gerlanss/Sema/tree/b7b98063416ff9967df55b0cb63143fe77f29193) and [Retoma](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061), consulted on GitHub. Baliza supports the same project families. Depth varies by language.
 
-O Sema distingue [geração e importação](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/geracaoCore.ts#L83-L180), [análise de código existente](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/drift.part13.ts#L133-L166) e [verificação dos testes gerados](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/geracaoCore.ts#L736-L759). Java e Go ilustram a diferença entre o conjunto analisado e os onze alvos de geração. A Baliza não gera aplicações nem certifica conformidade com o DSL do Sema.
+Sema distinguishes [generation and import](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/geracaoCore.ts#L83-L180), [analysis of existing code](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/drift.part13.ts#L133-L166), and [verification of generated tests](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/geracaoCore.ts#L736-L759). Java and Go illustrate the difference between the analyzed set and the eleven generation targets. Baliza does not generate applications or certify compliance with Sema's DSL.
 
-O Retoma acompanha [estado Git e comandos informados pelo operador](https://github.com/gerlanss/Retoma/blob/2232e403f79abf9a91a46902fb729b056e5b2061/retoma.py#L95-L124) independentemente da linguagem. O modo portátil da Baliza aceita um comando explícito em projetos com entradas reconhecidas. Ele mantém um registro próprio. A inspeção de snapshots, a retomada de tarefas e os detectores de repetição do Retoma ficam fora desta versão.
+Retoma tracks [Git state and commands supplied by the operator](https://github.com/gerlanss/Retoma/blob/2232e403f79abf9a91a46902fb729b056e5b2061/retoma.py#L95-L124) independently of language. Baliza's portable mode accepts an explicit command in projects with recognized inputs and keeps its own record. Snapshot inspection, task resumption, and Retoma's repetition detectors are outside this version.
 
-## Linguagens, formatos e tecnologias
+<a id="linguagens-formatos-e-tecnologias"></a>
+## Languages, formats, and technologies
 
-| Família | O que consultar | Alcance nesta versão |
+| Family | Inputs | Scope in this version |
 | --- | --- | --- |
-| Python | `.py`, FastAPI e Flask | Árvore sintática, símbolos e padrões de rotas no modo portátil. Contratos, ciclos, proteções, consultas e lacunas de testes no modo Python com manifesto. |
-| TypeScript e JavaScript | TS, TSX, MTS, CTS, JS, JSX, MJS e CJS | Declarações, funções, métodos, componentes, chamadas e imports locais simples. Aliases com prefixo em `paths` de um `tsconfig.json` ou `jsconfig.json` padrão na raiz. |
-| Aplicações web | Next.js App e Pages Router, React, Vite, Angular, Vue, Nuxt, Svelte e SvelteKit | Detecção por configuração ou fonte e rotas reconhecíveis. Os parâmetros `[id]` aparecem como `{id}`. Server Actions aparecem como funções. |
-| Servidores JS | Express, Fastify, Koa, NestJS e Firebase | Evidência de pacote ou import e padrões locais de rotas quando disponíveis. |
-| Dart e Flutter | `.dart` e `pubspec.yaml` | Símbolos e referências, SDK e padrões de rotas. |
-| C# e Java | `.cs`, `.csproj`, `.java`, Maven e Gradle | Símbolos e padrões ASP.NET Core, Spring Boot e Spring Web. |
-| Go, Rust e PHP | `.go`, `.rs`, `.php` | Símbolos, indícios de bibliotecas e rotas locais, incluindo net/http, Gin, Axum e Laravel. |
-| C++ e Lua | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.h` e `.lua` | Declarações e referências. A análise não expande macros nem executa scripts. |
-| HTML e CSS | `.html`, `.css`, marcação Vue e Svelte | IDs, seletores, componentes e blocos de script reconhecíveis. |
-| Dados | `.prisma`, `.sql`, `.psql` e `.ddl` | Modelos, tabelas e provedor quando declarado. Nenhuma conexão com o banco. |
+| Python | `.py`, FastAPI, and Flask | Syntax trees, symbols, and route patterns in portable mode. Contracts, cycles, protections, queries, and test gaps in Python manifest mode. |
+| TypeScript and JavaScript | TS, TSX, MTS, CTS, JS, JSX, MJS, and CJS | Declarations, functions, methods, components, calls, and simple local imports. Prefix aliases in `paths` from a standard root `tsconfig.json` or `jsconfig.json`. |
+| Web applications | Next.js App and Pages Router, React, Vite, Angular, Vue, Nuxt, Svelte, and SvelteKit | Detection from configuration or source and recognizable routes. Parameters such as `[id]` appear as `{id}`. Server Actions appear as functions. |
+| JS servers | Express, Fastify, Koa, NestJS, and Firebase | Package or import evidence and local route patterns when available. |
+| Dart and Flutter | `.dart` and `pubspec.yaml` | Symbols and references, SDK, and route patterns. |
+| C# and Java | `.cs`, `.csproj`, `.java`, Maven, and Gradle | Symbols and ASP.NET Core, Spring Boot, and Spring Web patterns. |
+| Go, Rust, and PHP | `.go`, `.rs`, `.php` | Symbols, library signals, and local routes including net/http, Gin, Axum, and Laravel. |
+| C++ and Lua | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.h`, and `.lua` | Declarations and references. Analysis does not expand macros or execute scripts. |
+| HTML and CSS | `.html`, `.css`, Vue and Svelte markup | IDs, selectors, components, and recognizable script blocks. |
+| Data | `.prisma`, `.sql`, `.psql`, and `.ddl` | Models, tables, and provider when declared. No database connection. |
 
-A detecção é local. `scan --json` mostra o arquivo, a linha e o motivo de cada tecnologia. A [matriz de testes de linguagem](tests/test_languages.py) e os [testes de frameworks e rotas](tests/test_frameworks.py) usam fontes pequenas e isoladas. No DeckFlow foram exercitados Next.js, React, TypeScript, Prisma, SQLite e Tailwind. Não foram compilados projetos completos de todas as outras tecnologias.
+Detection is local. `scan --json` shows the file, line, and reason for each technology. The [language test matrix](tests/test_languages.py) and [framework and route tests](tests/test_frameworks.py) use small, isolated sources. Next.js, React, TypeScript, Prisma, SQLite, and Tailwind were exercised on DeckFlow. Complete projects were not compiled for every other technology.
 
-Fora do Python, a análise é lexical. A resolução de chamadas usa escopo e imports simples na família JS. Nas demais linguagens, uma referência a outro arquivo da mesma linguagem pode surgir por nome único. Sobrecarga, injeção de dependências, reexportações complexas, rotas montadas em outro arquivo, código dinâmico e projetos com vários arquivos de configuração podem causar omissões ou coincidências. Em arquivos `.sema`, a Baliza pode indicar a tarefa associada por um símbolo de implementação único. Cabe ao Sema validar o contrato.
+Outside Python, analysis is lexical. Call resolution uses scope and simple imports in the JS family. In other languages, a reference to another file of the same language can be inferred from a unique name. Overloading, dependency injection, complex re-exports, routes mounted in another file, dynamic code, and projects with multiple configuration files can cause omissions or coincidental matches. In `.sema` files, Baliza can point to a task associated with a unique implementation symbol. Sema remains responsible for validating the contract.
 
-## Clientes de IA
+<a id="clientes-de-ia"></a>
+## AI clients
 
-O Sema oferece [quatro integrações de execução](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/agentGuard/install.ts#L50-L53) e documenta [clientes que leem instruções em Markdown](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/README.md#L240-L251). O Retoma também inclui um [adaptador Harness](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061/integrations/harness).
+Sema offers [four execution integrations](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/agentGuard/install.ts#L50-L53) and documents [clients that read Markdown instructions](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/README.md#L240-L251). Retoma also includes a [Harness adapter](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061/integrations/harness).
 
-| Cliente | Entrada local da Baliza | Validação realizada |
+| Client | Baliza local entry point | Validation performed |
 | --- | --- | --- |
-| Codex | `--portable install --dry-run` e, após revisão, `--portable install --apply` | Instalação local reversível, eventos de sessão, edição e encerramento simulados. |
-| Claude Code | `--portable bundle --agent claude --output PASTA_NOVA` | Configuração de exemplo com `SessionStart` e `PostToolUse` de `Edit` e `Write`. [Eventos de teste](tests/test_claude.py) seguem o [formato documentado](https://code.claude.com/docs/en/hooks#posttooluse-decision-control). |
-| OpenCode 1 | `--portable bundle --agent opencode --output PASTA_NOVA` | Oferta e resposta por texto ou `question`, aviso de buscas repetidas, recusa de listagem repetida e revisão após edição ou terminal. A API de OpenCode 2 exige outra integração. |
-| DeepSeek Harness | `--portable bundle --agent harness --output PASTA_NOVA` | Oferta, resposta direta mesmo com retomada da sessão, aviso de buscas repetidas, pausa do turno por listagem repetida e revisão no passo seguinte. |
-| zCode, Kimi e outros clientes de terminal | `--portable bundle --agent zcode`, `kimi` ou `generic` com `--output PASTA_NOVA` | Guia `BALIZA.md` e lançador `consult.py` para consulta manual. Sem ativação automática. |
+| Codex | `--portable install --dry-run`, followed by `--portable install --apply` after review | Reversible local installation, with simulated session, edit, and completion events. |
+| Claude Code | `--portable bundle --agent claude --output NEW_FOLDER` | Example configuration with `SessionStart` and `PostToolUse` for `Edit` and `Write`. [Test events](tests/test_claude.py) follow the [documented format](https://code.claude.com/docs/en/hooks#posttooluse-decision-control). |
+| OpenCode 1 | `--portable bundle --agent opencode --output NEW_FOLDER` | Offer and answer through text or `question`, repeated-search warning, rejection of repeated listings, and review after editing or terminal use. The OpenCode 2 API requires another integration. |
+| DeepSeek Harness | `--portable bundle --agent harness --output NEW_FOLDER` | Offer, direct answer even after resuming a session, repeated-search warning, turn pause for repeated listings, and review on the next step. |
+| zCode, Kimi, and other terminal clients | `--portable bundle --agent zcode`, `kimi`, or `generic` with `--output NEW_FOLDER` | `BALIZA.md` guide and `consult.py` launcher for manual queries. No automatic activation. |
 
-Os pacotes locais opcionais são gerados em uma pasta nova fora do projeto avaliado e referenciam sua raiz original. No Claude Code, revise o grupo de `settings.local.json` do pacote antes de mesclá-lo às configurações locais do cliente. Preserve o caminho do pacote. Nenhum desses comandos concede confiança ou altera perfis globais. A entrega da orientação inicial e do aviso de buscas repetidas foi verificada no OpenCode 1 e no DeepSeek Harness nativos com um provedor local simulado. O aviso depende de resultados de ferramentas e não detecta espera pelo modelo antes da primeira chamada.
+Optional local bundles are generated in a new folder outside the evaluated project and reference its original root. In Claude Code, review the bundle's `settings.local.json` group before merging it into the client's local settings. Preserve the bundle path. None of these commands grants trust or changes global profiles. Delivery of the initial guidance and repeated-search warning was verified in native OpenCode 1 and DeepSeek Harness with a simulated local provider. The warning depends on tool results and does not detect waiting for the model before the first call.
 
-## Consultas e evidência
+<a id="consultas-e-evidência"></a>
+## Queries and evidence
 
 ```powershell
-python -B -m baliza --root PROJETO scan --json
-python -B -m baliza --root PROJETO explain src/lib/payment-settlement.ts --symbol settlePayments
-python -B -m baliza --root PROJETO impact src/lib/payment-settlement.ts --symbol settlePayments --full
-python -B -m baliza --root PROJETO --portable check --all --format text
-python -B -m baliza --root PROJETO --portable health --changed
+python -B -m baliza --root PROJECT scan --json
+python -B -m baliza --root PROJECT explain src/lib/payment-settlement.ts --symbol settlePayments
+python -B -m baliza --root PROJECT impact src/lib/payment-settlement.ts --symbol settlePayments --full
+python -B -m baliza --root PROJECT --portable check --all --format text
+python -B -m baliza --root PROJECT --portable health --changed
 ```
 
-O modo padrão continua exigindo o manifesto para a checagem Python. `--portable` habilita a leitura transversal e pode ser usado também em projetos mistos. `check` compara com a base Git e pode apontar um import local sem destino. O resultado `sem_fronteiras` indica o limite da análise. `--require-boundaries` falha nesse modo. `--portable health --tests` mostra cenários estáticos. A comparação com operações semelhantes em `health --tests` continua no modo de contratos. Uma pasta sem Git permite `scan`, `scenarios`, consultas de código e `check --all`.
+Default mode still requires the manifest for Python checks. `--portable` enables cross-language reading and also supports mixed projects. `check` compares against the Git base and can flag an unresolved local import. The `sem_fronteiras` result indicates the limits of analysis. `--require-boundaries` fails in this mode. `--portable health --tests` shows static scenarios. Comparison with similar operations in `health --tests` remains in contract mode. A folder without Git supports `scan`, `scenarios`, code queries, and `check --all`.
 
-`scenarios` procura chamadas de funções com condições reconhecíveis em Python e JS/TS. Suporta casos simples de parâmetros, aliases e entradas tabeladas. Em JS/TS também busca somas de grupos complementares com arredondamento em centavos. Exemplos dinâmicos ou ambíguos podem ficar inconclusivos. Uma hipótese em duas funções conta duas vezes. Na finalização, apenas casos novos de confiança alta com testes aprovados podem produzir uma sugestão.
+`scenarios` looks for function calls with recognizable conditions in Python and JS/TS. It supports simple parameter, alias, and table-driven cases. In JS/TS it also looks for sums of complementary groups rounded to cents. Dynamic or ambiguous examples can be inconclusive. One hypothesis in two functions counts twice. At completion, only new high-confidence cases with passing tests can produce a suggestion.
 
-`mutate` usa uma base Git. Planeja trocas em comparações de funções alteradas em Python, JS ou TS. Com `--run`, usa testes associados por chamada direta ou por um chamador, com `unittest`, `pytest` ou `node:test` e `tsx` local quando necessário. O ensaio não instala pacotes e limita a cópia a 30 mil arquivos e 128 MiB. Links, dependências aninhadas, importações dinâmicas, plugins, configurações e dados externos podem impedir a execução. Só use com código confiável.
+`mutate` uses a Git base. It plans changes to comparisons in modified Python, JS, or TS functions. With `--run`, it uses tests associated through a direct call or a caller, using `unittest`, `pytest`, or `node:test` and local `tsx` when necessary. The trial installs no packages and limits the copy to 30,000 files and 128 MiB. Links, nested dependencies, dynamic imports, plugins, configuration, and external data can prevent execution. Use it only with trusted code.
 
-Em projeto confiável, o operador pode executar uma lista explícita de argumentos. O gancho nunca executa este comando por conta própria.
+For a trusted project, the operator can run an explicit argument list. The hook never runs this command on its own.
 
 ```powershell
-python -B -m baliza --root PROJETO --portable test --run -- node --import tsx --test tests/payment-settlement.test.ts
-python -B -m baliza --root PROJETO --portable check --all --test-status
+python -B -m baliza --root PROJECT --portable test --run -- node --import tsx --test tests/payment-settlement.test.ts
+python -B -m baliza --root PROJECT --portable check --all --test-status
 ```
 
-`command` registra o processo, inclusive uma checagem de tipos. `tests` só registra execução comprovada a partir do comando e de um resumo reconhecido, com contagem e resultado compatíveis. A Baliza distingue `unittest`, pytest, `node:test`, tsx, Jest, Vitest, PHPUnit, Go, Cargo, .NET, Maven e Gradle. Versões, locais, formatos personalizados, lançadores indiretos ou resumos truncados podem deixar a execução sem comprovação. A descoberta automática em `integrate` tem o escopo menor descrito na primeira tabela.
+`command` records the process, including a type check. `tests` records only execution established from the command and a recognized summary with compatible counts and outcome. Baliza distinguishes `unittest`, pytest, `node:test`, tsx, Jest, Vitest, PHPUnit, Go, Cargo, .NET, Maven, and Gradle. Versions, locations, custom formats, indirect launchers, or truncated summaries can leave execution unverified. Automatic discovery in `integrate` has the narrower scope described in the first table.
 
-`--reuse` exige aprovação atual e o mesmo comando. A evidência se vincula à raiz, plataforma, versão do Python e da Baliza, entradas inventariadas e variáveis selecionadas de execução. O registro mantém hashes, horário, duração, contagens e resultado. Dependências instaladas, outras variáveis de ambiente, conteúdo do banco e arquivos ignorados podem mudar sem invalidar a evidência. O recibo é local e não autentica o processo nem comprova a cobertura total.
+`--reuse` requires current approval and the same command. Evidence is bound to the root, platform, Python and Baliza versions, inventoried inputs, and selected execution environment variables. The record retains hashes, time, duration, counts, and outcome. Installed dependencies, other environment variables, database contents, and ignored files may change without invalidating the evidence. The receipt is local and does not authenticate the process or prove complete coverage.
 
-O índice é descartável. Ignore `.baliza/index.sqlite*`, `.baliza/portable-command.json`, `.baliza/portable-command.lock` e `.baliza/dismissed.json` no Git do projeto. O scanner exclui links, arquivos de ambiente e diretórios conhecidos de ferramentas, dependências e saídas geradas. Ele admite até 30 mil entradas, 2 MiB por arquivo e 128 MiB no total. O campo `skipped` sinaliza fontes excedentes, não legíveis ou incompatíveis com UTF-8. Trate o índice como código privado.
+The index is disposable. Ignore `.baliza/index.sqlite*`, `.baliza/portable-command.json`, `.baliza/portable-command.lock`, and `.baliza/dismissed.json` in the project's Git configuration. The scanner excludes links, environment files, and known tool, dependency, and generated-output directories. It accepts up to 30,000 entries, 2 MiB per file, and 128 MiB total. The `skipped` field indicates sources that exceed limits, are unreadable, or are incompatible with UTF-8. Treat the index as private code.

@@ -1,8 +1,7 @@
-"""Evidência portátil de processos executados localmente pela Baliza.
+"""Portable evidence of processes run locally by Baliza.
 
-Sem importar logs, comandos do histórico ou declarações do agente. O checksum
-detecta corrupção do recibo local. Não autentica o ambiente do projeto.
-"""
+Does not import logs, command history or agent assertions. The checksum
+detects corruption of the local receipt. It does not authenticate the project environment."""
 from contextlib import nullcontext
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -69,11 +68,11 @@ def _metadata(fingerprint, command, code, reason, start):
 
 
 def _execute(root, command, timeout, quiet, *, prevent_bytecode=False):
-    """Saída do processo filho apenas. Leia no máximo o fim do relatório."""
+    """Child process output only. Read at most the end of the report."""
     code, reason = None, None
     folder = confined(root, ".baliza")
-    # O unittest escreve seu resumo em stderr. O stdout do projeto pode ser
-    # descarregado mais tarde, inclusive com texto semelhante ao resumo.
+    # unittest writes its summary to stderr. The project's stdout can be
+    # flushed later, including text resembling the summary.
     unit = validation.runner(command) == "unittest"
     with (TemporaryFile(dir=folder) as log,
           (TemporaryFile(dir=folder) if unit else nullcontext(log)) as out):
@@ -100,13 +99,13 @@ def _execute(root, command, timeout, quiet, *, prevent_bytecode=False):
 
 
 def _detail(output, code, reason):
-    """Última parte da falha, sem sequências de controle ou argumentos extras."""
+    """Last part of the failure, without control sequences or extra arguments."""
     clean = re.sub(r"\x1b\[[\d;]*[A-Za-z]|[\x00-\x1f\x7f-\x9f]", " ", output[-1800:])
     line = " ".join(clean.split())
     if not line:
-        line = {"timeout": "Tempo limite de execução atingido.",
-                "execucao": "Não foi possível iniciar o comando.",
-                "codigo_mudou": "As entradas mudaram durante a execução."}.get(reason, f"Código de saída {code}.")
+        line = {"timeout": "Execution time limit reached.",
+                "execucao": "Could not start the command.",
+                "codigo_mudou": "The inputs changed during execution."}.get(reason, f"Exit code {code}.")
     return line.encode("utf-8")[-898:].decode("utf-8", "ignore")
 
 
@@ -141,7 +140,7 @@ def _public(row):
 
 def _checked(row, *, proof=False):
     if not isinstance(row, dict):
-        raise ValueError("registro de execução inválido")
+        raise ValueError("invalid execution record")
     body = row.copy()
     code, reason = body.get("exit_code"), body.get("reason")
     if (body.pop("checksum", None) != _checksum(body) or body.get("schema") != 1
@@ -152,19 +151,19 @@ def _checked(row, *, proof=False):
             or reason not in {None, "execucao", "timeout", "codigo_mudou", "nenhum_teste"}
             or type(code) is not int and not (code is None and reason)
             or body["status"] != _state(code, reason)):
-        raise ValueError("registro de execução inconsistente")
+        raise ValueError("inconsistent execution record")
     if proof:
         suites = body["suites"]
         if (not isinstance(suites, list) or len(suites) > 4 or bool(suites) == bool(reason)
                 or len(suites) == 1 and suites[0]["command_sha256"] != body["command_sha256"]):
-            raise ValueError("lote de testes inconsistente")
+            raise ValueError("inconsistent test batch")
         for test in suites:
             if (test.keys() != {"runner", "count", "failed", "command_sha256"}
                     or test["runner"] not in validation.RUNNERS or not _SHA.fullmatch(test["command_sha256"])
                     or type(test["count"]) is not int or not 0 < test["count"] <= 10**9
                     or type(test["failed"]) is not int or not 0 <= test["failed"] <= test["count"]
                     or bool(test["failed"]) != bool(code)):
-                raise ValueError("contagem de testes inconsistente")
+                raise ValueError("inconsistent test count")
     return row
 
 
@@ -172,7 +171,7 @@ def _explicit(root):
     row = read_small(confined(root, EVIDENCE), limit=8192)
     if (isinstance(row, dict) and "schema" not in row and "tests" not in row
             and set(row) == {*_FIELDS, "fingerprint"}):
-        # Um comando da versão anterior não continha evidência de testes.
+        # A command from the previous version did not contain test evidence.
         raise FileNotFoundError(EVIDENCE)
     return _checked(row)
 
@@ -199,7 +198,7 @@ _INVALID = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowEr
 
 
 def last_command(project):
-    """O resultado do processo independe da identificação de uma suíte."""
+    """The process result is independent of identifying a test suite."""
     try:
         row = _explicit(project.root)
         if project.skipped or row["fingerprint"] != _fingerprint(project.root, project.files):
@@ -212,7 +211,7 @@ def last_command(project):
 
 
 def status(project):
-    """Consulta de leitura. Ausência, invalidação e seleção parcial não bloqueiam."""
+    """Read-only query. Absence, invalidation and partial selection do not block."""
     try:
         row = _latest(project.root)
         if row is None:
@@ -225,8 +224,8 @@ def status(project):
 
 
 def _store(root, result, proof):
-    # Mesmo protocolo de criação exclusiva da integração. Somente a leitura e
-    # a troca do recibo são serializadas, nunca os processos do projeto.
+    # Use the same exclusive-creation protocol as integration. Only reading and
+    # replacing the receipt are serialized, never project processes.
     lock = confined(root, ".baliza/portable-command.lock")
     for attempt in range(101):
         try:
@@ -234,7 +233,7 @@ def _store(root, result, proof):
             break
         except FileExistsError as exc:
             if attempt == 100:
-                raise ValueError("confira a gravação em .baliza/portable-command.lock") from exc
+                raise ValueError("check the write at .baliza/portable-command.lock") from exc
             sleep(0.01)
     try:
         try:
@@ -253,14 +252,14 @@ def _store(root, result, proof):
 
 
 def run(root, command, timeout=120, *, quiet=False):
-    """Execute exatamente o argv autorizado, inclusive quando for apenas um typecheck."""
+    """Run exactly the authorized argv, including when it is only a typecheck."""
     root = Path(root).resolve()
     if (not isinstance(command, (list, tuple)) or not command or not command[0]
             or any(not isinstance(a, str) or "\0" in a for a in command) or not 0 < timeout <= 300):
-        raise ValueError("comando ou tempo limite inválido")
+        raise ValueError("invalid command or time limit")
     files, skipped = read(root)
     if not files or skipped:
-        raise ValueError("a seleção de entradas está vazia ou incompleta")
+        raise ValueError("the input selection is empty or incomplete")
     dest = confined(root, EVIDENCE)
     dest.parent.mkdir(exist_ok=True)
     before = _fingerprint(root, files)
@@ -280,7 +279,7 @@ def run(root, command, timeout=120, *, quiet=False):
 
 
 def validate(root, checks, *, prevent_bytecode=False, timeout=120):
-    """Valide o lote de integração. Somente o commit incorpora o resultado ao recibo."""
+    """Validate the integration batch. Only the commit adds the result to the receipt."""
     if not checks:
         return None
     files, skipped = read(root)
@@ -291,16 +290,16 @@ def validate(root, checks, *, prevent_bytecode=False, timeout=120):
         command = check["argv"]
         code, reason, output, truncated = _execute(root, command, timeout, True, prevent_bytecode=prevent_bytecode)
         if reason or code:
-            raise ValueError(f"{check['kind']} terminou com código {reason or code}. {_detail(output, code, reason)}")
+            raise ValueError(f"{check['kind']} ended with code {reason or code}. {_detail(output, code, reason)}")
         if read(root) != (files, skipped):
-            raise ValueError("as entradas analisadas mudaram durante a validação")
+            raise ValueError("the analyzed inputs changed during validation")
         if not skipped and check["kind"] != "types":
             test = _suite(command, files, output, truncated, _metadata(before, command, code, None, start))
             if test:
                 suites.append(test)
                 commands.append(command)
             elif check["kind"] == "tests":
-                raise ValueError("não foi possível comprovar a execução dos testes selecionados")
+                raise ValueError("could not verify execution of the selected tests")
     if suites:
         command = commands[0] if len(commands) == 1 else commands
         return _proof(_metadata(before, command, 0, None, start), suites)

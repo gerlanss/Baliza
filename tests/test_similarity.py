@@ -1,4 +1,4 @@
-"""Evidências pequenas, avisos reservados a mudanças com consenso local."""
+"""Small evidence sets, with warnings reserved for changes with local consensus."""
 import ast
 import json
 from pathlib import Path

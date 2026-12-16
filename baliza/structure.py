@@ -1,4 +1,4 @@
-"""Custos locais de decisão, chamadas e componentes cíclicos. Sem executar as fontes."""
+"""Local decision costs, calls, and cyclic components. Does not execute sources."""
 import ast
 from collections import defaultdict
 from hashlib import sha256
@@ -36,7 +36,7 @@ def _python(text):
 
 
 def _braces(lang, text, record):
-    # Medida lexical, sem tratar objetos literais ou blocos de classe como decisões.
+    # Lexical measure, excluding object literals and class blocks as decisions.
     functions = [s for s in record["symbols"] if s["kind"] in {"function","method","component"}]
     if not functions:
         return
@@ -90,7 +90,7 @@ def facts(path, text, record):
 
 
 def _inline_cases(text, name):
-    """Conte somente ramos com trabalho próprio, sem juntar métodos homônimos."""
+    """Count branches with their own work, keeping same-named methods separate."""
     from .concentration import alternatives
     funcs = (ast.FunctionDef, ast.AsyncFunctionDef)
     found = [n for n in ast.walk(ast.parse(text)) if isinstance(n, funcs) and n.name == name]
@@ -100,7 +100,7 @@ def _inline_cases(text, name):
     pending = list(found[0].body)
     while pending:
         node = pending.pop()
-        # Uma rota pode testar também o método HTTP. Nunca decomponha um OU.
+            # A route can also check the HTTP method. Never split an OR.
         candidates = [node]
         if isinstance(node, ast.If):
             if len(node.orelse) == 1 and isinstance(node.orelse[0], ast.If):
@@ -127,7 +127,7 @@ def _inline_cases(text, name):
 
 
 def dispatch_hint(project, previous, rows):
-    """Precise um aviso existente de complexidade, apenas na edição integrada."""
+    """Refine an existing complexity warning only during an integrated edit."""
     from .code_docs import _GENERATED
     from .note_sync import _stamp
     from .placement import language
@@ -156,7 +156,7 @@ def dispatch_hint(project, previous, rows):
                     before = _inline_cases(previous.files[path], name).get(selector, {})
                     if sum(c[0] for c in cases.values()) <= sum(c[0] for c in before.values()):
                         continue
-                # Preserve a chave de dispensa e nunca exponha os literais do programa.
+        # Preserve the dismissal key and never expose program literals.
                 note = (f"{name}() handles {len(cases)} cases for {selector} inline. "
                         f"Consider extracting the branch at lines {start}–{end}. Preserve checks and test the contract."
                         if language()=="en" else
@@ -169,7 +169,7 @@ def dispatch_hint(project, previous, rows):
 
 
 def graph(project):
-    """Chamadas resolvidas e imports locais. Não transforme nomes parecidos em arestas."""
+    """Resolved calls and local imports. Do not turn similar names into edges."""
     if hasattr(project,"_structure_graph"):
         return project._structure_graph
     nodes = {p for p in project.records if not _TEST.search(p)}
@@ -182,7 +182,7 @@ def graph(project):
 
 
 def cycles(edges):
-    """Componentes fortemente conexos, sem recursão nem enumeração de todos os ciclos."""
+    """Strongly connected components without recursion or enumerating every cycle."""
     seen, order, incoming = set(), [], defaultdict(list)
     for path, deps in edges.items():
         for dep in deps:
@@ -222,7 +222,7 @@ def _row(rule, path, line, note, identity, related=(), **metrics):
 
 
 def tested_extractions(project, findings):
-    """Abaixo do aviso de tamanho, exija concentração e um teste ligado à função."""
+    """Below the size warning, require concentration and a test linked to the function."""
     targets = {}
     for row in findings:
         if row["rule"] not in {"grupos_independentes", "responsabilidades_concentradas"}:
@@ -265,7 +265,7 @@ def _dense_source(project, path, line, count):
 
 
 def audit(project):
-    """Custos e concentração ficam no diagnóstico, sem bloquear a edição."""
+    """Keep costs and concentration in diagnostics without blocking the edit."""
     edges = graph(project)
     for members in cycles(edges):
         peers = [dict(path=p,line=1,name="dependência") for p in members[1:9]]
@@ -291,7 +291,7 @@ def audit(project):
         if len(deps)>=12:
             yield _row("acoplamento",path,1,f"{len(deps)} dependências locais diretas. Confira a divisão.",
                        "deps",size=len(deps))
-        # Só agrupe funções com destinos conhecidos. Helpers locais compartilhados unem grupos.
+    # Group functions only with known targets. Shared local helpers join groups.
         buckets = defaultdict(set)
         for r in project.outgoing.get(path,()):
             if r["caller"]!="<arquivo>":

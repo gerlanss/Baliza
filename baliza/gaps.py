@@ -1,4 +1,4 @@
-"""Cenários candidatos a revisão manual. Não executa nem mede a cobertura dos testes."""
+"""Scenarios for manual review. Does not execute tests or measure coverage."""
 import ast
 from collections import defaultdict
 from functools import lru_cache
@@ -35,7 +35,7 @@ def _changed(op, previous):
 
 
 def _groups(index, links):
-    """Compare operações com o mesmo predicado e escrita ou chamada resolvida."""
+    """Compare operations with the same predicate and resolved write or call."""
     groups = defaultdict(set)
     for file in index.values():
         if file["error"] or file["is_test"] or not file["module"]:
@@ -53,7 +53,7 @@ def _groups(index, links):
                               if not links.ops[dst]["selector"])
             if not shared:
                 continue
-            # O predicado também pode estar num validador importado diretamente.
+            # The predicate can also be in a directly imported validator.
             for other in {key} | links.outgoing[key]:
                 check = links.ops[other]
                 if other != key and (check["selector"] or check["writes"]):
@@ -75,7 +75,7 @@ def _edge(value):
 
 
 def _body(node):
-    """Uma função definida dentro do teste pode nem ter sido chamada."""
+    """A function defined inside a test might not have been called."""
     stack = list(reversed(node.body))
     while stack:
         child = stack.pop()
@@ -86,7 +86,7 @@ def _body(node):
 
 
 def _scenarios(node, anchors):
-    """Considere a chamada ligada à operação, não qualquer asserção no teste."""
+    """Consider the call tied to the operation, not any assertion in the test."""
     mutations = []
     concurrent = set()
     assertions = set()
@@ -148,7 +148,7 @@ def _label(kind, table, field):
 
 
 def analyze(man, index, *, previous=None):
-    """Somente indícios, com exemplo atribuído a um teste específico."""
+    """Leads only, with an example attributed to a specific test."""
     if previous == {}:
         return []
     links = build_links(man, index)
@@ -174,7 +174,7 @@ def analyze(man, index, *, previous=None):
 
     candidates = defaultdict(dict)
     for (module, relation, guard, _), members in sorted(_groups(index, links).items()):
-        # Um teste ilegível pode conter justamente o cenário procurado.
+        # An unreadable test could contain the exact scenario being sought.
         if len(members) < 2 or module in incomplete:
             continue
         targets = [k for k in sorted(members) if _changed(links.ops[k], previous)]

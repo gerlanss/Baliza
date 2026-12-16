@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, missingCli,
-  offer, plainText, submitChoice, toolsEnabled } from "./bridge.mjs";
+import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, interpretationGuidance, missingCli,
+  offer, plainText, possibleQuestion, submitChoice, toolsEnabled } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, terminalStop, TerminalLoop } from "./search-loop.mjs";
 
 export const inject = ["workingDirectory"];
@@ -22,7 +22,7 @@ function appendNotice(decision, kind, summary, text) {
 function offered(session, directory) {
   if (session.header?.cwd !== directory || typeof session.eventAt !== "function" ||
       !Number.isSafeInteger(session.seq)) return false;
-  let completed = false, question = false;
+  let completed = false, question = "";
   try {
     for (let i = session.seq - 1; i >= Math.max(0, session.seq - 64); i--) {
       const {type, data} = session.eventAt(i);
@@ -34,11 +34,13 @@ function offered(session, directory) {
         if (!completed || question || data.turn !== 1 || data.step !== 1 ||
             model?.role !== "assistant" || model.source?.kind !== "model" ||
             !Array.isArray(model.content)) return false;
-        question = asked(plainText(model.content.filter(p => p.type !== "thinking" && p.type !== "reasoning")));
+        const visible = plainText(model.content.filter(p => p.type !== "thinking" && p.type !== "reasoning"));
+        question = asked(visible) ? "exact" : possibleQuestion(visible) ? "review" : "";
         if (!question) return false;
       } else if (type === "user/message") {
         if (data.source?.kind === "user") return false;
-        if (data.source?.kind === "baliza-integration") return question && plainText(data.content) === offer;
+        if (data.source?.kind === "baliza-integration")
+          return plainText(data.content) === offer ? question : false;
       } else if (type === "tool/call" || type === "tool/result") return false;
     }
   } catch { return false; }
@@ -143,7 +145,9 @@ export function apply(ctx, config) {
       sessions.delete(session);
       const fresh = !started.has(session);
       started.add(session);
-      if (decision.messages.some(x => x.role === "user" && x.source?.kind === "user" && declines(x.content)) ||
+      const match = follow && decision.messages.filter(x => x.source?.kind === "user").length === 1
+        ? offered(session, directory) : false;
+      if ((!match && decision.messages.some(x => x.role === "user" && x.source?.kind === "user" && declines(x.content))) ||
           (fresh && !first && toolsEnabled(directory) && declinedEarlier(session, directory))) {
         muted.add(session);
         return decision;
@@ -151,17 +155,17 @@ export function apply(ctx, config) {
       if (user.role !== "user" ||
           decision.messages.some(x => x.source?.kind === "baliza-integration") ||
           session.header?.delegationDepth > 0 || session.header?.parentSessionId) return decision;
-      if (follow && decision.messages.filter(x => x.source?.kind === "user").length === 1 &&
-          offered(session, directory)) {
-        const text = await submitChoice(directory, plainText(user.content));
+      if (match) {
+        const text = match === "exact" ? await submitChoice(directory, plainText(user.content))
+          : match === "review" ? interpretationGuidance : "";
         if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory) return decision;
-        return appendNotice(decision, "baliza-choice", "Baliza · preferência do projeto", text);
+        return appendNotice(decision, "baliza-choice", "Baliza · project preference", text);
       }
       if (!first || !fresh) return decision;
       const text = await integrationPrompt(directory);
       if (!text || input.signal?.aborted || ctx.workingDirectory.get(session) !== directory ||
           !inProject(directory)) return decision;
-      return appendNotice(decision, "baliza-integration", "Baliza · integração do projeto", text);
+      return appendNotice(decision, "baliza-integration", "Baliza · project integration", text);
     }
     if (!state || directory !== state.directory || !toolsEnabled(directory)) {
       sessions.delete(session);
@@ -169,7 +173,7 @@ export function apply(ctx, config) {
     }
     if (state.stop && !state.calls.size && typeof session.append === "function") {
       sessions.delete(session);
-      session.append("user/message", message("baliza-alert", "Baliza · listagem repetida, turno pausado",
+      session.append("user/message", message("baliza-alert", "Baliza · repeated listing, turn paused",
         terminalStop), {surfaceOp:"append"});
       return {kind:"reject"};
     }
@@ -182,8 +186,8 @@ export function apply(ctx, config) {
         ctx.workingDirectory.get(session) !== directory || !toolsEnabled(directory)) return decision;
     if (cli && cliFallback()) state.cliNotified = true;
     if (terminalWarn) state.notified = true;
-    const summary = terminalWarn ? "Baliza · consulta repetida" :
-      feedback ? "Baliza · revisão da arquitetura" : "Baliza · buscas sem resultado";
+    const summary = terminalWarn ? "Baliza · repeated query" :
+      feedback ? "Baliza · architecture review" : "Baliza · searches without results";
     return appendNotice(decision, "baliza-alert", summary, text);
   });
 }

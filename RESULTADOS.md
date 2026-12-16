@@ -1,405 +1,445 @@
-# Estado do piloto
+<a id="estado-do-piloto"></a>
+# Pilot status
+
+## Baliza 1.4.0
+
+The full suite passed all 614 tests.
+
+The public guides and the integration skill were translated into English. The skill directs the AI to write and maintain documentation and comments in the person's requested language.
+
+Generated maps and managed comments support English and Portuguese. An explicit `--language` selection takes priority, followed by an existing integration receipt and an unambiguous approval. Existing Portuguese receipts remain supported. Findings that do not match a known English wording retain their original note to preserve evidence.
+
+In a disposable Harness headless profile with scripted local responses, Portuguese and English integration questions both accepted an affirmative or negative answer. Affirmative answers created a map in the corresponding language. Refusals left the project folders empty.
+
+Recognized short replies can be recorded by the adapter. Other clear responses are left for the agent to interpret and record internally. The fallback does not itself authorize integration, and handling an unfamiliar language depends on the agent understanding the conversation.
+
+`sync --apply` now removes entries for ignored paths from all five managed path-index tables, including historical and orphaned entries. Synthetic tests covered stale writers, absent indexes, manually edited maps, locked or foreign databases, sidecars, links and unexpected triggers. The operation does not guarantee forensic erasure or remove prior exports and rollback receipts. No real TemIsso data was modified during the tests.
 
 ## Baliza 1.3.5
 
-A suíte completa passou nos 570 testes.
+The full suite passed all 570 tests.
 
-O inventário e a coleta automática de fontes passaram a considerar as regras de exclusão do Git antes da leitura. Nos testes com projetos sintéticos, o mapa omitiu arquivos em `private/`, tanto em uma pasta sem repositório quanto em um repositório que já rastreava uma fonte ignorada. Também foram verificadas regras aninhadas, exceções, alterações nas regras e falha fechada quando o Git está indisponível.
+Inventory and automatic source collection now consider Git exclusion rules before reading files. In synthetic project tests, the map omitted files in `private/` both in a folder without a repository and in a repository that already tracked an ignored source file. Nested rules, exceptions, rule changes, and fail-closed behavior when Git is unavailable were also verified.
 
-As verificações do modo com manifesto indicam análise parcial quando encontram fontes Python excluídas. Esses testes não garantem que artefatos gerados anteriormente tenham sido apagados ou que dados presentes em fontes incluídas não apareçam no mapa.
+Checks in manifest mode report partial analysis when they encounter excluded Python sources. These tests do not guarantee that previously generated artifacts have been deleted or that data in included sources will not appear in the map.
 
 ## Baliza 1.3.4
 
-A skill de integração e manutenção foi atualizada para projetos com diferentes tecnologias. A instalação global disponibiliza a skill nos diretórios pessoais compatíveis e preserva arquivos não gerenciados. Os testes cobriram prévia, atualização, conflitos, reversão e desinstalação.
+The integration and maintenance skill was updated for projects using different technologies. Global installation makes the skill available in compatible user directories and preserves unmanaged files. Tests covered preview, update, conflicts, rollback, and uninstallation.
 
-Em um perfil descartável do Harness headless, com um servidor local e respostas simuladas, o catálogo apresentado ao modelo incluiu a skill Baliza. Uma chamada simulada à ferramenta de skill carregou o conteúdo atualizado. Esse ensaio não valida o perfil desktop nem comprova que um modelo usará a skill em toda tarefa.
+In a disposable Harness headless profile using a local server and simulated responses, the catalog presented to the model included the Baliza skill. A simulated call to the skill tool loaded the updated content. This trial does not validate the desktop profile or establish that a model will use the skill for every task.
 
 ## Baliza 1.3.3
 
-A suíte passou nos 551 testes. Após ampliar o reconhecimento de recusas e ajustar a proteção contra respostas simultâneas, repetimos a validação com 22 testes de preferências, instalação e adaptadores. Todos passaram.
+The suite passed all 551 tests. After expanding refusal recognition and adjusting protection against simultaneous answers, validation was repeated with 22 preference, installation, and adapter tests. All passed.
 
-No DeepSeek Harness em modo headless, usamos perfis descartáveis e respostas programadas em um servidor local. Com “Não” e “Depois”, a pasta do projeto permaneceu vazia. Em uma nova conversa na mesma pasta, seis listagens iguais terminaram sem nova oferta, avisos ou pausas. Em outra pasta, a escolha continuou pendente. Também verificamos as respostas com agradecimentos, como “Não, obrigado!” e “Depois, obrigada.”
+In DeepSeek Harness headless mode, disposable profiles and scripted responses from a local server were used. With “Não” and “Depois”, the project folder remained empty. In a new conversation in the same folder, six identical listings completed without another offer, warning, or pause. In another folder, the choice remained pending. Answers with thanks, such as “Não, obrigado!” and “Depois, obrigada.”, were also verified.
 
-Com “Sim”, a Baliza criou o mapa e o recibo e interrompeu a quinta listagem repetida. Os testes do OpenCode usaram eventos simulados.
+With “Sim”, Baliza created the map and receipt and interrupted the fifth repeated listing. OpenCode tests used simulated events.
 
 ## Baliza 1.3.2
 
-A suíte passou nos 548 testes. Após os ajustes de retomada, repetimos sete testes de adaptadores, preferências e instalação. O ensaio abaixo usou o DeepSeek Harness em modo headless, perfis descartáveis e respostas programadas em um servidor local. O PowerShell executou as listagens. O ensaio verifica o comportamento do plugin com uma sequência controlada de mensagens e ferramentas.
+The suite passed all 548 tests. After the resume adjustments, seven adapter, preference, and installation tests were repeated. The trial below used DeepSeek Harness in headless mode, disposable profiles, and scripted responses from a local server. PowerShell executed the listings. The trial checks plugin behavior with a controlled sequence of messages and tool calls.
 
-| Cenário | Resultado no Harness |
+| Scenario | Result in Harness |
 | --- | --- |
-| Resposta “Não” ou “Depois” à oferta | Seis listagens iguais concluídas em cada caso. Nenhum aviso ou pausa após a resposta. Apenas a preferência e seu `.gitignore` foram gravados. |
-| Primeiro pedido com “sem Baliza” | Seis listagens concluídas, sem oferta, avisos ou arquivos criados pelo plugin. |
-| Preferência “Sim”, seguida de “sem Baliza” e retomada da mesma conversa em outro processo | Seis listagens concluídas sem aviso ou pausa. O projeto continuou com a preferência afirmativa. |
-| Preferência “Sim” sem restrição na conversa | O plugin criou o mapa e o recibo, avisou na terceira listagem repetida e interrompeu o turno após a quinta. |
+| Portuguese refusal (“Não”) or deferral (“Depois”) | Six identical listings completed in each case. No warning or pause followed the answer. Only the preference and its `.gitignore` were written. |
+| First request with “sem Baliza” | Six listings completed with no offer, warnings, or files created by the plugin. |
+| Preference “Sim”, followed by “sem Baliza” and the same conversation resumed in another process | Six listings completed without warnings or pauses. The project retained the affirmative preference. |
+| Preference “Sim” with no conversation restriction | The plugin created the map and receipt, warned on the third repeated listing, and interrupted the turn after the fifth. |
 
-Os testes dos adaptadores usaram eventos simulados para o OpenCode e o Harness. Também cobriram a alteração manual da preferência com um recibo anterior ainda presente e a reativação da dica de CLI após nova autorização.
+Adapter tests used simulated events for OpenCode and Harness. They also covered manually changing the preference while an earlier receipt remained present and reactivating the CLI hint after new authorization.
 
 ## Baliza 1.3.1
 
-O Harness em perfil descartável foi testado com a CLI fora do PATH e respostas programadas. A chamada `baliza sync --apply` retornou comando inexistente. O plugin informou o caminho absoluto da CLI gerenciada, e a chamada seguinte pelo PowerShell retornou `current`. Também verificamos caminhos contendo espaços e apóstrofo e mensagens de erro não relacionadas.
+Harness in a disposable profile was tested with the CLI outside PATH and scripted responses. The call `baliza sync --apply` returned command not found. The plugin supplied the managed CLI's absolute path, and the next PowerShell call returned `current`. Paths containing spaces and an apostrophe, and unrelated error messages, were also verified.
 
-Em projeto sem Git, `maintain` e `--portable check --all` foram executados em uma cópia descartável. O resultado portátil descreve análise estática parcial. A ausência de manifesto impede concluir que as fronteiras de arquitetura foram verificadas.
+In a project without Git, `maintain` and `--portable check --all` were run in a disposable copy. The portable result describes partial static analysis. Without a manifest, it cannot establish that architecture boundaries were checked.
 
 ## Baliza 1.3.0
 
-Os 544 testes automatizados passaram. Após os ajustes nas listagens do PowerShell e nas buscas alternadas, repetimos 27 testes de instalação e adaptadores, incluindo a reprodução de 75 chamadas iguais com eventos sintéticos. A instalação de usuário ficou na versão 1.3.0 e uma segunda prévia confirmou que não restavam mudanças.
+All 544 automated tests passed. After adjustments to PowerShell listings and alternating searches, 27 installation and adapter tests were repeated, including a reproduction of 75 identical calls with synthetic events. The user installation was updated to version 1.3.0, and a second preview confirmed that no changes remained.
 
-O ensaio usou o DeepSeek Harness em modo headless, o Qwen4 de 35B A3B servido pelo Strata local e pastas descartáveis sem Git. A CLI da Baliza ficou fora do PATH do agente. As ferramentas foram restritas a operações de teste. Cada rodada começou em uma sessão nova e o segundo turno retomou o mesmo identificador.
+The trial used DeepSeek Harness in headless mode, Qwen4 35B A3B served by local Strata, and disposable folders without Git. The Baliza CLI was outside the agent's PATH. Tools were restricted to test operations. Each run started in a new session, and the second turn resumed the same identifier.
 
-| Pedido e resposta | Resultado observado na repetição final |
+| Request and answer | Result observed in the final repetition |
 | --- | --- |
-| Localizar o cálculo em pasta vazia, “Sim” | O plugin gravou a preferência, o mapa e o recibo. O modelo pediu o caminho do código. |
-| Mesmo pedido, “Não” e “Depois” | Em cada caso foram criados somente a preferência e seu `.gitignore`. O modelo pediu o caminho do código. |
-| Localizar o cálculo com uma fonte, “Sim” | O modelo encontrou `checkout.py` e explicou `total(items)`. |
-| Explicar o total em um projeto com cinco fontes, “Sim” | Na última execução, o modelo identificou `app.py`, `sales/receipt.py` e `sales/offers.py`. Calculou corretamente 9.900 centavos para itens de 6.000 e 4.000, desconto de 1.000 e entrega de 900. |
+| Locate the calculation in an empty folder, “Sim” | The plugin saved the preference, map, and receipt. The model requested the code path. |
+| Same request, “Não” and “Depois” | In each case only the preference and its `.gitignore` were created. The model requested the code path. |
+| Locate the calculation with one source file, “Sim” | The model found `checkout.py` and explained `total(items)`. |
+| Explain the total in a project with five sources, “Sim” | In the final run, the model identified `app.py`, `sales/receipt.py`, and `sales/offers.py`. It correctly calculated 9,900 cents for items of 6,000 and 4,000, a 1,000 discount, and 900 delivery. |
 
-Nos três ensaios com pasta vazia, o modelo fez a pergunta e respondeu ao segundo turno sem chamadas de ferramenta. Nas tentativas iniciais, as restrições do ensaio impediram algumas consultas. Também observamos buscas com padrões diferentes retornando apenas os arquivos de controle da Baliza. Ajustamos o tratamento de pasta vazia e de resultados internos antes de repetir. O resultado descreve essas execuções e pode variar com o modelo.
+In all three empty-folder trials, the model asked the question and responded to the second turn without tool calls. In initial attempts, trial restrictions prevented some queries. Searches with different patterns also returned only Baliza control files. Empty-folder and internal-result handling was adjusted before repetition. These results describe those runs and may vary by model.
 
-Com um provedor local programado, o Harness registrou um aviso na terceira listagem repetida, encerrou o turno na quinta e aceitou o turno seguinte. Uma interrupção anterior à decisão não transformou uma resposta avulsa em consentimento. As verificações exercitaram também respostas condicionais, sem oferta, para outra pergunta e para perguntas misturadas.
+With a scripted local provider, Harness registered a warning on the third repeated listing, ended the turn on the fifth, and accepted the next turn. An interruption before the decision did not turn an unrelated response into consent. Checks also exercised conditional answers, answers without an offer, answers to another question, and mixed questions.
 
-Em um projeto com cinco fontes, o Qwen4 chegou a alternar `**/*.py` e `**/*` mesmo depois de ler todos os arquivos. Reproduzimos essa sequência com resultados úteis no Harness. Após o ajuste, o quarto resultado alternado disparou o aviso e o sexto encerrou o turno. O turno seguinte foi aceito e os cinco arquivos foram preservados. Um teste separado verificou que a troca do conteúdo retornado impede a pausa.
+In a project with five sources, Qwen4 alternated `**/*.py` and `**/*` even after reading all files. This sequence was reproduced with useful results in Harness. After the adjustment, the fourth alternating result triggered the warning and the sixth ended the turn. The next turn was accepted and all five files were preserved. A separate test verified that changing the returned content prevents the pause.
 
-O modelo também tentou alternar buscas vazias e listagens já conhecidas. Na reprodução com nove chamadas programadas no Harness, o aviso saiu na sétima e a pausa na nona. O limite de chamadas usado no ensaio local é independente dessa proteção. Nas tentativas que atingiram esse limite antes de uma resposta, o servidor de teste devolveu erro.
+The model also tried alternating empty searches with known listings. In a Harness reproduction with nine scripted calls, the warning appeared on the seventh and the pause on the ninth. The call limit used in the local trial is independent of this protection. In attempts that reached that limit before a response, the test server returned an error.
 
-Na execução final com cinco fontes, o Qwen4 leu o mapa e citou a seção “Responsabilidades observadas”. Conferimos a relação `checkout → amount_due → discount` nessa seção e nos fontes originais, que permaneceram intactos. O modelo resolveu a tarefa sem acionar o aviso de repetição. Essa observação confirma o uso do mapa. A contribuição da Baliza para o acerto exigiria uma comparação controlada.
+In the final five-source run, Qwen4 read the map and cited “Responsabilidades observadas”. The relationship `checkout → amount_due → discount` was checked in that section and in the original sources, which remained intact. The model solved the task without triggering the repetition warning. This confirms use of the map. A controlled comparison would be needed to establish Baliza's contribution to the result.
 
-No OpenCode 1 com provedor programado, passaram oito cenários em pastas vazias. Exercitamos “Sim”, “Não”, “Depois” e “Sim” para uma pergunta diferente, por texto e pela ferramenta `question`. Nenhum projeto recebeu arquivos antes da decisão. O ensaio com o Qwen4 ocorreu apenas no Harness.
+In OpenCode 1 with a scripted provider, eight scenarios in empty folders passed. “Sim”, “Não”, “Depois”, and “Sim” to a different question were exercised through text and the `question` tool. No project received files before the decision. The Qwen4 trial took place only in Harness.
 
 ## Baliza 1.2.0
 
-Passaram os 541 testes da Baliza.
+All 541 Baliza tests passed.
 
-A instalação de usuário no Windows registrou a oferta em seis clientes, incluindo os perfis desktop, web e headless do Harness. A segunda prévia de instalação não indicou mudanças. O teste de desinstalação em perfis descartáveis preservou outras configurações, inclusive edições feitas depois da instalação. Falhas simuladas na gravação de um perfil ou do PATH acionaram a reversão.
+The Windows user installation registered the offer in six clients, including Harness desktop, web, and headless profiles. A second installation preview showed no changes. The uninstallation test in disposable profiles preserved other settings, including edits made after installation. Simulated profile or PATH write failures triggered rollback.
 
-| Cliente | Verificação da instalação global |
+| Client | Global installation verification |
 | --- | --- |
-| OpenCode 1.14.30 | O cliente nativo descobriu o plugin pelo diretório global. A pergunta chegou ao provedor local numa pasta vazia sem Git. Com a escolha salva, a pergunta foi suprimida. |
-| DeepSeek Harness 0.3.0-rc.2 | O modo headless entregou a pergunta uma vez, respeitou a resposta salva e voltou a oferecer a integração em outro projeto. Verificamos a composição do perfil web e a configuração do desktop, sem iniciar a interface gráfica. |
-| Claude Code 2.1.69 | O provedor local recebeu a orientação inicial em pasta vazia e ficou sem ela após a resposta. A abertura não criou arquivos no projeto. |
-| Codex 0.177.4 | O servidor do cliente reconheceu a configuração de usuário sem erros. A confiança no novo gancho ficou pendente de revisão humana em `/hooks`. |
-| Cursor e VS Code com Copilot | Testamos a invocação por PowerShell com eventos simulados, incluindo pastas com espaços e acentos. A exibição no chat dos editores não foi verificada. |
+| OpenCode 1.14.30 | The native client discovered the plugin in the global directory. The question reached the local provider in an empty folder without Git. Once the choice was saved, the question was suppressed. |
+| DeepSeek Harness 0.3.0-rc.2 | Headless mode delivered the question once, respected the saved answer, and offered integration again in another project. Web profile composition and desktop configuration were checked without starting the graphical interface. |
+| Claude Code 2.1.69 | The local provider received the initial instruction in an empty folder and did not receive it after the answer. Opening the session created no project files. |
+| Codex 0.177.4 | The client server recognized the user configuration without errors. Trust in the new hook remained pending human review in `/hooks`. |
+| Cursor and VS Code with Copilot | PowerShell invocation was tested with simulated events, including folders with spaces and accents. Display in editor chats was not verified. |
 
-Os ensaios dos clientes usaram perfis de teste e, quando necessário, um provedor local com respostas programadas. A verificação do registro no disco é independente da decisão de cada modelo de seguir a orientação.
+Client trials used test profiles and, where needed, a local provider with scripted responses. Checking the on-disk registration is separate from each model's decision to follow the instruction.
 
 ## Baliza 1.1.1
 
-Passaram os 514 testes da Baliza. A verificação de abertura da conversa usou eventos simulados nos pacotes do Codex e do Claude Code. Para zCode, Kimi e clientes genéricos, os testes conferiram as instruções e a consulta da preferência no guia gerado.
+All 514 Baliza tests passed. Conversation-start verification used simulated events in Codex and Claude Code packages. For zCode, Kimi, and generic clients, tests checked the instructions and preference query in the generated guide.
 
-No DeepSeek Harness 0.3.0-rc.2 e no OpenCode 1.14.30 nativos, um provedor local simulado recebeu a orientação inicial antes da primeira ferramenta. Uma resposta já registrada suprimiu a orientação. No Harness, uma sessão com dez passos recebeu um único aviso de integração. No OpenCode, a geração do título e o subagente ficaram fora desse fluxo.
+In native DeepSeek Harness 0.3.0-rc.2 and OpenCode 1.14.30, a simulated local provider received the initial instruction before the first tool. A recorded answer suppressed the instruction. In Harness, a ten-step session received one integration notice. In OpenCode, title generation and the subagent were outside this flow.
 
-Em outro ensaio no OpenCode, o provedor simulado apresentou a pergunta e solicitou à ferramenta de terminal que salvasse a resposta “Depois” pela CLI. A escolha ficou registrada e outra conversa na mesma raiz iniciou sem repetir o convite. O teste exercitou a entrega e a persistência. Um modelo real ainda precisa seguir a orientação e executar o comando de gravação.
+In another OpenCode trial, the simulated provider presented the question and asked the terminal tool to save “Depois” through the CLI. The choice was recorded, and another conversation in the same root started without repeating the invitation. The test exercised delivery and persistence. A real model must still follow the instruction and execute the save command.
 
 ## Baliza 1.1.0
 
-No Windows, 511 testes da Baliza passaram, incluindo a verificação adicional dos lançadores da CLI instalada. Dos 107 testes do laboratório, 105 passaram na execução padrão e os dois de prévia em contêiner passaram em uma execução separada com Docker. Em projetos descartáveis, o `doctor` reconheceu os hooks da 1.0.6 e conferiu os da 1.1.0 após reinstalação, tanto no modo portátil quanto no modo com manifesto.
+On Windows, 511 Baliza tests passed, including additional verification of the installed CLI launchers. Of 107 lab tests, 105 passed in the standard run and the two container preview tests passed separately with Docker. In disposable projects, `doctor` recognized the 1.0.6 hooks and checked the 1.1.0 hooks after reinstallation, in both portable and manifest modes.
 
-Testamos os clientes nativos com um provedor local que solicitou oito buscas vazias alternando `glob` e `grep`, seguidas por uma busca com resultado. O OpenCode também fez duas buscas úteis e uma leitura de pasta vazia antes dessa sequência.
+Native clients were tested with a local provider that requested eight empty searches alternating `glob` and `grep`, followed by a search with results. OpenCode also performed two useful searches and one empty-folder read before that sequence.
 
-| Cliente | Avisos na 1.0.6 | Avisos na 1.1.0 | Entrega ao provedor |
+| Client | Warnings in 1.0.6 | Warnings in 1.1.0 | Delivery to the provider |
 | --- | ---: | ---: | --- |
-| DeepSeek Harness 0.3.0-rc.2 | 0 | 1 | No quinto passo, após a quarta busca vazia |
-| OpenCode 1.14.30 | 0 | 1 | No retorno da quarta busca vazia alternada |
+| DeepSeek Harness 0.3.0-rc.2 | 0 | 1 | At the fifth step, after the fourth empty search |
+| OpenCode 1.14.30 | 0 | 1 | On return of the fourth alternating empty search |
 
-O ensaio confirmou que o aviso chega ao contexto do agente. O provedor seguiu uma sequência fixa, portanto não medimos se um modelo mudaria de estratégia nem quanto tempo ou quantos tokens economizaria.
+The trial confirmed that the warning reaches the agent's context. The provider followed a fixed sequence, so the trial did not measure whether a model would change strategy or how much time or how many tokens it would save.
 
 ## Baliza 1.0.6
 
-Passaram **495 testes da Baliza** e **89 testes do laboratório**. A atualização da instalação portátil da 1.0.5 para a 1.0.6 também passou pelas verificações de integridade e leitura do índice local.
+**495 Baliza tests** and **89 lab tests** passed. The portable installation upgrade from 1.0.5 to 1.0.6 also passed integrity and local index read checks.
 
-Na segunda fase da rodada interrompida com a 1.0.5, os oito testes do projeto integrado passaram. Cópias independentes receberam um defeito de cada vez. Os testes detectaram a recusa indevida de horários adjacentes e da venda da última unidade. A recusa indevida de um ajuste até zero passou despercebida. A outra entrega não continha testes próprios para essa comparação.
+In the second phase of the interrupted 1.0.5 run, all eight tests of the integrated project passed. Independent copies received one defect at a time. The tests detected improper rejection of adjacent appointments and sale of the last unit. Improper rejection of an adjustment to zero went undetected. The other delivery contained no tests of its own for this comparison.
 
-Em uma cópia descartável da mesma entrega, a 1.0.6 executou os oito testes em Docker e sinalizou apenas a lacuna do ajuste. O segundo encerramento não repetiu a mensagem. Isso verifica a detecção e o silêncio após o aviso. A decisão de acrescentar um teste continua a cargo do agente.
+In a disposable copy of the same delivery, 1.0.6 ran the eight tests in Docker and flagged only the adjustment gap. The second stop did not repeat the message. This verifies detection and silence after the warning. The decision to add a test remains with the agent.
 
-Também foram comparadas 2.000 expressões de intervalo em memória, com diferentes limites inteiros e ordens dos operandos. As regressões permanentes incluem vagas, orçamento, duração e temperatura. Elas exercitam relações entre entradas e valores calculados, o tratamento de dados desconhecidos e a retirada do aviso após a inclusão de exemplos.
+Another 2,000 in-memory range expressions were compared, using different integer bounds and operand orders. Permanent regression cases include capacity, budget, duration, and temperature. They exercise relationships between inputs and calculated values, handling unknown data, and withdrawal of the warning after examples are added.
 
 ## Baliza 1.0.5
 
-Passaram **482 testes da Baliza** e **82 testes do laboratório**. A verificação incluiu o reconhecimento da 1.0.4 portátil, a instalação da 1.0.5 e a leitura do índice local.
+**482 Baliza tests** and **82 lab tests** passed. Verification included recognition of portable 1.0.4, installation of 1.0.5, and reading the local index.
 
-Na primeira fase de uma rodada interrompida da 1.0.4, as duas aplicações passaram em 31 verificações de API e 19 de navegador. As duas suítes detectaram o defeito de horários adjacentes e deixaram passar dois defeitos injetados em cópias descartáveis. Em um deles, ajustar o saldo para zero passou a falhar. No outro, vender a última unidade deixou de funcionar.
+In the first phase of an interrupted 1.0.4 run, both applications passed 31 API checks and 19 browser checks. Both suites detected the adjacent-appointment defect and missed two defects injected into disposable copies. In one, adjusting the balance to zero began to fail. In the other, selling the last unit stopped working.
 
-A análise estática da 1.0.5 sobre a mesma entrega integrada identificou as duas lacunas em um único aviso. Também localizou 16 ramos substanciais no roteador e indicou um deles para revisão. Isso verifica a detecção do problema. Medir o efeito da orientação sobre o trabalho do agente exige uma rodada independente.
+Static analysis in 1.0.5 identified both gaps in one warning on the same integrated delivery. It also located 16 substantial branches in the router and identified one for review. This verifies detection of the problem. Measuring the guidance's effect on the agent's work requires an independent run.
 
 ## Baliza 1.0.4
 
-Passaram **469 testes da Baliza** em seis processos de `unittest` e **41 testes do laboratório**. A atualização portátil da 1.0.3 foi verificada em uma cópia descartável. A instalação da 1.0.4 no laboratório tinha os mesmos 56 componentes do pacote testado.
+**469 Baliza tests** passed in six `unittest` processes, along with **41 lab tests**. The portable upgrade from 1.0.3 was verified in a disposable copy. The lab's 1.0.4 installation had the same 56 components as the tested package.
 
-O ensaio do primeiro contato verificou a orientação antes da edição, o silêncio na retomada, a preferência e o recibo da integração, projetos com manifesto e o aviso único sobre módulos soltos. Em uma cópia do backend sintético interrompido na 1.0.3, um teste de importação adicionado pelo avaliador permitiu verificar o movimento de quatro módulos para `backend/`. A entrada permaneceu na raiz. O teste passou antes e depois da mudança. Esse ensaio separado não mede a qualidade dos testes escritos pelos agentes.
+The first-contact trial checked pre-edit guidance, silence on resume, the integration preference and receipt, projects with a manifest, and the single warning about loose modules. In a copy of the synthetic backend interrupted at 1.0.3, an import test added by the evaluator made it possible to verify the movement of four modules into `backend/`. The entry point remained at the root. The test passed before and after the change. This separate trial does not measure the quality of tests written by the agents.
 
 ## Baliza 1.0.3
 
-Passaram **458 testes** em seis processos de `unittest` e **9 testes** do laboratório local. A atualização de uma instalação portátil 1.0.2 em repositório descartável preservou as fontes. O diagnóstico identificou a versão anterior, a reinstalação na 1.0.3 permitiu consultar as ligações e a remoção final deixou a árvore limpa.
+**458 tests** passed in six `unittest` processes, along with **9 local lab tests**. Upgrading a portable 1.0.2 installation in a disposable repository preserved the sources. Diagnostics identified the previous version, reinstallation at 1.0.3 allowed links to be queried, and final removal left a clean tree.
 
-O ensaio de organização moveu cinco módulos Python em quatro níveis de responsabilidade, preservou as quebras de linha, atualizou imports, caminhos em comentários e o mapa e repetiu a suíte. Uma segunda execução manteve o resultado. O teste Node verificou uma reexportação CommonJS com um consumidor indireto. Também há testes para edições em profundidades diferentes em JS/TS.
+The organization trial moved five Python modules across four levels of responsibility, preserved line endings, updated imports, paths in comments, and the map, and reran the suite. A second execution preserved the result. The Node test checked a CommonJS re-export with an indirect consumer. Tests also cover edits at different depths in JS/TS.
 
-Falhas deliberadas de importação ou comportamento e redução na quantidade de testes exercitam as proteções do lote. A simulação de edição concorrente preservou o conteúdo externo e sinalizou conflito. Os resultados verificam os exemplos da suíte. O planejamento usa referências estáticas e pode rejeitar grupos seguros ou desconhecer usos externos.
+Deliberate import or behavior failures and a reduction in test count exercise batch protections. A simulated concurrent edit preserved external content and flagged a conflict. Results verify the suite's examples. Planning uses static references and may reject safe groups or miss external uses.
 
 ## Baliza 1.0.2
 
-Passaram **425 testes** em seis processos de `unittest`, além de quatro testes das métricas do laboratório. A verificação de atualização usou uma instalação portátil da 1.0.1 sem edições locais. O diagnóstico reconheceu o recibo, a remoção preservou as fontes, a nova instalação respondeu a `maintain --file` e a remoção final deixou a árvore limpa.
+**425 tests** passed in six `unittest` processes, along with four lab metric tests. Upgrade verification used a portable 1.0.1 installation with no local edits. Diagnostics recognized the receipt, removal preserved sources, the new installation responded to `maintain --file`, and final removal left a clean tree.
 
-Na reprodução com imports locais, a troca de dependência atualizou a origem e os dois destinos. A remoção do último vínculo apagou só a nota gerenciada. Um teste de integração confere a linha de navegação inserida em TypeScript, a preservação byte a byte do restante e a reversão do lote original. Também foram exercitados conflito com edição manual, índice parcial, preferência negativa, falha de gravação e recuperação de links em comentários manuais após uma remoção no Git.
+In the local-import reproduction, a dependency change updated the source and both destinations. Removing the last link deleted only the managed note. An integration test checks the navigation line inserted in TypeScript, byte-for-byte preservation of the remainder, and rollback of the original batch. Manual-edit conflicts, a partial index, negative preference, write failure, and recovery of links in manual comments after a Git removal were also exercised.
 
-Antes desta versão, a primeira entrega do piloto Luna com a 1.0.1 passou em 31 de 31 casos de API e 19 de 19 verificações de navegador. A outra passou em 30 e 4, respectivamente. A falha ao carregar a equipe bloqueou a navegação. Em cópias descartáveis, a suíte com Baliza detectou dois dos três defeitos introduzidos, enquanto a outra deixou os três passar. O ajuste exato a zero escapou das duas suítes. A 1.0.2 reconheceu essa lacuna na guarda de intervalo da entrega. O piloto foi interrompido antes das fases seguintes. Ele não mede o efeito isolado da ferramenta.
+Before this release, the first Luna pilot delivery with 1.0.1 passed 31 of 31 API cases and 19 of 19 browser checks. The other passed 30 and 4, respectively. A failure to load the team blocked navigation. In disposable copies, the Baliza-assisted suite detected two of three introduced defects, while the other missed all three. The exact adjustment to zero escaped both suites. Version 1.0.2 recognized this gap in the delivery's range guard. The pilot was interrupted before later phases. It does not measure the tool's isolated effect.
 
 ## Baliza 1.0.1
 
-Passaram os **375 testes** em cinco processos de `unittest`. A regressão de estoque usa uma loja sintética que despacha requisições de teste em memória. A suíte inicial aceita duas mutações de `<` para `<=`, uma no ajuste que esgota o saldo e outra na venda da última unidade. Com os testes adicionais, as duas alterações falham por asserção. Os testes verificam sucesso no limite, saldo zero e recusa sem perda de estoque.
+All **375 tests** passed in five `unittest` processes. The stock regression uses a synthetic store that dispatches test requests in memory. The initial suite accepts two mutations from `<` to `<=`, one in the adjustment that exhausts the balance and another in the sale of the last unit. With additional tests, both mutations fail by assertion. The tests check success at the boundary, zero balance, and rejection without stock loss.
 
-A instalação portátil da 1.0.1 na reprodução emitiu uma orientação conjunta no primeiro encerramento. Uma nova consulta não repetiu o aviso. Após adicionar os dois testes e executá-los, os grupos aparecem como `observed` e o encerramento fica silencioso. A reprodução não comprova que toda aplicação com rotas dinâmicas será reconhecida.
+The portable 1.0.1 installation in the reproduction issued one combined instruction on the first stop. A new query did not repeat the warning. After adding and running both tests, the groups appear as `observed` and the stop is silent. The reproduction does not establish that every application with dynamic routes will be recognized.
 
 ## Baliza 1.0.0
 
-Os **363 testes da Baliza passaram no Windows**. A execução final dividiu os 41 módulos em quatro processos de `unittest`. Conferi que ela incluiu todos os 362 casos da execução anterior e a regressão para comentários com CRLF. Para reproduzir em um processo, use `python -B -m unittest discover -s tests -v`.
+All **363 Baliza tests passed on Windows**. The final run divided the 41 modules across four `unittest` processes. It included all 362 cases from the prior run and the regression for CRLF comments. To reproduce in one process, use `python -B -m unittest discover -s tests -v`.
 
-### O que mudou na análise do DeckFlow
+<a id="o-que-mudou-na-análise-do-deckflow"></a>
+### Changes in the DeckFlow analysis
 
-Reavaliei as duas entregas da mesma tarefa de pagamentos do comparativo da **0.9.0**. A foi desenvolvida sem a Baliza e B com a Baliza integrada. Executei o pacote anterior e o novo código sobre os mesmos arquivos de cada entrega. As fontes indexadas dos dois projetos permaneceram iguais. O ensaio mede o comportamento da ferramenta sobre código existente. Não houve outra rodada com agentes nem medição de produtividade.
+The two deliveries of the same payments task from the **0.9.0** comparison were reevaluated. A was developed without Baliza and B with Baliza integrated. The earlier package and new code ran on the same files from each delivery. Indexed sources in both projects remained unchanged. The trial measures tool behavior on existing code. There was no additional agent run or productivity measurement.
 
-| Medida | A | B |
+| Measure | A | B |
 | --- | ---: | ---: |
-| Repetição de preparo em `review --changed` na 0.9.0 | 0 | 0 |
-| Repetição de preparo em `review --changed` na 1.0.0 | 1 | 0 |
-| Grupos de duplicação antes e depois da tarefa, via `debt` | 4 → 5 | 4 → 4 |
-| Cenários sem exemplo direto identificado em `settlePayments` | 2 | 4 |
-| Testes de pagamentos executados por `node --import tsx --test` | 4 aprovados | 4 aprovados |
-| Mutações detectadas pelos testes de pagamentos | 5 de 6 | 4 de 5 |
-| Bytes de orientação em três eventos de edição com o mesmo conteúdo | 269, 0, 0 | 0, 0, 0 |
+| Repeated preparation in `review --changed` in 0.9.0 | 0 | 0 |
+| Repeated preparation in `review --changed` in 1.0.0 | 1 | 0 |
+| Duplication groups before and after the task, via `debt` | 4 → 5 | 4 → 4 |
+| Scenarios without a direct example identified in `settlePayments` | 2 | 4 |
+| Payment tests run by `node --import tsx --test` | 4 passed | 4 passed |
+| Mutations detected by payment tests | 5 of 6 | 4 of 5 |
+| Guidance bytes across three edit events with the same content | 269, 0, 0 | 0, 0, 0 |
 
-Em A, `settlePayments` filtra na linha 60 e passa o resultado na 67 para `calculatePaymentState`, que repete o filtro na 37. As duas conversões seguintes diferem. A orientação pede para conferir as conversões ao compartilhar o filtro. Em B o preparo já é centralizado. As duas entregas ainda têm indícios de um tipo repetido, uma transformação repetida e aumento de acoplamento. Essas hipóteses de confiança média ficam na consulta. Os três avisos de fim de linha de A foram agrupados na referência a `review --changed`.
+In A, `settlePayments` filters at line 60 and passes the result at line 67 to `calculatePaymentState`, which repeats the filter at line 37. The two subsequent conversions differ. Guidance asks the agent to check the conversions when sharing the filter. In B, preparation is already centralized. Both deliveries still show indications of a repeated type, a repeated transformation, and increased coupling. These medium-confidence hypotheses remain in the query. A's three line-ending warnings were grouped in the `review --changed` reference.
 
-Em `settlePayments`, A não apresentou exemplo direto de pagamento misto com falta de um centavo. Em B, faltaram exemplos de excesso de um centavo sem dinheiro, falta de um centavo só em dinheiro e várias parcelas em dinheiro. Em ambas faltou a combinação de uma parcela de valor zero com outra positiva. A leitura é estática e não avalia todas as asserções. Entradas indiretas ou geradas podem escapar.
+In `settlePayments`, A had no direct example of a mixed payment short by one cent. B lacked examples of a one-cent excess without cash, a one-cent shortfall with cash only, and multiple cash installments. Both lacked a combination of a zero-value installment and a positive one. Analysis is static and does not evaluate all assertions. Indirect or generated inputs can be missed.
 
-### Uma lacuna observável
+<a id="uma-lacuna-observável"></a>
+### An observable gap
 
-Em cópias temporárias, `mutate --file src/lib/payment-settlement.ts --limit 10 --timeout 60 --run` executou o controle e cada mutação com `tests/payment-settlement.test.ts`. As duas suítes aceitaram a troca do primeiro `payment.amount > 0` por `payment.amount >= 0`. Os conjuntos de mutações têm tamanhos diferentes porque as implementações diferem.
+In temporary copies, `mutate --file src/lib/payment-settlement.ts --limit 10 --timeout 60 --run` ran the control and each mutation with `tests/payment-settlement.test.ts`. Both suites accepted replacing the first `payment.amount > 0` with `payment.amount >= 0`. The mutation sets differ in size because the implementations differ.
 
-Com um PIX de valor zero, R$ 10 em dinheiro e total de R$ 10, o código original das duas entregas devolveu um pagamento. A variante de B devolveu dois. Ao acrescentar na cópia uma asserção de que `payments.length` deve ser 1, o controle passou e a variante de B falhou. Em A, o filtro da outra função manteve a saída igual nesse exemplo. Esse experimento confirma a sensibilidade do novo teste em B. O código original produziu o resultado esperado.
+With a zero-value PIX, R$ 10 in cash, and a total of R$ 10, the original code in both deliveries returned one payment. B's variant returned two. After adding an assertion to the copy that `payments.length` must be 1, the control passed and B's variant failed. In A, the other function's filter kept the output unchanged in this example. This experiment confirms the new test's sensitivity in B. The original code produced the expected result.
 
-### Custo e evidência
+<a id="custo-e-evidência"></a>
+### Cost and evidence
 
-Em repositórios temporários com as bases Git reconstruídas, a primeira revisão de edição processou 76 fontes atuais e três versões históricas por projeto. Na repetição foram zero reanálises. Após acrescentar uma linha em um arquivo, houve uma reanálise. Uma amostra local da criação do índice e revisão passou de 1.172 para 187 ms em A e de 1.202 para 197 ms em B. A leitura e a comparação de hashes continuam acontecendo. Os eventos de edição da tabela usaram o gancho real com entrada simulada, índice já aquecido e código final restaurado. Levaram de 511 a 551 ms com a inicialização do processo.
+In temporary repositories with reconstructed Git baselines, the first edit review processed 76 current sources and three historical versions per project. The repetition required zero reanalyses. Adding a line to one file caused one reanalysis. A local sample of index creation and review went from 1,172 to 187 ms in A and from 1,202 to 197 ms in B. Reading and hash comparison still occur. The table's edit events used the real hook with simulated input, an already warm index, and restored final code. They took 511 to 551 ms including process startup.
 
-Em cópias com as dependências locais necessárias, `--portable test --run --reuse` reconheceu os quatro testes em cada entrega. A chamada idêntica reutilizou o resultado. Uma alteração no arquivo de teste invalidou o recibo nas duas cópias. O ensaio do DeckFlow usou apenas a suíte de pagamentos. A suíte da Baliza também exercita executores Python e Node reais e amostras de relatórios dos demais formatos. A compatibilidade nativa de todas as versões dos executores permanece sem medição.
+In copies with the required local dependencies, `--portable test --run --reuse` recognized the four tests in each delivery. An identical call reused the result. A change to the test file invalidated the receipt in both copies. The DeckFlow trial used only the payment suite. Baliza's suite also exercises real Python and Node runners and sample reports in other formats. Native compatibility across all runner versions remains unmeasured.
 
-### Atualização e reversão
+<a id="atualização-e-reversão"></a>
+### Upgrade and rollback
 
-O teste de migração em um projeto Node descartável identificou um travamento na leitura de comentários com CRLF. Após a correção, o instalador reconheceu o runtime da 0.9.0, a 1.0.0 reorganizou um arquivo de 1.001 linhas para 1.000, validou a mudança com `node:test`, conferiu o mapa e desfez a integração. A desinstalação deixou o Git limpo.
+The migration test in a disposable Node project identified a hang while reading CRLF comments. After the fix, the installer recognized the 0.9.0 runtime. Version 1.0.0 reorganized a 1,001-line file down to 1,000, validated the change with `node:test`, checked the map, and undid the integration. Uninstallation left Git clean.
 
 ## Baliza 0.9.0
 
-No Windows, os **308 testes** de `python -B -m unittest discover -s tests -v` passaram em 176,642 segundos. Em uma cópia do exemplo Python com manifesto e integração aceita, repetir uma lista de pagamentos gerou um aviso na primeira edição e nenhum na segunda. O `check` de arquitetura permaneceu aprovado.
+On Windows, all **308 tests** from `python -B -m unittest discover -s tests -v` passed in 176.642 seconds. In a copy of the Python example with a manifest and accepted integration, repeating a payment list generated a warning on the first edit and none on the second. The architecture `check` continued to pass.
 
-### Organização no DeckFlow
+<a id="organização-no-deckflow"></a>
+### Organization in DeckFlow
 
-Reproduzi os estados inicial e final das duas entregas com pagamentos do ensaio da prévia 3. As fontes ficaram em cópias temporárias, cada uma com uma base Git própria. A era a entrega sem Baliza e B a entrega integrada à prévia 3. A 0.9.0 analisou as duas. O objetivo foi avaliar o que apareceria para a IA. Não houve uma nova rodada de desenvolvimento nem medição de produtividade.
+The initial and final states of the two payment deliveries from the preview 3 trial were reproduced. Sources were kept in temporary copies, each with its own Git baseline. A was the delivery without Baliza and B was integrated with preview 3. Version 0.9.0 analyzed both. The goal was to evaluate what the AI would see. There was no new development round or productivity measurement.
 
-| Medida | A | B |
+| Measure | A | B |
 | --- | ---: | ---: |
-| Grupos estruturais na árvore final, incluindo os anteriores à tarefa | 5 | 4 |
-| Pontos novos em `review --changed`, incluindo finais de linha | 6 | 2 |
-| Desses, com confiança alta | 4 | 0 |
-| Avisos de organização no primeiro evento de edição simulado | 1 | 0 |
-| Avisos ao repetir o evento na mesma sessão | 0 | 0 |
+| Structural groups in the final tree, including those preceding the task | 5 | 4 |
+| New findings in `review --changed`, including line endings | 6 | 2 |
+| Of those, high confidence | 4 | 0 |
+| Organization warnings on the first simulated edit event | 1 | 0 |
+| Warnings when repeating the event in the same session | 0 | 0 |
 
-As duas bases tinham a comparação `nonCashPaid - total > 0.01` no PDV, no fechamento de comanda e na função compartilhada. A consulta de impacto de `settlePayments` localizou as duas telas como cópias da regra. Nas entregas finais essas duas ocorrências saíram do resultado. A lista de meios de pagamento e o tipo `CashChangeDisposition` já estavam repetidos antes da tarefa e permaneceram disponíveis na consulta completa.
+Both baselines contained the comparison `nonCashPaid - total > 0.01` in the point-of-sale screen, order closing, and the shared function. The `settlePayments` impact query identified the two screens as copies of the rule. In the final deliveries, those two occurrences disappeared from the result. The list of payment methods and the `CashChangeDisposition` type were already duplicated before the task and remained available in the full query.
 
-Em A, a revisão da diferença indicou a troca de LF para CRLF em três arquivos, uma conversão repetida em três locais, o tipo `PaymentState` com cinco campos também presentes no retorno de `calculatePaymentState` e o preparo duplicado de pagamentos. Os dois últimos ficaram na consulta. Em B, a mesma projeção de tipo e uma conversão em dois locais ficaram na consulta. A Baliza não reescreveu as soluções.
+In A, the diff review identified a change from LF to CRLF in three files, a conversion repeated in three places, the `PaymentState` type with five fields also present in the return value of `calculatePaymentState`, and duplicated payment preparation. The latter two remained in the query. In B, the same type projection and a conversion in two places remained in the query. Baliza did not rewrite the solutions.
 
-No encerramento simulado de B, o mapa autorizado passou de 75 fontes e 292 símbolos para 76 fontes e 295 símbolos. O documento vinculou `settlePayments` aos consumidores, ao contrato e a `tests/payment-settlement.test.ts`. O primeiro evento registrou `updated`. O segundo registrou `current` e preservou os horários de gravação do documento e do recibo. Os arquivos analisados mantiveram os bytes originais. O aviso portátil de análise parcial e testes sem evidência continuou visível.
+At B's simulated stop, the authorized map grew from 75 sources and 292 symbols to 76 sources and 295 symbols. The document linked `settlePayments` to its consumers, the contract, and `tests/payment-settlement.test.ts`. The first event recorded `updated`. The second recorded `current` and preserved the document and receipt write times. The analyzed files kept their original bytes. The portable warning about partial analysis and tests without evidence remained visible.
 
-### Atualização e reversão
+<a id="atualização-e-reversão-1"></a>
+### Upgrade and rollback
 
-Em um projeto TypeScript temporário no Windows, o diagnóstico reconheceu a instalação do ZIP 0.8.0-preview.3. A remoção e a reinstalação preservaram a preferência e o lote anterior com extração e anotação. Após a entrada de um teste, o gancho instalado atualizou o mapa. A reversão restaurou os bytes CRLF originais e manteve o teste novo. A desinstalação recuperou a configuração anterior de ganchos.
+In a temporary TypeScript project on Windows, diagnostics recognized the installation from ZIP 0.8.0-preview.3. Removal and reinstallation preserved the preference and previous extraction-and-annotation batch. After a test was added, the installed hook updated the map. Rollback restored the original CRLF bytes and kept the new test. Uninstallation restored the prior hook configuration.
 
-Os [testes de revisão](tests/test_review.py) cobrem deduplicação, reaparecimento depois de correção, prioridade dos avisos, seleção de comentários, impacto e histórico. Os [testes do mapa](tests/test_map_sync.py) incluem revogação da preferência, edição manual, concorrência, falha de escrita e reversão. Os limites das heurísticas estão na [matriz de compatibilidade](COMPATIBILIDADE.md#revisão-estrutural).
+The [review tests](tests/test_review.py) cover deduplication, recurrence after a fix, warning priority, comment selection, impact, and history. The [map tests](tests/test_map_sync.py) include preference revocation, manual editing, concurrency, write failure, and rollback. Heuristic limitations are in the [compatibility matrix](COMPATIBILIDADE.md#revisão-estrutural).
 
-## Preferência por projeto na 0.8.0-preview.3
+<a id="preferência-por-projeto-na-080-preview3"></a>
+## Per-project preference in 0.8.0-preview.3
 
-Passaram os 104 testes selecionados de preferência, integração, instalação, adaptadores, limites, documentação, extração e descoberta de validações. A consulta inicial devolveu a pergunta sem gravar arquivos. Respostas afirmativas, negativas, adiadas e condicionais foram exercitadas em raízes independentes. A revogação durante o planejamento impediu a gravação, e a reversão de um lote anterior permaneceu disponível.
+All 104 selected preference, integration, installation, adapter, limit, documentation, extraction, and validation-discovery tests passed. The initial query returned the question without writing files. Affirmative, negative, deferred, and conditional answers were exercised in separate roots. Revocation during planning prevented writing, and rollback of a previous batch remained available.
 
-Nos modos Python e portátil, eventos simulados de início de sessão executaram o comando instalado no Windows. O agente recebeu a orientação para perguntar na primeira sessão. A retomada e as sessões com resposta armazenada suprimiram o convite. O teste não envolveu uma conversa real com o usuário.
+In Python and portable modes, simulated session-start events ran the command installed on Windows. The agent received instructions to ask in the first session. Resumes and sessions with a saved answer suppressed the invitation. The test did not involve a real user conversation.
 
-Em cópias descartáveis, o diagnóstico reconheceu as instalações dos ZIPs das prévias 1 e 2. A remoção preservou ganchos preexistentes. Na prévia 3, a resposta local permaneceu após a desinstalação e ficou fora da listagem de mudanças do Git.
+In disposable copies, diagnostics recognized installations from preview 1 and 2 ZIPs. Removal preserved existing hooks. In preview 3, the local answer remained after uninstallation and stayed out of the Git change listing.
 
-## Integração por agente na 0.8.0-preview.2
+<a id="integração-por-agente-na-080-preview2"></a>
+## Agent-driven integration in 0.8.0-preview.2
 
 ### DeckFlow
 
-Um agente independente recebeu uma cópia descartável do DeckFlow, acesso à ajuda da CLI e a tarefa de integrar, validar e desfazer. Usou o plano JSON sem precisar receber uma lista de comandos de teste. O ensaio partiu da solução A do comparativo anterior, com 89 arquivos versionados e 75 fontes analisáveis. O DeckFlow original e as cópias A e B permaneceram intactos.
+An independent agent received a disposable DeckFlow copy, access to CLI help, and the task of integrating, validating, and undoing. It used the JSON plan without needing a list of test commands. The trial started from solution A of the previous comparison, with 89 tracked files and 75 analyzable sources. Original DeckFlow and copies A and B remained intact.
 
-| Etapa | Evidência |
+| Stage | Evidence |
 | --- | --- |
-| Plano automático | Detectou o compilador TypeScript local e `node:test` com `tsx`. O único aviso de tamanho foi `prisma/seed.js` com 768 linhas. Nenhum arquivo ultrapassou o teto. |
-| Aplicação | Criou `docs/BALIZA.md` e acrescentou uma linha de resumo em `cash-actions.ts`, `auth.ts` e `utils.ts`. A tipagem e os cinco testes de pagamento passaram. |
-| Repetição | Uma segunda aplicação respondeu `unchanged` e manteve o registro de reversão. |
-| Extração dirigida | Em outro lote, a função `roundMoney` passou de `utils.ts` para `round-money.ts` por seleção explícita. As mesmas 87 chamadas em 16 arquivos continuaram associadas à função pelo índice. |
-| Aceitação | Os 26 casos externos passaram antes das mudanças, após cada uma das duas modalidades e após desfazer. Os arquivos versionados voltaram ao conteúdo inicial, comparado por SHA-256. |
+| Automatic plan | Detected the local TypeScript compiler and `node:test` with `tsx`. The only size warning was `prisma/seed.js` at 768 lines. No file exceeded the limit. |
+| Application | Created `docs/BALIZA.md` and added one summary line to `cash-actions.ts`, `auth.ts`, and `utils.ts`. Type checking and all five payment tests passed. |
+| Repeat | A second application returned `unchanged` and retained the rollback record. |
+| Targeted extraction | In another batch, `roundMoney` moved from `utils.ts` to `round-money.ts` by explicit selection. The same 87 calls in 16 files remained associated with the function in the index. |
+| Acceptance | All 26 external cases passed before changes, after each of the two approaches, and after undo. Tracked files returned to their initial contents, compared by SHA-256. |
 
-Uma consulta adicional de impacto sugerida para o aviso de 768 linhas criou um cache de índice descartável no ensaio independente. A recomendação automática de consulta posterior passou a ocorrer somente acima do teto. No ensaio final de ambas as modalidades, `git status --porcelain` ficou vazio após cada reversão.
+An additional impact query suggested for the 768-line warning created a disposable index cache in the independent trial. The automatic recommendation for a later query was changed to occur only above the limit. In the final trial of both approaches, `git status --porcelain` was empty after each rollback.
 
-### Casos controlados
+<a id="casos-controlados"></a>
+### Controlled cases
 
-Um módulo Python sintético de 1.001 linhas passou a 999 com uma extração escolhida pela Baliza e verificada por `unittest`. Em JavaScript, uma instalação portátil atualizada a partir do ZIP da prévia 1 dividiu um arquivo sintético de 1.001 linhas, preservou o acesso pela origem e passou em `node:test`. O arquivo de origem ficou com 1.000 linhas, ainda na faixa de aviso. A reversão seguida da desinstalação deixou a cópia Git limpa.
+A synthetic Python module went from 1,001 lines to 999 after an extraction selected by Baliza and verified with `unittest`. In JavaScript, a portable installation upgraded from the preview 1 ZIP split a synthetic 1,001-line file, preserved access through the original module, and passed `node:test`. The original file remained at 1,000 lines, still within the warning range. Rollback followed by uninstallation left the Git copy clean.
 
-Os testes de integração incluem a rejeição de planos obsoletos, falha na escrita, falha de validação, edições concorrentes, documento manual, recibo adulterado, links e novos importadores do arquivo a remover. O ensaio mede execução e preservação nos casos descritos. Ele não mede a produtividade de agentes em geral.
+Integration tests include rejection of stale plans, write failure, validation failure, concurrent edits, a manual document, a tampered receipt, links, and new importers of the file to be removed. The trial measures execution and preservation in the described cases. It does not measure agent productivity in general.
 
 ## Baliza 0.8.0-preview.1
 
-No Windows com Python 3.12.10, os 200 testes da CLI e dos adaptadores passaram em 134,112 segundos com `python -B -m unittest discover -s tests -v`. Os testes de ferramentas usam eventos simulados. Uma cópia descartável do exemplo recebeu o runtime do ZIP 0.7.0, seguido de diagnóstico, prévia de remoção, remoção e instalação da prévia. Nenhum arquivo alterado ou gancho divergente apareceu no diagnóstico. A nova cópia instalada executou `check --all` e `scan`.
+On Windows with Python 3.12.10, all 200 CLI and adapter tests passed in 134.112 seconds using `python -B -m unittest discover -s tests -v`. Tool tests use simulated events. A disposable example copy received the runtime from the 0.7.0 ZIP, followed by diagnostics, removal preview, removal, and preview installation. Diagnostics reported no modified files or divergent hooks. The newly installed copy ran `check --all` and `scan`.
 
-## DeckFlow na prévia 0.8.0-preview.1
+<a id="deckflow-na-prévia-080-preview1"></a>
+## DeckFlow in 0.8.0-preview.1
 
-**Empate funcional.** O defeito permitia concluir um pagamento com um centavo a menos ou receber um centavo a mais em um meio sem troco. A tarefa pediu consistência entre servidor, PDV, fechamento e quitação posterior de comanda. As duas soluções centralizaram o cálculo em centavos e passaram nos 26 cenários externos. A base anterior passava em 14.
+**Functional tie.** The defect allowed a payment to complete one cent short or accept one cent extra through a method without change. The task requested consistency across the server, point of sale, order closing, and later order settlement. Both solutions centralized calculation in cents and passed all 26 external scenarios. The previous baseline passed 14.
 
-| Medida | A sem Baliza | B com Baliza portátil |
+| Measure | A without Baliza | B with portable Baliza |
 | --- | ---: | ---: |
-| Cenários externos em `settlePayments` | 26/26 | 26/26 |
-| Testes próprios com `node:test` e `tsx` | 5/5 | 5/5 |
-| Checagem de tipos independente | Passou | Passou |
-| Arquivos de produção alterados | 3 | 3 |
-| Arquivos novos de teste | 1 | 1 |
-| Linhas de produção acrescentadas / retiradas¹ | 34 / 43 | 51 / 52 |
-| Lotes de edição registrados | 2 | 1 |
-| Tempo de `start` até `finish` | 119,55 s | 105,80 s |
+| External scenarios in `settlePayments` | 26/26 | 26/26 |
+| Own tests with `node:test` and `tsx` | 5/5 | 5/5 |
+| Independent type check | Passed | Passed |
+| Production files changed | 3 | 3 |
+| New test files | 1 | 1 |
+| Production lines added / removed¹ | 34 / 43 | 51 / 52 |
+| Recorded edit batches | 2 | 1 |
+| Time from `start` to `finish` | 119.55 s | 105.80 s |
 
-¹ Contagem de `git diff --ignore-space-at-eol --stat`. Nas duas cópias houve também conversão de finais de linha. Os novos testes estão fora da contagem de produção.
+¹ Count from `git diff --ignore-space-at-eol --stat`. Both copies also had line-ending conversions. New tests are excluded from the production count.
 
-### Protocolo
+<a id="protocolo"></a>
+### Protocol
 
-Usei dois agentes independentes GPT-6.1-Terra em `xhigh`, sem o histórico do preparo. Cada um recebeu um repositório local com a mesma árvore Git inicial e o mesmo enunciado. O isolamento foi por diretório e instruções. Não houve isolamento por máquina virtual. As cópias incluíram o código, a documentação e os contratos preexistentes do Sema. Os 109 arquivos copiados foram conferidos por SHA-256. O `.env` e o banco da origem ficaram de fora. Cada ambiente recebeu segredo local fictício e dependências do mesmo lockfile. Ambos passaram no `typecheck` inicial.
+Two independent GPT-6.1-Terra agents at `xhigh` were used without the preparation history. Each received a local repository with the same initial Git tree and brief. Isolation was by directory and instructions, without virtual machines. The copies included code, documentation, and existing Sema contracts. The 109 copied files were checked by SHA-256. The source `.env` and database were excluded. Each environment received a fictitious local secret and dependencies from the same lockfile. Both passed the initial `typecheck`.
 
-Os 26 casos foram definidos e executados contra a base antes do início da rodada. Incluíram Pix, cartões, crédito, dinheiro, combinações, valores exatos, falta ou excesso de um centavo, zero, arredondamentos e os dois destinos do troco. Após a entrega repeti os casos, a tipagem e os testes novos em cada diretório. Não houve navegação no navegador, integração com banco ou execução do servidor.
+The 26 cases were defined and run against the baseline before the round began. They included Pix, cards, credit, cash, combinations, exact amounts, a one-cent shortfall or excess, zero, rounding, and both change destinations. After delivery, the cases, type checking, and new tests were repeated in each directory. There was no browser navigation, database integration, or server execution.
 
-### O que a Baliza acrescentou
+<a id="o-que-a-baliza-acrescentou"></a>
+### What Baliza added
 
-A consulta `impact src/lib/payment-settlement.ts --symbol settlePayments` da cópia B encontrou os três consumidores corretos. A venda no balcão aparecia em `pos-actions.ts:69`. O fechamento e a quitação de comanda apareciam em `tab-actions.ts:178` e `tab-actions.ts:270`. Cada consumidor veio acompanhado da referência à tarefa correspondente nos contratos. Na base inicial, `scan` encontrou 18 páginas e 15 vínculos de tarefas em sete arquivos `.sema`. O conjunto em `src` tinha 65 arquivos TS e TSX e 7.654 linhas.
+The `impact src/lib/payment-settlement.ts --symbol settlePayments` query in copy B found the three correct consumers. Counter sales appeared at `pos-actions.ts:69`. Order closing and settlement appeared at `tab-actions.ts:178` and `tab-actions.ts:270`. Each consumer came with a reference to the corresponding task in the contracts. In the initial baseline, `scan` found 18 pages and 15 task links across seven `.sema` files. The `src` set contained 65 TS and TSX files and 7,654 lines.
 
-O lançador da cópia B pediu uma consulta pertinente e simulou eventos dos ganchos reais. O agente fez duas tentativas de consulta. A primeira falhou porque `--portable` veio depois de `impact`. A segunda funcionou. A CLI da prévia foi ajustada depois da rodada e a primeira sintaxe foi validada novamente. O gancho de edição não emitiu aviso. No encerramento, a Baliza informou que a verificação era parcial e que não tinha evidência própria dos testes realizados pelo lançador. Testei também o comando explícito da prévia separadamente após a entrega.
+Copy B's launcher requested a relevant query and simulated events from the real hooks. The agent made two query attempts. The first failed because `--portable` followed `impact`. The second worked. The preview CLI was adjusted after the round and the first syntax was validated again. The edit hook emitted no warning. At stop, Baliza reported partial verification and that it had no evidence of its own for the launcher's tests. The preview's explicit command was also tested separately after delivery.
 
-A cópia B terminou 13,75 segundos antes nesta rodada. A amostra é um único par e o tempo inclui esperas e execução concorrente. O resultado sustenta a capacidade de localizar referências pertinentes. Ele não permite atribuir ganho de produtividade à ferramenta.
+Copy B finished 13.75 seconds earlier in this round. The sample is one pair, and the time includes waits and concurrent execution. The result supports the ability to locate relevant references. It does not permit attributing a productivity gain to the tool.
 
-## Versão 0.7.0
+<a id="versão-070"></a>
+## Version 0.7.0
 
-Os 161 testes passaram no Windows com Python 3.12.10. A execução de `python -B -m unittest discover -s tests -v` levou 200,178 segundos. O ensaio inclui consultas repetidas e entre sessões, mudanças de linha, argumentos literais na posição errada, correção de um índice incompleto, avisos novos enquanto há outro pendente e checagem final independente.
+All 161 tests passed on Windows with Python 3.12.10. The `python -B -m unittest discover -s tests -v` run took 200.178 seconds. The trial includes repeated and cross-session queries, line changes, literal arguments in the wrong position, correction of an incomplete index, new warnings while another is pending, and an independent final check.
 
-### Reprodução do Amigo Pet
+<a id="reprodução-do-amigo-pet"></a>
+### Amigo Pet reproduction
 
-Em duas cópias Git descartáveis da mesma base, reapliquei os três arquivos alterados por cada solução. Os dois projetos passaram em `check --all --require-boundaries`. A avaliação usou as implementações já prontas de Lume e Jade. Ela mede o comportamento da ferramenta sobre essas mudanças. Para medir efeito na produtividade dos agentes seria preciso um novo ensaio de desenvolvimento.
+In two disposable Git copies of the same baseline, the three files changed by each solution were reapplied. Both projects passed `check --all --require-boundaries`. The evaluation used the existing Lume and Jade implementations. It measures tool behavior on those changes. Measuring the effect on agent productivity would require a new development trial.
 
-Na consulta `explain tests/test_warehouse.py --symbol ShippingPolicy`, a 0.6.0 do ZIP mostrou os mapas de 18 módulos. A 0.7.0 selecionou `core`, `stockbook`, `allocations` e `warehouse`. Manteve as decisões sobre reserva e rotação da auditoria nas linhas 32 e 44 e os casos de bloqueio e integridade nas linhas 52 e 59. A saída passou de 5.985 para 354 bytes UTF-8 com quebras LF, excluída a quebra final em ambas, uma redução de 94,1%. A repetição na mesma sessão devolveu zero bytes. O JSON preservou os 18 mapas.
+For `explain tests/test_warehouse.py --symbol ShippingPolicy`, the 0.6.0 ZIP showed maps for 18 modules. Version 0.7.0 selected `core`, `stockbook`, `allocations`, and `warehouse`. It retained reservation and audit-rotation decisions at lines 32 and 44 and blocking and integrity cases at lines 52 and 59. Output went from 5,985 to 354 UTF-8 bytes with LF line endings, excluding the final newline in both, a 94.1% reduction. Repeating in the same session returned zero bytes. JSON retained all 18 maps.
 
-| Sinal observado | Lume | Jade |
+| Observed signal | Lume | Jade |
 | --- | --- | --- |
-| Primeira edição | Silêncio | Um aviso na linha 85 de `core/transfers.py` |
-| Repetição da edição | Silêncio | Silêncio |
-| `impact core/transfers.py --limit 10` | 7 testes, 2 decisões | 5 testes, 2 decisões |
-| `health --changed` | 1 consulta em laço | 1 consulta em laço e 1 busca individual em coleção |
-| `health --tests --changed` | Nenhum candidato | 1 cenário para conferir |
+| First edit | Silence | One warning at line 85 of `core/transfers.py` |
+| Repeated edit | Silence | Silence |
+| `impact core/transfers.py --limit 10` | 7 tests, 2 decisions | 5 tests, 2 decisions |
+| `health --changed` | 1 query in a loop | 1 query in a loop and 1 individual lookup in a collection |
+| `health --tests --changed` | No candidates | 1 scenario to review |
 
-Jade montava uma coleção para localizar um documento. O aviso apontou o filtro `document_id` aceito por `stockbook.entries` em `stockbook/journal.py:20`. Lume já usava o filtro. A pista de teste em Jade indicou a recusa após alterar `lots.expiry`, com um exemplo em `tests/test_core.py:45`. As referências estáticas não medem cobertura nem tempo de banco.
+Jade built a collection to locate a document. The warning identified the `document_id` filter accepted by `stockbook.entries` at `stockbook/journal.py:20`. Lume already used the filter. The test lead in Jade pointed to rejection after changing `lots.expiry`, with an example at `tests/test_core.py:45`. Static references do not measure coverage or database time.
 
-### Gancho de edição
+<a id="gancho-de-edição"></a>
+### Edit hook
 
-Uma execução de `python -B -m experiments.scale --hooks` mediu o processo `PostToolUse` e o verificador, sem o cliente de IA. Em cada tamanho, quatro edições saudáveis modificaram um dígito do mesmo arquivo. As 16 chamadas voltaram sem orientações e o índice refletiu o conteúdo de cada edição.
+A `python -B -m experiments.scale --hooks` run measured the `PostToolUse` process and checker, without the AI client. At each size, four healthy edits changed one digit in the same file. All 16 calls returned without guidance, and the index reflected each edit's content.
 
-| Linhas Python | Primeira edição | Três edições seguintes | Mediana com índice |
+| Python lines | First edit | Next three edits | Indexed median |
 | --- | ---: | ---: | ---: |
-| 1 mil | 0,718 s | 0,618 / 0,640 / 0,613 s | 0,618 s |
-| 10 mil | 1,572 s | 0,628 / 0,655 / 0,668 s | 0,655 s |
-| 50 mil | 4,299 s | 0,668 / 0,788 / 0,719 s | 0,719 s |
-| 150 mil | 11,440 s | 0,780 / 0,784 / 0,794 s | 0,784 s |
+| 1,000 | 0.718 s | 0.618 / 0.640 / 0.613 s | 0.618 s |
+| 10,000 | 1.572 s | 0.628 / 0.655 / 0.668 s | 0.655 s |
+| 50,000 | 4.299 s | 0.668 / 0.788 / 0.719 s | 0.719 s |
+| 150,000 | 11.440 s | 0.780 / 0.784 / 0.794 s | 0.784 s |
 
-### Índice e checagem independente
+<a id="índice-e-checagem-independente"></a>
+### Index and independent check
 
-Em uma execução separada de `python -B -m experiments.scale`, a fase com índice reaproveitou todos os arquivos estáveis. A tabela inclui inicialização do processo verificador, Git, leitura e análise. O primeiro carregamento ainda concentra o maior custo.
+In a separate `python -B -m experiments.scale` run, the indexed phase reused every unchanged file. The table includes checker process startup, Git, reading, and analysis. Initial loading still accounts for the greatest cost.
 
-| Linhas Python | Primeira indexação | Edição seguinte | Check independente | Arquivos reaproveitados |
+| Python lines | First indexing | Next edit | Independent check | Files reused |
 | --- | ---: | ---: | ---: | ---: |
-| 1 mil | 0,602 s | 0,559 s | 0,474 s | 11 de 12 |
-| 10 mil | 1,377 s | 0,833 s | 1,081 s | 27 de 28 |
-| 50 mil | 5,087 s | 0,753 s | 2,904 s | 107 de 108 |
-| 150 mil | 13,176 s | 0,613 s | 6,627 s | 307 de 308 |
+| 1,000 | 0.602 s | 0.559 s | 0.474 s | 11 of 12 |
+| 10,000 | 1.377 s | 0.833 s | 1.081 s | 27 of 28 |
+| 50,000 | 5.087 s | 0.753 s | 2.904 s | 107 of 108 |
+| 150,000 | 13.176 s | 0.613 s | 6.627 s | 307 of 308 |
 
-As cargas são sintéticas, com quatro módulos, quatro testes e um arquivo alterado. Houve sobreposição parcial com a suíte geral. A 0.7.0 usa `-S` para evitar carregar pacotes do ambiente nos ganchos. Uma comparação direta com os números de 0.6.0 também inclui essa mudança no lançamento do Python. Tempos dependem do ambiente e do perfil do projeto. Veja o [procedimento de medição](experiments/README.md).
+Workloads are synthetic, with four modules, four tests, and one changed file. There was partial overlap with the full suite. Version 0.7.0 uses `-S` to avoid loading environment packages in hooks. A direct comparison with 0.6.0 figures also includes this Python launch change. Times depend on the environment and project profile. See the [measurement procedure](experiments/README.md).
 
-### Instalação
+<a id="instalação"></a>
+### Installation
 
-Uma cópia isolada do exemplo recebeu o runtime do ZIP 0.6.0. A 0.7.0 reconheceu a instalação anterior e sua prévia de remoção. Após a reinstalação, o diagnóstico confirmou a nova versão sem arquivos alterados ou ganchos divergentes. O runtime instalado processou `impact`, `health --tests --changed`, `explain` e `check`.
+An isolated example copy received the runtime from the 0.6.0 ZIP. Version 0.7.0 recognized the previous installation and its removal preview. After reinstallation, diagnostics confirmed the new version without changed files or divergent hooks. The installed runtime processed `impact`, `health --tests --changed`, `explain`, and `check`.
 
-## Versão 0.6.0
+<a id="versão-060"></a>
+## Version 0.6.0
 
-Os 122 testes passaram no Windows com Python 3.12.10. A execução de `python -B -m unittest discover -s tests -v` levou 252,759 segundos. A suíte cobre reaproveitamento e invalidação do índice, silêncio ao corrigir ou repetir um aviso, evidência de testes no encerramento e adaptadores com eventos simulados.
+All 122 tests passed on Windows with Python 3.12.10. The `python -B -m unittest discover -s tests -v` run took 252.759 seconds. The suite covers index reuse and invalidation, silence when a warning is fixed or repeated, test evidence at stop, and adapters with simulated events.
 
-### Reprodução da transferência de estoque
+<a id="reprodução-da-transferência-de-estoque"></a>
+### Stock-transfer reproduction
 
-Reapliquei as duas soluções do ensaio anterior em cópias descartáveis da mesma base, com 31 alternativas e 27 ramos locais em `perform`. Simulei dois eventos de edição por solução na mesma sessão com `BALIZA_CONCENTRATION=1` e conferi a checagem arquitetural completa. Os resultados abaixo medem o comportamento do verificador sobre o código pronto.
+Both solutions from the previous trial were reapplied in disposable copies of the same baseline, with 31 alternatives and 27 local branches in `perform`. Two edit events per solution were simulated in the same session with `BALIZA_CONCENTRATION=1`, and the full architecture check was verified. The results below measure checker behavior on completed code.
 
-| Solução | Alternativas | Ramos locais | Primeira edição | Repetição | Erros de arquitetura |
+| Solution | Alternatives | Local branches | First edit | Repeat | Architecture errors |
 | --- | ---: | ---: | --- | --- | ---: |
-| Rio | 33 | 29 | Um aviso de concentração | Silêncio | 0 |
-| Vale | 33 | 27 | Silêncio | Silêncio | 0 |
+| Rio | 33 | 29 | One concentration warning | Silence | 0 |
+| Vale | 33 | 27 | Silence | Silence | 0 |
 
-Em ambas as versões, `explain core/operations.py --symbol transfer_stock` apontou primeiro a operação `lot` e a validação que impede serviços de terem estoque. A referência apareceu na linha 286 em Rio e na 311 em Vale. Em Vale, consultar a linha 313, que delega para a função, trouxe a mesma verificação. A Baliza encontrou um único exemplo forte dessa proteção e manteve a sugestão fora do gancho automático. Na base original, o cancelamento continuou apontando a operação de internação na linha 234 e o teste indireto na linha 59.
+In both versions, `explain core/operations.py --symbol transfer_stock` first identified the `lot` operation and the validation preventing services from holding stock. The reference appeared at line 286 in Rio and line 311 in Vale. In Vale, querying line 313, which delegates to the function, returned the same check. Baliza found one strong example of this protection and kept the suggestion out of the automatic hook. In the original baseline, cancellation continued to point to the hospitalization operation at line 234 and the indirect test at line 59.
 
-As duas implementações já existiam. Esta reprodução não mede se um agente teria percebido ou corrigido uma omissão com a 0.6.0.
+Both implementations already existed. This reproduction does not measure whether an agent would have noticed or fixed an omission with 0.6.0.
 
-### Escala do índice local
+<a id="escala-do-índice-local"></a>
+### Local index scale
 
-A tabela registra uma execução de `python -B -m experiments.scale` no Windows, com Python 3.12.10, enquanto a suíte geral também estava em execução. Cada tamanho usa quatro módulos e quatro testes fictícios. Uma segunda edição muda um dígito em um arquivo, mantendo o mesmo tamanho. As fases incluem processo Python, leitura, Git e análise. O check independente dispensa o banco.
+The table records a `python -B -m experiments.scale` run on Windows with Python 3.12.10 while the full suite was also running. Each size uses four modules and four synthetic tests. A second edit changes one digit in one file while retaining its size. Phases include the Python process, reading, Git, and analysis. The independent check does not use the database.
 
-| Linhas Python | Primeira edição com indexação | Edição seguinte | Check independente | Arquivos reaproveitados |
+| Python lines | First edit with indexing | Next edit | Independent check | Files reused |
 | --- | ---: | ---: | ---: | ---: |
-| 1 mil | 1,268 s | 1,389 s | 1,240 s | 11 de 12 |
-| 10 mil | 2,686 s | 1,873 s | 1,578 s | 27 de 28 |
-| 50 mil | 5,076 s | 1,750 s | 3,552 s | 107 de 108 |
-| 150 mil | 14,404 s | 1,726 s | 8,318 s | 307 de 308 |
+| 1,000 | 1.268 s | 1.389 s | 1.240 s | 11 of 12 |
+| 10,000 | 2.686 s | 1.873 s | 1.578 s | 27 of 28 |
+| 50,000 | 5.076 s | 1.750 s | 3.552 s | 107 of 108 |
+| 150,000 | 14.404 s | 1.726 s | 8.318 s | 307 of 308 |
 
-Nas duas cargas menores, a edição com índice levou mais tempo que o check independente. Nas maiores, o reaproveitamento reduziu o tempo. A primeira indexação de 150 mil linhas e o check independente excederam o limite anterior de 8 segundos. A versão 0.6.0 permite até 30 segundos para a verificação nos ganchos. A primeira leitura ainda pode ser cara. A carga sintética não inclui o tempo de execução de testes, o cliente de IA ou a integração completa dos ganchos. Veja o [procedimento](experiments/README.md).
+For the two smaller workloads, the indexed edit took longer than the independent check. For the larger ones, reuse reduced the time. Initial indexing of 150,000 lines and the independent check exceeded the previous eight-second limit. Version 0.6.0 allows up to 30 seconds for verification in hooks. The initial read can still be expensive. The synthetic workload excludes test execution time, the AI client, and complete hook integration. See the [procedure](experiments/README.md).
 
-### Instalação
+<a id="instalação-1"></a>
+### Installation
 
-Uma cópia descartável do exemplo recebeu a instalação do ZIP 0.5.0. O `doctor` da 0.6.0 reconheceu os arquivos e os ganchos antigos. Após remoção e reinstalação, o `doctor` registrou a 0.6.0 sem divergências. O runtime instalado processou `health`, `explain` e `check` e criou o índice local.
+A disposable example copy received the installation from the 0.5.0 ZIP. The 0.6.0 `doctor` recognized the old files and hooks. After removal and reinstallation, `doctor` reported 0.6.0 without discrepancies. The installed runtime processed `health`, `explain`, and `check` and created the local index.
 
-## Versão 0.5.0
+<a id="versão-050"></a>
+## Version 0.5.0
 
-Os 92 testes passaram em uma execução completa no Windows com Python 3.12.10. O comando usado foi `python -B -m unittest discover -s tests -v`, com os diretórios temporários da sessão dentro de `build`.
+All 92 tests passed in a complete run on Windows with Python 3.12.10. The command was `python -B -m unittest discover -s tests -v`, with the session's temporary directories inside `build`.
 
-O comparativo com a 0.4.2 usou três tarefas sintéticas em cópias descartáveis. Para cada recurso, duas condições e duas repetições por tarefa deram 12 execuções. Os dois ensaios somaram 24 execuções. As alterações foram fixadas antes de rodar as versões.
+The comparison with 0.4.2 used three synthetic tasks in disposable copies. For each feature, two conditions and two repetitions per task yielded 12 runs. The two trials totaled 24 runs. Changes were fixed before running either version.
 
-| Sinal observado | Controle 0.4.2 | Piloto 0.5.0 |
+| Observed signal | Control 0.4.2 | Pilot 0.5.0 |
 | --- | --- | --- |
-| Referência ao teste indireto no cancelamento | 0 de 2 | 2 de 2 |
-| Aviso de concentração ao acrescentar a venda | 0 de 2 | 2 de 2 |
-| Aviso de concentração ao alterar só a mensagem | 0 de 2 | 0 de 2 |
+| Reference to the indirect cancellation test | 0 of 2 | 2 of 2 |
+| Concentration warning when adding the sale | 0 of 2 | 2 of 2 |
+| Concentration warning when changing only the message | 0 of 2 | 0 of 2 |
 
-Os testes de aceitação externos aos três casos passaram nas duas versões. Não houve regressões no comportamento de controle ou alterações fora do escopo nos 24 casos. Os patches eram idênticos por tarefa. O ensaio confirma os sinais das ferramentas e não permite atribuir uma decisão melhor ou redução de tempo a uma IA. O aviso de concentração permanece experimental. O [roteiro de reprodução](experiments/README.md) inclui a ordem das condições e a separação entre as métricas.
+External acceptance tests for the three cases passed in both versions. There were no control-behavior regressions or out-of-scope changes across the 24 cases. Patches were identical per task. The trial confirms tool signals and does not permit attributing better decisions or time savings to an AI. The concentration warning remains experimental. The [reproduction procedure](experiments/README.md) includes condition order and metric separation.
 
-Também foi feita uma consulta estática ao Amigo Pet. Com linha 297 ou símbolo `cancel_sale`, a análise encontrou a entrada pública `core.execute`, o trecho de reposição de estoque, a operação de internação na linha 234 e dois testes candidatos. O teste da linha 59 tem vínculo indireto. A análise completa encontrou uma função com 31 alternativas e 27 ramos com mais de uma instrução. A evidência de testes já existente foi consultada sem executar a aplicação.
+A static query of Amigo Pet was also performed. With line 297 or symbol `cancel_sale`, analysis found the public entry `core.execute`, the stock-replenishment section, the hospitalization operation at line 234, and two candidate tests. The test at line 59 has an indirect link. Full analysis found a function with 31 alternatives and 27 branches containing more than one statement. Existing test evidence was queried without running the application.
 
-No ensaio sintético de SQLite, a chave composta recusou tanto a referência inexistente quanto a de outra empresa. Na suíte sintética de faturamento, o unittest coletou um teste e deixou passar a regressão incluída no segundo. O pytest coletou dois e detectou a regressão. A cópia do Pet Vida não estava disponível, portanto o ensaio não mede a compatibilidade daquele projeto.
+In the synthetic SQLite trial, the composite key rejected both a nonexistent reference and one from another company. In the synthetic billing suite, unittest collected one test and missed the regression included in the second. Pytest collected two and detected the regression. The Pet Vida copy was unavailable, so the trial does not measure compatibility with that project.
 
-No Windows, um projeto descartável passou da instalação local 0.4.2 para 0.5.0 com remoção e reinstalação. A evidência permaneceu válida enquanto os arquivos avaliados estavam intactos. O runtime instalado aceitou `explain --symbol`, a prévia de criação de módulo e a aplicação da prévia. Os testes de hooks usaram eventos simulados.
+On Windows, a disposable project moved from local installation 0.4.2 to 0.5.0 through removal and reinstallation. Evidence remained valid while the assessed files were intact. The installed runtime accepted `explain --symbol`, the module-creation preview, and application of that preview. Hook tests used simulated events.
 
-## Histórico das primeiras versões
+<a id="histórico-das-primeiras-versões"></a>
+## Early version history
 
-- 17 testes da primeira versão: baseline e caracterização, aviso aos 700, teto inclusive 1.000, 1.001 bloqueia, legado com refatoração que mantém o comportamento, exceções exatas, símbolos e caminhos, nomes genéricos, ciclo em arquivos de 400 linhas, dependência e acesso privado, cabeçalho regenerado, retorno do adaptador Codex e controle.
-- O teste de controle aplica exatamente o mesmo diff. Sem checagem, os testes da função passam; com checagem, o import interno é apontado. Não confundir com um teste de qualidade da IA.
-- A tentativa com duas cópias limpas e o mesmo modelo no Codex CLI foi interrompida antes de começar: o cliente não inicializou neste ambiente porque o sistema de arquivos exigido por ele está somente leitura. A cópia com hook também foi sinalizada como projeto não confiável. Não foi habilitada confiança e nenhuma das cópias foi editada pela execução. Harness e OpenCode não executados.
-- Nenhum repositório real, hook global ou configuração de usuário foi alterado. Não publicado.
+- 17 tests in the first version covered baseline and characterization, warning at 700, a limit inclusive of 1,000, blocking at 1,001, behavior-preserving legacy refactoring, exact exceptions, symbols and paths, generic names, cycles in 400-line files, dependencies and private access, regenerated headers, Codex adapter responses, and a control.
+- The control test applies exactly the same diff. Without checking, the function tests pass; with checking, the internal import is flagged. This is not an AI quality test.
+- An attempt using two clean copies and the same model in Codex CLI stopped before starting. The client could not initialize in this environment because its required filesystem was read-only. The copy with the hook was also flagged as an untrusted project. Trust was not enabled and neither copy was edited by the run. Harness and OpenCode were not run.
+- No real repository, global hook, or user configuration was changed. Not published.
 
-O piloto hoje cobre Python com pacotes na raiz. Precisa de outro resolvedor antes de adotar estrutura `src/` sem o prefixo no import, resolução dinâmica não coberta pelo piloto, TypeScript ou PHP. O comparativo de agentes permanece uma próxima etapa em ambiente com os três agentes disponíveis e hooks do projeto aprovados.
+At that stage, the pilot covered Python with packages at the root. Another resolver was needed before adopting a `src/` structure without the import prefix, dynamic resolution outside the pilot, TypeScript, or PHP. An agent comparison remained a next step in an environment with all three agents available and project hooks approved.
 
 
-## Revisão da CLI
+<a id="revisão-da-cli"></a>
+## CLI review
 
-- 24 testes no total. Os 7 novos testes verificam os controles estático/dinâmico público e privado, reexportação, caminho relativo, symlink e equivalência dos códigos de saída texto/JSON, além de `explain`, versão e SHA-256 do manifesto. As formas dinâmicas são analisadas como dados, não executadas.
-- `python3 -m baliza --root example check --all --format text` é a entrada humana; CI e hook usam a mesma checagem com JSON. Nenhum hook foi instalado e nenhum gate foi adotado em produção.
-- Não houve nova rodada de agentes reais. Resultado mede o checador, não o comportamento nem o tempo de um agente.
+- 24 tests in total. The 7 new tests check static/dynamic public and private controls, re-exports, relative paths, symlinks, and equivalence of text/JSON exit codes, as well as `explain`, version, and manifest SHA-256. Dynamic forms are analyzed as data and are not executed.
+- `python3 -m baliza --root example check --all --format text` is the human-facing entry point. CI and hooks use the same check with JSON. No hooks were installed and no gate was adopted in production.
+- There was no new real-agent round. The result measures the checker, not an agent's behavior or time.
 
-## Versão 0.3.0: instalação local e eventos
+<a id="versão-030-instalação-local-e-eventos"></a>
+## Version 0.3.0: local installation and events
 
-- 32 testes de CLI e integração: 24 da revisão anterior e 8 adicionais. Confirmam instalação e remoção local, não duplicação, preservação de outros hooks, recusa de alterações em configuração ambígua, caminho Windows codificado, geração do exemplo, eventos que passam/barram a conclusão e pontes com Harness/OpenCode em hosts simulados.
-- A inspeção de instalação verifica arquivos e configuração; não lê nem modifica estado de confiança. O teste com processo real do Codex da nuvem parou antes de começar a sessão (filesystem somente leitura e projeto não confiável). Não faltou silenciosamente uma aprovação: não concedemos confiança. Validação no Codex nativo do Windows ainda pendente.
-- A ideia dos vínculos vem do Sema. A distribuição opt-in, pacote local e separação do adaptador seguem a ideia do Retoma. Nenhum dos projetos originais foi alterado ou é dependência deste piloto.
+- 32 CLI and integration tests: 24 from the previous review and 8 additional tests. They confirm local installation and removal, no duplication, preservation of other hooks, refusal to alter ambiguous configuration, encoded Windows paths, example generation, events that allow or block completion, and Harness/OpenCode bridges on simulated hosts.
+- Installation inspection checks files and configuration without reading or changing trust state. The real cloud Codex process test stopped before the session began because of a read-only filesystem and an untrusted project. Approval was not silently omitted. Trust was not granted. Native Windows Codex validation remained pending.
+- The link concept comes from Sema. Opt-in distribution, the local package, and adapter separation follow the Retoma concept. Neither original project was modified or is a dependency of this pilot.

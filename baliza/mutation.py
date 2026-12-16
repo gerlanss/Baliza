@@ -1,4 +1,4 @@
-"""Mutações dirigidas a fronteiras alteradas. O plano nunca executa o projeto."""
+"""Mutations targeting changed boundaries. The plan never executes the project."""
 import ast
 from collections import defaultdict
 from difflib import SequenceMatcher
@@ -44,7 +44,7 @@ def _positions(text):
 
 
 def _operator(positions, left, right):
-    """A AST do Python usa bytes. A mutação precisa do deslocamento em caracteres."""
+    """Python AST uses bytes. Mutation needs character offsets."""
     if left.end_lineno != right.lineno:
         return None
     lines, pos = positions
@@ -77,7 +77,7 @@ def _sites(path, text):
             x,y=match.span()
             prefix=src.code[max(0,x-180):x]
             suffix=src.code[y:y+80]
-            # Evite parâmetros de tipo, tags JSX, operadores de deslocamento e setas.
+            # Avoid type parameters, JSX tags, shift operators and arrows.
             if (not re.search(r"[\w$)\]]\s*$",prefix) or not re.match(r"\s*[-+(\w$]",suffix)
                     or not re.search(r"\b(?:if|return|while)\b|[=(?:&|]",prefix.split("\n")[-1])):
                 continue
@@ -88,7 +88,7 @@ def _sites(path, text):
 
 
 def _related(project,path,fn):
-    """Apenas testes com chamada à função, direta ou por um chamador conhecido."""
+    """Only tests that call the function directly or through a known caller."""
     result=set()
     def callers(file,name):
         return [r for r in project.incoming.get(file,()) if r["target"]==name]
@@ -137,7 +137,7 @@ def _body(statements, *, stop_at_dispatch=False):
 
 
 def _requests(cls):
-    """Somente chamadas literais em métodos de teste do unittest."""
+    """Only literal calls in unittest test methods."""
     if not any(isinstance(b, ast.Name) and b.id == "TestCase"
                or isinstance(b, ast.Attribute) and b.attr == "TestCase"
                and isinstance(b.value, ast.Name) and b.value.id == "unittest" for b in cls.bases):
@@ -153,7 +153,7 @@ def _requests(cls):
 
 
 def _guards(branch, positions):
-    """Prefira limites que comparam dados armazenados com uma quantidade ou cálculo."""
+    """Prefer bounds comparing stored data with a quantity or calculation."""
     for node in _body(branch.body, stop_at_dispatch=True):
         if not isinstance(node, ast.If) or not any(isinstance(s, ast.Raise) for s in node.body):
             continue
@@ -174,7 +174,7 @@ def _guards(branch, positions):
 
 
 def _http_links(project, selected):
-    """A suíte é uma hipótese de alcance. Só a mutação executada mede detecção."""
+    """The suite is a reachability hypothesis. Only an executed mutation measures detection."""
     names = {"route", "handle_api"}
     sources = {p for name in names for p, _ in project.symbols.get(name, ())
                if p.endswith(".py") and not _TEST.search(p)}
@@ -221,7 +221,7 @@ def _http_links(project, selected):
 
 
 def _alternatives(text,start,token):
-    """Além da igualdade, desloque em uma unidade um limiar inteiro em centavos."""
+    """In addition to equality, shift an integer threshold in cents by one."""
     yield token,_SWAP[token]
     if not re.search(r"(?i)\b\w*(?:cents|centavos)\s*$",text[max(0,start-96):start]):
         return
@@ -239,11 +239,11 @@ def _alternatives(text,start,token):
 def plan(project, args):
     root=project.root
     if not (root/".git").exists():
-        raise ValueError("a mutação requer uma raiz Git e uma base")
+        raise ValueError("mutation requires a Git root and a base revision")
     paths,ref=scope(root,args.base,False)
     if args.file:
         if args.file not in project.records:
-            raise ValueError("arquivo fora do índice")
+            raise ValueError("file is outside the index")
         paths &= {args.file}
     selected=sorted(p for p in paths if p in project.records and not _TEST.search(p)
                     and p.endswith((".py",".ts",".js",".tsx",".jsx",".mjs",".cjs",".mts",".cts"))
@@ -305,7 +305,7 @@ def plan(project, args):
                 elif not http and len(result["candidates"])>=args.limit:
                     return result
     if python:
-        # Reordene apenas os espaços Python, preservando a seleção das outras linguagens.
+        # Reorder only Python slots, preserving other language selections.
         best = iter(row for _, row in python)
         result["candidates"] = [next(best) if row["path"].endswith(".py") else row
                                 for row in result["candidates"]]
@@ -381,7 +381,7 @@ def execute(project, result, timeout):
 
 def report(args):
     if not 1<=args.limit<=20 or not 1<=args.timeout<=180:
-        raise ValueError("use 1 a 20 mutações e orçamento de 1 a 180 segundos")
+        raise ValueError("use 1 to 20 mutations and a budget of 1 to 180 seconds")
     project=Project(args.root,persist=False)
     result=plan(project,args)
     result.update(status="preview",timeout=args.timeout)
@@ -390,10 +390,10 @@ def report(args):
     for row in result["candidates"]:
         row.pop("offset")
     if args.format=="text":
-        print(f"{result['status']} · {len(result['candidates'])} mutações · {result['unlinked']} sem teste associado")
+        print(f"{result['status']} · {len(result['candidates'])} mutations · {result['unlinked']} without an associated test")
         for row in result["candidates"]:
             print(f"{row['path']}:{row['line']} · {row['name']} · "
-                  f"{row['original']} → {row['replacement']} · {row.get('result','não executada')}")
+                  f"{row['original']} → {row['replacement']} · {row.get('result','not run')}")
     else:
         print(json.dumps(result,ensure_ascii=True,separators=(",",":")))
     if args.run and (result["status"]!="completed" or any(

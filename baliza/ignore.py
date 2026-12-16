@@ -32,7 +32,7 @@ def _run(args, *, data=None, cwd=None):
         return subprocess.run(args, input=data, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, cwd=cwd, env=env, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ValueError("não foi possível verificar as regras de exclusão do Git") from exc
+        raise ValueError("could not verify Git exclusion rules") from exc
 
 
 def ignore_paths(root, paths):
@@ -48,10 +48,10 @@ def ignore_paths(root, paths):
     def check(prefix):
         result = _run([*prefix, "check-ignore", "--no-index", "-z", "--stdin"], data=raw, cwd=root)
         if result.returncode not in (0, 1) or (result.stdout and not result.stdout.endswith(b"\0")):
-            raise ValueError("não foi possível verificar as regras de exclusão do Git")
+            raise ValueError("could not verify Git exclusion rules")
         ignored = {os.fsdecode(item) for item in result.stdout.split(b"\0") if item}
         if not ignored.issubset(paths):
-            raise ValueError("resposta inválida ao verificar as regras de exclusão do Git")
+            raise ValueError("invalid response while checking Git exclusion rules")
         return ignored
 
     if repo:
@@ -61,5 +61,5 @@ def ignore_paths(root, paths):
     with TemporaryDirectory(prefix="baliza-ignore-") as temp:
         created = _run(["git", "-c", "init.templateDir=", "init", "--bare", "-q", temp])
         if created.returncode:
-            raise ValueError("não foi possível verificar as regras de exclusão do Git")
+            raise ValueError("could not verify Git exclusion rules")
         return check(["git", "--git-dir", temp, "--work-tree", str(root), "-C", str(root)])

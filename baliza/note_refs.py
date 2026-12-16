@@ -1,4 +1,4 @@
-"""Referências locais em comentários manuais. Só consulta os arquivos do índice."""
+"""Local references in manual comments. Consults only indexed files."""
 import ast
 import io
 import posixpath
@@ -36,7 +36,7 @@ def _generated(text):
 
 
 def _python(text):
-    # O AST distingue docstrings de dados. Os tokens preservam linhas e escapes literais.
+    # The AST distinguishes docstrings from data. Tokens preserve lines and literal escapes.
     docs = {}
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -81,7 +81,7 @@ def _references(notes):
                 example = True
             if fenced or example or len(part) > 1024 or not _EXT.search(part) or _EXAMPLE.search(part):
                 continue
-            # Delimitadores inteiros impedem aproveitar o sufixo de uma URL, glob ou caminho absoluto.
+            # Complete delimiters prevent reusing the suffix of a URL, glob, or absolute path.
             explicit = bool(_ROOT.search(part))
             for token in part.split():
                 ref = token.lstrip("(`").rstrip(".,;:)`")
@@ -104,7 +104,7 @@ def _target(path, ref, explicit, folders, current, removed):
                 return
             ref = sibling
         elif removed is None and posixpath.dirname(sibling) in folders:
-            return  # Nome solto pode ser relativo à raiz ou ao arquivo.
+            return  # An unqualified name can be relative to the root or the file.
     elif removed is None and "/" not in ref and not explicit:
         return
     if not _safe(ref) or ref.casefold() in current:
@@ -116,7 +116,7 @@ def _target(path, ref, explicit, folders, current, removed):
 
 
 def stale(project, prior=None):
-    """Com histórico, só aponte destinos efetivamente removidos. Nunca altere o texto."""
+    """With history, identify only destinations actually removed. Never alter the text."""
     if project.skipped or prior is not None and prior.skipped:
         return []
     removed = None

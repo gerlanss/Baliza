@@ -1,4 +1,4 @@
-"""O custo estimado aponta referências estáticas, nunca mede nem executa SQL."""
+"""Estimated cost points to static references and never measures or executes SQL."""
 import ast
 import json
 from textwrap import dedent

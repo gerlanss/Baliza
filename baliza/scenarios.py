@@ -1,4 +1,4 @@
-"""Entradas observadas em chamadas de testes. Não executa o projeto nem mede cobertura."""
+"""Inputs observed in test calls. Does not execute the project or measure coverage."""
 import ast
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
@@ -53,7 +53,7 @@ def _guard(guards, name, value, *, other=False):
 
 
 class _Token(str):
-    """Grupos balanceados são um único token para separar argumentos e instruções."""
+    """Balanced groups are one token for separating arguments and statements."""
 
 
 def _tokens(text):
@@ -114,7 +114,7 @@ def _end(tokens, start):
 
 
 def _js_value(expr, env, helpers):
-    """Gramática fechada de dados de teste. None significa valor desconhecido."""
+    """Closed grammar for test data. None means an unknown value."""
     if not expr or len(expr) > 96:
         return None
     if "as" in expr:
@@ -172,7 +172,7 @@ def _js_value(expr, env, helpers):
 
 
 def _function(tokens, i):
-    """Declarações e arrows de módulo, com parâmetros posicionais simples."""
+    """Module declarations and arrows with simple positional parameters."""
     name = tokens[i+1]
     if not _NAME.fullmatch(name):
         return
@@ -265,7 +265,7 @@ _SUM = re.compile(
 
 
 def _positive_filter(expr, origin, field, value):
-    """O filtro deve ler o próprio campo somado, antes da transformação das parcelas."""
+    """The filter must read the summed field itself before transforming the parts."""
     tag, amount = re.escape(field), re.escape(value)
     return bool(re.fullmatch(
         rf"{re.escape(origin)}\.filter\(\(?({_ID})\)?=>(?:\1\.{tag}&&)?\1\.{amount}>0\)"
@@ -274,7 +274,7 @@ def _positive_filter(expr, origin, field, value):
 
 
 def _cent_rule(fn, body):
-    """Somas de duas partições complementares ligadas ao total na mesma escala."""
+    """Sums of two complementary partitions linked to a total at the same scale."""
     params = fn["params"]
     if len(params) < 2 or "reduce" not in body or "round" not in _flat(body):
         return
@@ -318,7 +318,7 @@ def _js_production(tokens):
         if rule := _cent_rule(fn, body):
             fn["sum"] = rule
             rules[fn["name"]] = (rule, fn["params"])
-    # Um repasse local simples pode preparar os mesmos campos antes de chamar a regra.
+    # A simple local wrapper can prepare the same fields before calling the rule.
     for fn, body in functions:
         if rules and "sum" not in fn:
             for i, word in enumerate(body[:-1]):
@@ -345,7 +345,7 @@ def _js_production(tokens):
 
 
 class _Samples:
-    """Limite também a expansão de laços aninhados e de valores reutilizados."""
+    """Also bound expansion of nested loops and reused values."""
     def __init__(self):
         self.budget = 40000
         self.calls = []
@@ -356,7 +356,7 @@ class _Samples:
             raise ValueError
 
     def store(self, value):
-        # Só comparar categorias. Evite guardar no cache os textos fornecidos pelos testes.
+        # Compare categories only. Do not cache text supplied by tests.
         self.spend(1)
         if isinstance(value, dict):
             return {key: self.store(item) for key, item in value.items()}
@@ -494,7 +494,7 @@ def _py_value(node, env):
 
 
 def _computed_guards(node, params):
-    """Relacione o primeiro cálculo puro aos argumentos originais, sem avaliar a função."""
+    """Relate the first pure calculation to original arguments without evaluating the function."""
     if node.decorator_list:
         return []
     body = node.body[1:] if ast.get_docstring(node) is not None else node.body
@@ -506,8 +506,8 @@ def _computed_guards(node, params):
     if not body or not isinstance(body[0], (ast.If, ast.Return)):
         return []
     predicate = body[0].test if isinstance(body[0], ast.If) else body[0].value
-    # Aqui importam os valores de fronteira em qualquer direção. A regra de
-    # estoque, por outro lado, exige que o ramo seja uma recusa comprovada.
+    # Here boundary values matter in either direction. The stock rule,
+    # by contrast, requires a proven rejection branch.
     result = calculation(previous, predicate) or calculation(previous, ast.UnaryOp(ast.Not(), predicate))
     if not result:
         return []
@@ -528,8 +528,8 @@ def _py_function(node):
     args.extend(x.arg for x in node.args.kwonlyargs)
     defaults.update({x.arg: _py_value(v, {}) for x, v in zip(node.args.kwonlyargs, node.args.kw_defaults)})
     guards = _computed_guards(node, args)
-    # Um parâmetro reutilizado para o resultado deixou de representar a entrada.
-    # Só a relação derivada acima conserva os argumentos originais nesse caso.
+    # A parameter reused for the result no longer represents the input.
+    # Only the derived relation above retains the original arguments in that case.
     direct = set(args) - {n.id for n in ast.walk(node)
                           if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del))}
     stack = node.body.copy()
@@ -626,7 +626,7 @@ def _test(path):
 
 
 def facts(path, text):
-    """Fatos locais para o índice. O destino de uma importação pode mudar depois."""
+    """Local index facts. An import destination can change later."""
     if not path.endswith((*_JS, ".py")) or path.endswith((".d.ts", ".d.mts", ".d.cts")):
         return {}
     test = _test(path)
@@ -651,7 +651,7 @@ def facts(path, text):
 
 
 def _relations(rule, args):
-    """Classifique os dados em centavos. Não infira qual foi o retorno da operação."""
+    """Classify data in cents. Do not infer the operation's return value."""
     items, total = args.get(rule["seq"]), args.get(rule["total"])
     group, target = rule["category"], rule["total"]
     labels = [
@@ -717,7 +717,7 @@ def _checks(fn, call):
         if kind in ("+", "-"):
             right, rule = rule
             operand = args.get(right)
-            # Não extrapole ponto flutuante, valores simbólicos ou booleanos.
+            # Do not extrapolate floating-point, symbolic or Boolean values.
             value = (_operation(value, kind, operand)
                      if type(value) is int and type(operand) is int else None)
             param, kind = f"{param} {kind} {right}", "number"
@@ -783,7 +783,7 @@ def _report(path, fn, calls, incomplete):
 
 
 def _index(project):
-    """Cruze importações resolvidas com chamadas diretas. Homônimos sem vínculo ficam de fora."""
+    """Cross resolved imports with direct calls. Exclude unrelated namesakes."""
     if hasattr(project, "_scenario_index"):
         return project._scenario_index
     functions, calls, incomplete = {}, defaultdict(list), set()
@@ -816,7 +816,7 @@ def _index(project):
 
 
 def audit(project, paths=None):
-    """Condições diretas e efeitos de estoque identificados em chamadas HTTP."""
+    """Direct conditions and stock effects identified in HTTP calls."""
     from . import stock
     selected = None if paths is None else set(paths)
     functions, calls, incomplete = _index(project)
@@ -834,7 +834,7 @@ def audit(project, paths=None):
 
 
 def untested(project, paths=None):
-    """Funções públicas com regra explícita e sem caminho conhecido a partir de um teste."""
+    """Public functions with an explicit rule and no known path from a test."""
     selected = None if paths is None else set(paths)
     functions, calls, incomplete = _index(project)
     reached = set(calls)

@@ -1,4 +1,4 @@
-"""A revisão só carrega blobs históricos depois de conferir todos os tamanhos."""
+"""Review loads historical blobs only after checking all sizes."""
 from io import BytesIO
 from pathlib import Path
 import subprocess
@@ -19,7 +19,7 @@ class GitBudget(unittest.TestCase):
         cls.addClassCleanup(temp.cleanup)
         cls.root = Path(temp.name).resolve()
         git(cls.root, "init", "-q", "--template=")
-        # Vários caminhos com o mesmo blob permitem testar 32 MiB sem criar 32 MiB em disco.
+        # Multiple paths to the same blob test 32 MiB without writing 32 MiB to disk.
         cls.large = [f"src/{i:02}.ts" for i in range(17)]
         index = []
         for paths, content in [

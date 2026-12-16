@@ -1,4 +1,4 @@
-"""Decisões locais, relações verificáveis e retomada curta para outro agente."""
+"""Local decisions, verifiable relations, and a concise handoff to another agent."""
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 import json

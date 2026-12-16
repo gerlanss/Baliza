@@ -1,4 +1,4 @@
-"""Fixtures HTTP sintéticas. Nenhuma rota ou suíte da amostra é executada."""
+"""Synthetic HTTP fixtures. No sample route or suite is executed."""
 import json
 from pathlib import Path
 from textwrap import dedent, indent
@@ -186,7 +186,7 @@ self.ok(self.client.post('/stock', {'product_id': product['id'], 'delta': 3}))
             project = snapshot(code, TEMPORARY)
             row, = validation(project, {"app.py", TEST}, "HEAD")
             self.assertEqual((row["rule"], row["line"]), ("lacuna_teste", 4))
-            self.assertIn("zerar saldo via ajuste", row["note"])
+            self.assertIn("adjust stock to zero", row["note"])
             for delta in ("-5", "compute_delta()"):
                 with self.subTest(delta=delta):
                     uncertain = code.replace("'delta': 3", "'delta': " + delta)

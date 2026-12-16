@@ -1,4 +1,4 @@
-"""Resumo optativo no rodapé. Mantém as diretivas e as linhas de origem intactas."""
+"""Optional footer summary. Preserve directives and source lines."""
 import ast
 from hashlib import sha256
 from io import BytesIO
@@ -17,7 +17,7 @@ _SCRIPT = {"TypeScript", "JavaScript"}
 def _python(data):
     encoding, _ = detect_encoding(BytesIO(data).readline)
     if encoding not in {"utf-8", "utf-8-sig", "utf8"}:
-        raise ValueError("a anotação exige um arquivo UTF-8")
+        raise ValueError("annotation requires a UTF-8 file")
     tree = ast.parse(data)
     definitions = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
     return [node.name for node in tree.body
@@ -46,11 +46,11 @@ def _exports(words, i):
 
 
 def _declarations(source, language):
-    """Só nomes no nível do módulo. A leitura lexical não certifica a sintaxe."""
-    # A sentinela precisa estar fora de literais e comentários, inclusive no EOF.
+    """Module-level names only. Lexical analysis does not certify syntax."""
+    # The sentinel must be outside literals and comments, including at EOF.
     tokens = list(_tokens(source + "\nbaliza_eof", language, 1))
     if not tokens or tokens.pop() != ("baliza_eof", source.count("\n") + 2):
-        raise ValueError("fim de arquivo ambíguo para inserir o comentário")
+        raise ValueError("ambiguous end of file for comment insertion")
     words = [word for word, _ in tokens] + [""] * 5
     stack, pairs = [], {"{": "}", "(": ")", "[": "]"}
     for i, (word, _) in enumerate(tokens):
@@ -58,7 +58,7 @@ def _declarations(source, language):
             stack.append(pairs[word])
         elif word in pairs.values():
             if not stack or stack.pop() != word:
-                raise ValueError("delimitadores inconsistentes")
+                raise ValueError("inconsistent delimiters")
         elif not stack:
             if language in _SCRIPT:
                 if word == "export" and (not i or words[i-1] not in {".", "?."}):
@@ -74,19 +74,23 @@ def _declarations(source, language):
                 if words[j] in {"fn", "struct", "enum", "trait", "type"}:
                     yield words[j+1]
     if stack:
-        raise ValueError("delimitadores incompletos")
+        raise ValueError("incomplete delimiters")
 
 
-def _summary(verb, names):
+def _summary(verb, names, *, language="pt"):
     names = list(dict.fromkeys(n for n in names if _NAME.fullmatch(n.removesuffix(" (padrão)"))))
     for count in range(min(8, len(names)), 0, -1):
         parts = names[:count]
+        if language == "en":
+            parts = [name.removesuffix(" (padrão)") + " (default)"
+                     if name.endswith(" (padrão)") else name for name in parts]
         if len(names) > count:
-            parts.append(f"mais {len(names) - count}")
-        listed = ", ".join(parts[:-1]) + " e " + parts[-1] if len(parts) > 1 else parts[0]
+            parts.append(f"{len(names) - count} more" if language == "en" else f"mais {len(names) - count}")
+        joiner = " and " if language == "en" else " e "
+        listed = ", ".join(parts[:-1]) + joiner + parts[-1] if len(parts) > 1 else parts[0]
         if len(listed) <= 70:
             return f"{verb} {listed}."
-    raise ValueError("sem declarações adequadas para um resumo curto")
+    raise ValueError("no suitable declarations for a short summary")
 
 
 def _line(prefix, summary):
@@ -95,7 +99,7 @@ def _line(prefix, summary):
 
 
 def _python_role(source, names):
-    # Não reproduza literais da aplicação. Só documente a primeira instrução do ramo.
+    # Do not reproduce application literals. Document only the first branch statement.
     functions = [node for node in ast.parse(source).body
                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
     local = {node.name for node in functions} - names
@@ -132,7 +136,7 @@ def _python_role(source, names):
 
 
 def _refusal(words, branch):
-    """Aceite ok literal, sem sobrescrita por outra chave ou operador de expansão."""
+    """Accept literal ok without an overwrite from another key or spread operator."""
     if (words[branch:branch+5] != ["return", "{", "ok", ":", "false"]
             or words[branch+5] not in {",", "}"}):
         return False
@@ -146,7 +150,7 @@ def _refusal(words, branch):
 
 
 def _role(source, language, names):
-    """Ramo de recusa, operação observada ou delegação entre funções da mesma fonte."""
+    """Rejection branch, observed operation, or delegation between functions in one source."""
     if len(source) > 256 * 1024 or not names:
         return
     exports = {n.removesuffix(" (padrão)") for n in names}
@@ -161,7 +165,7 @@ def _role(source, language, names):
     choices = []
 
     def offer(rank, line, fact):
-        # Não atribua uma operação de função interna à função que a contém.
+        # Do not attribute a nested function's operation to its containing function.
         matches = [s["name"] for s in functions if s["line"] <= line <= s["end"]]
         if len(matches) == 1 and matches[0] in exports:
             note = f"{matches[0]} {fact}."
@@ -204,16 +208,36 @@ def _role(source, language, names):
         return min(choices)[2]
 
 
-def annotate(path: str, data: bytes, *, responsibility=False) -> bytes:
-    """Insere ou atualiza uma linha gerenciada sem reformatar o arquivo."""
+def _english(summary):
+    """Translate only generated wording; identifiers and conditions stay intact."""
+    for old, new in (
+        ("lança exceção se ", "raises an exception if "),
+        ("retorna False se ", "returns False if "),
+        ("retorna ok=false se ", "returns ok=false if "),
+        ("lança erro se ", "throws an error if "),
+        ("agrupa operações em ", "groups operations in "),
+        ("chama ", "calls "),
+        ("usa ", "uses "),
+    ):
+        match = re.match(r"^([\w$]+) " + re.escape(old), summary)
+        if match:
+            return match.group(1) + " " + new + summary[match.end():]
+    raise ValueError("unsupported generated role summary")
+
+
+def annotate(path: str, data: bytes, *, responsibility=False, language="pt") -> bytes:
+    """Insert or update one managed line without reformatting the file."""
+    if language not in {"pt", "en"}:
+        raise ValueError("unsupported documentation language")
+    doc_language = language
     language = LANGUAGES.get(PurePosixPath(path).suffix.lower())
     if language not in _SCRIPT | {"Python", "Go", "Rust"}:
-        raise ValueError(f"anotação indisponível para {path}")
+        raise ValueError(f"annotation unavailable for {path}")
     text = data.decode("utf-8-sig")
     if ("\x00" in text or re.search(r"\r(?!\n)", text) or _GENERATED.search(text[:1024])
             or path.lower().endswith((".d.ts", ".d.mts", ".d.cts", ".min.js"))
             or "sourceMappingURL=" in text):
-        raise ValueError(f"arquivo binário, gerado ou incompatível para anotação em {path}")
+        raise ValueError(f"binary, generated, or incompatible file for annotation at {path}")
     prefix = "#" if language == "Python" else "//"
     newline = "\r\n" if "\r\n" in text else "\n"
     ending = newline if text.endswith("\n") else ""
@@ -221,19 +245,23 @@ def annotate(path: str, data: bytes, *, responsibility=False) -> bytes:
     if _MARK in text:
         before, sep, footer = text.removesuffix(ending).rpartition("\n")
         if not sep or text.count(_MARK) != 1 or footer != _line(prefix, footer.partition("] ")[2]):
-            raise ValueError(f"anotação editada, movida ou duplicada em {path}")
+            raise ValueError(f"annotation edited, moved, or duplicated at {path}")
         source = before + sep
     elif not ending:
         source += newline
     try:
         names = list(_python(data) if language == "Python" else _declarations(source, language))
         summary = _role(source, language, names) if responsibility else None
+        if summary and doc_language == "en":
+            summary = _english(summary)
         if not summary:
-            summary = _summary("O módulo define" if language == "Python" else "Exporta", names)
+            verb = ("The module defines" if language == "Python" else "Exports") if doc_language == "en" else (
+                "O módulo define" if language == "Python" else "Exporta")
+            summary = _summary(verb, names, language=doc_language)
         codec = "utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8"
         updated = (source + _line(prefix, summary) + ending).encode(codec)
         if language == "Python" and ast.dump(ast.parse(data)) != ast.dump(ast.parse(updated)):
-            raise ValueError(f"anotação alteraria a estrutura Python em {path}")
+            raise ValueError(f"annotation would change Python structure at {path}")
         return updated
     except (SyntaxError, RecursionError) as exc:
-        raise ValueError(f"código inválido para anotação em {path}") from exc
+        raise ValueError(f"invalid code for annotation at {path}") from exc

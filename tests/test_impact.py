@@ -1,4 +1,4 @@
-"""Vínculos locais e indiretos sem executar o projeto analisado."""
+"""Local and indirect links without executing the analyzed project."""
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -167,7 +167,7 @@ class Impact(unittest.TestCase):
         self.assertEqual(data["target"]["path"], "stock/book.py")
         self.assertGreater(data["totals"]["tests"], 1)
         self.assertEqual(len(data["tests"]), 1)
-        self.assertIn("1 de ", render(data))
+        self.assertIn("1 of ", render(data))
 
     def test_indirect_consumer_with_conflicting_literal_is_excluded(self):
         self.put("orders/__init__.py", """\
@@ -208,7 +208,7 @@ class Impact(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 self.query(**kwargs)
         self.assertEqual(self.query()["skipped"], 1)
-        self.assertIn("Análise parcial", render(self.query()))
+        self.assertIn("Partial analysis", render(self.query()))
 
     def test_cli_and_cached_results_refresh_after_alias_change(self):
         argv = ["--root", str(self.root), "impact", "orders/moves.py", "--symbol", "dispatch"]

@@ -53,7 +53,7 @@ for (let n=1;n<=5;n++) {
   await hooks["tool.execute.after"](shell,output);
   assert.equal(output.output.includes(terminalNotice),n===3);
 }
-await assert.rejects(hooks["tool.execute.before"](shell,shell),/Listagem repetida/);
+await assert.rejects(hooks["tool.execute.before"](shell,shell),/Repeated listing/);
 await hooks["tool.execute.before"](shell,{args:{command:"npm test"}});
 await hooks.event({event:{type:"session.idle",properties:{sessionID:"terminal"}}});
 await hooks["tool.execute.before"](shell,shell);
@@ -69,7 +69,7 @@ for (let n=0;n<6;n++) {
   assert.equal(output.output.includes(terminalNotice), n===3);
 }
 for (const input of globs) {
-  await assert.rejects(hooks["tool.execute.before"](input,input),/Listagem repetida/);
+  await assert.rejects(hooks["tool.execute.before"](input,input),/Repeated listing/);
 }
 await hooks["tool.execute.after"]({sessionID:"files",tool:"read",args:{filePath:"src/index.js"}},{output:"const x=1"});
 await hooks["tool.execute.before"](globs[0],globs[0]);

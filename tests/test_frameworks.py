@@ -1,4 +1,4 @@
-"""Identificação de frameworks e rotas só a partir de fontes em memória."""
+"""Framework and route detection only from in-memory sources."""
 import unittest
 
 from baliza.frameworks import detect, routes

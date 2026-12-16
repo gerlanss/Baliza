@@ -1,4 +1,4 @@
-"""Indícios de custo. Nenhuma consulta é executada ou copiada para o índice."""
+"""Cost signals. No query is executed or copied into the index."""
 import ast
 from collections import ChainMap, defaultdict
 import re
@@ -47,7 +47,7 @@ def _depth(node, parents):
                 or isinstance(parent, ast.While) and node is parent.test):
             depth += 1
         if isinstance(parent, _COMP):
-            # A primeira fonte de uma compreensão é avaliada apenas uma vez.
+    # The first source of a comprehension is evaluated only once.
             first = parent.generators[0]
             if node is not first or child is not first.iter:
                 depth += 1
@@ -65,7 +65,7 @@ def _column(node, variable):
 
 
 def _searches(nodes):
-    """Reconheça a escolha explícita de um único registro, não qualquer filtro."""
+    """Recognize explicit selection of a single record, not just any filter."""
     for n in nodes:
         if isinstance(n, ast.Call) and name_of(n.func) == "next" and n.args:
             expr = n.args[0]
@@ -125,7 +125,7 @@ def _filters(fn, nodes, reads):
         return {}
     compared = {field for n in nodes if isinstance(n, ast.Constant)
                 for field in _FILTER.findall(literal(n) or "")}
-    # A assinatura sozinha não comprova que o parâmetro é usado na consulta.
+    # The signature alone does not prove the parameter is used in the query.
     values = [call.args[1] for call in reads if len(call.args) == 2]
     bindings = {v.id + ".append" for v in values if isinstance(v, ast.Name)}
     values.extend(n.args[0] for n in nodes if isinstance(n, ast.Call)
@@ -135,7 +135,7 @@ def _filters(fn, nodes, reads):
 
 
 def _repeated(body, sql, active=()):
-    """Mesma leitura e argumentos num trecho linear da mesma transação."""
+    """The same read and arguments in a linear section of the same transaction."""
     active = set(active)
     seen = {}
     for stmt in body:
@@ -191,7 +191,7 @@ def _returns_rows(nodes, assigned):
 
 
 def _projections(nodes, assigned, shadowed, reads):
-    """Propague colunas renomeadas uma vez, inclusive ao montar dicionários."""
+    """Propagate renamed columns once, including when constructing dictionaries."""
     assignments = defaultdict(dict)
     output = defaultdict(dict)
     for name, expr in assigned.items():
@@ -291,7 +291,7 @@ def _inspect(fn):
 
 
 def facts(tree, path, *, ops=None):
-    """Metadados JSON de consultas. Não grave SQL, parâmetros ou corpos de função."""
+    """JSON query metadata. Do not store SQL, parameters, or function bodies."""
     result = {}
     if any(isinstance(n, (*_FOR, ast.While, ast.With, ast.If, ast.Try, ast.Expr))
            and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)) for n in tree.body):
@@ -311,7 +311,7 @@ def facts(tree, path, *, ops=None):
 
 
 def _resolve(man, index, path, name):
-    """Siga imports explícitos e reexportações de topo, sem procurar homônimos."""
+    """Follow explicit imports and top-level re-exports without seeking namesakes."""
     record = index.get(path)
     if not record or record.get("error"):
         return None
@@ -390,7 +390,7 @@ def _findings(man, index, path, record):
 
 
 def analyze(man, index, *, previous=None):
-    """Com base, mostre só ocorrências adicionais nos arquivos comparáveis."""
+    """With a baseline, show only additional occurrences in comparable files."""
     rows = []
     old_index = ChainMap(previous, index) if previous is not None else None
     for path in (previous if previous is not None else index):

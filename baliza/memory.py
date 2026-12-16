@@ -1,4 +1,4 @@
-"""Memória opcional de consultas em texto. Só persistem hashes e expiração."""
+"""Optional memory of text queries. Only hashes and expiration are persisted."""
 import json
 import os
 import sqlite3

@@ -1,4 +1,4 @@
-"""Referências diretas entre fontes do mesmo índice, sem executar o projeto."""
+"""Direct references among sources in the same index, without running the project."""
 import ast
 from html.parser import HTMLParser
 import posixpath
@@ -8,8 +8,8 @@ from .portable import _TEST, _WEB
 
 
 def _modules(paths):
-    # Uma pasta por chave permite consultar "from pacote import a, b, ..." em
-    # tempo proporcional à lista de nomes, sem procurar em todas as fontes.
+    # One folder per key allows querying "from package import a, b, ..." in
+    # time proportional to the name list without searching every source.
     folders = {}
     for path in paths:
         if path.endswith(".py"):
@@ -25,11 +25,11 @@ def _resolve(folders, bases, names=(None,)):
         folder, _, name = base.rpartition("/")
         modules = folders.get(folder, {}).get(name, ())
         if len(modules) > 1:
-            return  # Arquivo e pacote homônimos.
+            return  # File and package with the same name.
         package = not modules or modules[0].endswith("/__init__.py")
         roots.append((modules, folders.get(base, {}) if package else {}))
     for name in names:
-        # O submódulo só substitui o __init__ da própria raiz.
+        # A submodule replaces only the __init__ of its own root.
         matches = [p for modules, children in roots for p in children.get(name, modules)]
         if len(matches) == 1:
             yield matches[0]
@@ -105,12 +105,12 @@ def _html(path, text):
         parser.feed(text)
         parser.close()
     except (AssertionError, ValueError):
-        pass  # Preserve os apontadores completos antes da marcação inválida.
+        pass  # Preserve complete pointers before the invalid marker.
     return parser.paths
 
 
 def graph(project) -> dict[str, dict]:
-    """Os testes são importadores diretos, separados dos demais consumidores."""
+    """Tests are direct importers, separated from other consumers."""
     links = {p: dict(imports=[], used_by=[], tests=[]) for p in sorted(project.records)}
     folders = _modules(links)
     for path, row in links.items():

@@ -1,4 +1,4 @@
-"""Integração local explícita. O planejamento não escreve arquivos nem executa comandos."""
+"""Explicit local integration. Planning does not write files or run commands."""
 from base64 import b64decode, b64encode
 import ast
 from difflib import unified_diff
@@ -33,7 +33,7 @@ class IntegrationError(ValueError):
 
 
 def _choose(project, args, checks):
-    """Poucas intervenções por lote. O agente recebe os casos pendentes no relatório."""
+    """Few interventions per batch. The agent receives pending cases in the report."""
     from .refactor import candidates
     if args.undo or args.extract or args.annotate or not args.auto:
         return
@@ -51,7 +51,7 @@ def _choose(project, args, checks):
             except (OSError, ValueError):
                 continue
             args.extract.append(move)
-    # Só documente pontos de entrada compartilhados. Evite adicionar ruído em cada arquivo.
+    # Document only shared entry points. Avoid adding noise to every file.
     callers = {p: {r["path"] for r in uses if r["path"] != p}
                for p, uses in project.incoming.items()}
     owners = {r["path"] for item in review.audit(project) if item["rule"] == "regra_repetida_na_interface"
@@ -87,11 +87,11 @@ def _validate(root, checks):
 def _file(root, name):
     if (not isinstance(name, str) or re.search(r"[:\x00-\x1f]|[. ](?:/|$)", name)
             or re.search(r"(?i)(^|/)(con|prn|aux|nul|com\d|lpt\d)([./]|$)", name)):
-        raise ValueError(f"caminho inválido para edição: {name!r}")
+        raise ValueError(f"invalid edit path: {name!r}")
     path = safe(root, name)
     if path.exists() and (path.stat().st_nlink != 1 or path.stat().st_size >
                           (MAX_RECORD if name == RECEIPT else MAX_FILE)):
-        raise ValueError(f"arquivo vinculado ou grande demais para editar: {name}")
+        raise ValueError(f"linked file or file too large to edit: {name}")
     return path
 
 
@@ -101,7 +101,7 @@ def _read(root, name):
 
 
 def _sources(project, selections, moves, *, undo=False):
-    """São elegíveis apenas entradas do índice ou os novos módulos irmãos explícitos."""
+    """Only indexed entries or explicit new sibling modules are eligible."""
     root = project.root
     names = set(selections)
     destinations = set()
@@ -109,12 +109,12 @@ def _sources(project, selections, moves, *, undo=False):
     for origin, symbol, target in moves:
         module = PurePosixPath(target).with_suffix("").as_posix().casefold()
         if origin in destinations or module in stems:
-            raise ValueError("extrações encadeadas ou destinos repetidos")
+            raise ValueError("chained extractions or duplicate destinations")
         stems.add(module)
         names.update((origin, target))
         destinations.add(target)
     if len(names) > 100:
-        raise ValueError("revise até 100 arquivos por aplicação")
+        raise ValueError("review at most 100 files per application")
     manifest = None
     if any(name.endswith(".py") for name in names) and safe(root, "architecture.json").exists():
         manifest = load(root)
@@ -125,25 +125,25 @@ def _sources(project, selections, moves, *, undo=False):
         if (any(part.startswith(".") or part.lower() in {"migrations", "vendor", "generated"}
                 for part in parts) or name.casefold() in used
                 or (manifest and name in manifest.exclude)):
-            raise ValueError(f"arquivo excluído ou ambíguo: {name}")
+            raise ValueError(f"excluded or ambiguous file: {name}")
         used.add(name.casefold())
         if name in destinations and not undo:
             if not p.parent.is_dir() or any(f.name.casefold() == p.stem.casefold()
                     or f.name.casefold().startswith(p.stem.casefold() + ".") for f in p.parent.iterdir()):
-                raise ValueError(f"destino já existe ou há colisão de módulos: {name}")
+                raise ValueError(f"destination already exists or module names collide: {name}")
         elif name not in project.records:
-            raise ValueError(f"fonte não indexada: {name}")
+            raise ValueError(f"source is not indexed: {name}")
     for origin, symbol, target in moves:
         if (PurePosixPath(origin).parent != PurePosixPath(target).parent
                 or origin.endswith((".d.ts", ".min.js"))
                 or _GENERATED.search(project.files[origin][:1024])):
-            raise ValueError(f"extração impedida para {origin}. Confira a pasta e se a fonte é gerada.")
+            raise ValueError(f"extraction blocked for {origin}. Check the folder and whether the source is generated.")
         if origin.endswith(".py"):
             folder = PurePosixPath(origin).parent
             if folder.parts and f"{folder}/__init__.py" not in project.records:
-                raise ValueError(f"extração Python em subpasta exige um pacote com __init__.py: {folder}")
+                raise ValueError(f"Python extraction in a subfolder requires a package with __init__.py: {folder}")
             if manifest and not manifest.match(origin):
-                raise ValueError(f"declare o módulo Python antes de extrair: {origin}")
+                raise ValueError(f"declare the Python module before extraction: {origin}")
     return sorted(names)
 
 
@@ -151,23 +151,23 @@ def _lines(data):
     return len(data.decode("utf-8-sig").splitlines()) if data else 0
 
 
-def _transform(before, selections, moves, *, responsibility=True):
-    # Também usado para reproduzir a operação antes de aceitar um recibo de undo.
+def _transform(before, selections, moves, *, responsibility=True, language="pt"):
+    # Also used to reproduce the operation before accepting an undo receipt.
     after = before.copy()
     for origin, symbol, target in moves:
         if after[target] is not None or not after[origin]:
-            raise ValueError("esperada uma origem existente e um destino novo")
+            raise ValueError("expected an existing source and a new destination")
         after[origin], after[target] = extract(origin, after[origin], symbol, target)
     managed = [p for p, _, _ in moves if b"baliza:doc" in before[p]]
     for path in dict.fromkeys([*selections, *managed]):
         if not after[path]:
-            raise ValueError(f"fonte vazia: {path}")
-        after[path] = annotate(path, after[path], responsibility=responsibility)
+            raise ValueError(f"empty source: {path}")
+        after[path] = annotate(path, after[path], responsibility=responsibility, language=language)
     for name, data in after.items():
         if not data or len(data) > MAX_FILE:
-            raise ValueError(f"resultado não analisável: {name}")
+            raise ValueError(f"result cannot be analyzed: {name}")
         if _lines(data) > max(LIMIT, _lines(before[name])):
-            raise ValueError(f"a operação agravaria o excesso de linhas em {name}")
+            raise ValueError(f"the operation would worsen the excess line count in {name}")
     return after
 
 
@@ -191,7 +191,7 @@ def _receipt(raw):
             or any(not isinstance(p, str) for p in record["annotate"])
             or any(not isinstance(m, list) or len(m) != 3 or not all(isinstance(x, str) for x in m)
                    for m in record["extract"])):
-        raise ValueError("registro de integração incompatível")
+        raise ValueError("incompatible integration record")
     return record
 
 
@@ -201,36 +201,37 @@ def _plan(project, args, raw):
     before = {p: _read(root, p) for p in names}
     for p, data in before.items():
         if data is not None and data.decode("utf-8-sig") != project.files.get(p):
-            raise ValueError(f"arquivo mudou durante a leitura: {p}")
-    after = _transform(before, args.annotate, args.extract)
+            raise ValueError(f"file changed during reading: {p}")
+    language = getattr(args, "language", "pt")
+    after = _transform(before, args.annotate, args.extract, language=language)
     if after:
         files = {**project.files, **{p: b.decode("utf-8-sig") for p, b in after.items()}}
         if (len(files) > MAX_FILES or
                 sum(len(after[p]) if p in after else (root/p).stat().st_size for p in files) > MAX_BYTES):
-            raise ValueError("índice parcial. Revise scan --json e o tamanho do projeto antes de editar fontes.")
+            raise ValueError("partial index. Review scan --json and project size before editing sources.")
         final = Project(root, snapshot=(files, project.skipped), reuse=project)
         for origin, _, target in args.extract:
             if not origin.endswith(".py") and not any(i["path"] == target for i in final.by_file[origin]):
-                raise ValueError(f"não foi possível resolver a importação de {target}")
+                raise ValueError(f"could not resolve the import of {target}")
     else:
         final = project
     overview = final.overview()
     pressure = audit(final)
     before[MAP] = _read(root, MAP)
     checked_map(before[MAP])
-    after[MAP] = generate(final, overview, pressure)
+    after[MAP] = generate(final, overview, pressure, language=language)
     if before[MAP] is not None and b"\r\n" in before[MAP]:
         after[MAP] = after[MAP].replace(b"\n", b"\r\n")
     if before != after:
         if raw is not None:
             _receipt(raw)
-        entry = dict(format="baliza/integrate/1", documentation="0.9.0",
+        entry = dict(format="baliza/integrate/1", documentation="1.0.0-en" if language == "en" else "0.9.0",
                      annotate=args.annotate, extract=args.extract,
                      before={k: _encode(v) for k, v in before.items()},
                      after={k: _stamp(v) for k, v in after.items()})
         after[RECEIPT] = encoded(entry)
         if len(after[RECEIPT]) > MAX_RECORD:
-            raise ValueError("lote grande demais para reversão local. Divida a integração.")
+            raise ValueError("batch is too large for local rollback. Split the integration.")
     return before, after, overview, pressure
 
 
@@ -239,7 +240,7 @@ def _has_import(project, path, target):
         return any(r["path"] == target for r in project.by_file.get(path, ()))
     if not path.endswith(".py"):
         return False
-    # Considere imports Python diretos e relativos sem importar o projeto.
+    # Consider direct and relative Python imports without importing the project.
     try:
         tree = ast.parse(project.files[path])
     except (SyntaxError, RecursionError):
@@ -259,30 +260,34 @@ def _has_import(project, path, target):
 
 def _undo(project, raw):
     if not raw:
-        raise ValueError("nenhuma aplicação disponível para desfazer")
+        raise ValueError("no application is available to undo")
     row = _receipt(raw)
     names = _sources(project, row["annotate"], row["extract"], undo=True)
     if set(row["before"]) != {*names, MAP} or set(row["after"]) != {*names, MAP}:
-        raise ValueError("caminhos inesperados no registro")
+        raise ValueError("unexpected paths in the record")
     current = {p: _read(project.root, p) for p in [*names, MAP]}
     comparable = dict(current)
     for path, data in current.items():
         if path in names and data and _stamp(data)!=row["after"][path] and b"baliza:links[" in data:
-            # Uma linha de navegação pode ter surgido após o lote. O restante
-            # ainda precisa coincidir byte a byte com o recibo e a reprodução.
+            # A navigation line may have appeared after the batch. The rest
+            # must still match the receipt and reproduction byte for byte.
             from .link_note import update
             comparable[path] = data = update(path,data,{},remove=True)
         if data is None or _stamp(data) != row["after"][path]:
-            raise ValueError(f"{path} mudou após a integração. Edição preservada.")
+            raise ValueError(f"{path} changed after integration. Edit preserved.")
     for origin, _, target in row["extract"]:
         for path in project.records:
             if path != origin and _has_import(project, path, target):
-                raise ValueError(f"{path} pode depender de {target}. Revise o import antes de desfazer.")
+                raise ValueError(f"{path} may depend on {target}. Review the import before undoing.")
     original = {p: _decode(row["before"][p]) for p in names}
+    documentation = row.get("documentation")
+    if documentation not in (None, "0.9.0", "1.0.0-en"):
+        raise ValueError("unsupported documentation version")
     replay = _transform(original, row["annotate"], row["extract"],
-                        responsibility=row.get("documentation")=="0.9.0")
+                        responsibility=documentation in ("0.9.0", "1.0.0-en"),
+                        language="en" if documentation == "1.0.0-en" else "pt")
     if any(replay[p] != comparable[p] for p in names):
-        raise ValueError("não foi possível reproduzir as edições do registro")
+        raise ValueError("could not reproduce the recorded edits")
     checked_map(current[MAP])
     original[MAP] = _decode(row["before"][MAP])
     checked_map(original[MAP])
@@ -300,7 +305,7 @@ def _undo(project, raw):
 def _guard(root, expected):
     for path, data in expected.items():
         if _read(root, path) != data:
-            raise ValueError(f"{path} mudou durante a operação. Edição preservada.")
+            raise ValueError(f"{path} changed during the operation. Edit preserved.")
 
 
 def _put(root, name, data):
@@ -312,7 +317,7 @@ def _put(root, name, data):
 
 
 def _commit(root, before, after, verify, *, validate=None):
-    # Grave a cópia antes de editar. Só a descarte depois de validar a reversão.
+    # Write the copy before editing. Discard it only after validating the rollback.
     changed = [k for k in after if before[k] != after[k]]
     files = [p for p in changed if p not in {IGNORE, RECEIPT}]
     creating = [p for p in (IGNORE, RECEIPT) if p in changed and after[p] is not None]
@@ -340,7 +345,7 @@ def _commit(root, before, after, verify, *, validate=None):
             _put(root, name, None)
             written.append(name)
     except (Exception, KeyboardInterrupt) as exc:
-        # Mesmo uma exceção imprevista do validador exige desfazer o lote.
+        # Even an unexpected validator exception requires rolling back the batch.
         conflicts = []
         for name in reversed(written):
             if conflicts and name in creating:
@@ -351,27 +356,27 @@ def _commit(root, before, after, verify, *, validate=None):
             except (OSError, ValueError):
                 conflicts.append(name)
         if conflicts:
-            raise IntegrationError("conflict", "reversão parcial. Confira as edições preservadas em " +
+            raise IntegrationError("conflict", "partial rollback. Check the preserved edits in " +
                                    ", ".join(conflicts), validation) from exc
-        raise IntegrationError("rolled_back", f"operação interrompida. Lote revertido. {exc}", validation) from exc
+        raise IntegrationError("rolled_back", f"operation interrupted. Batch rolled back. {exc}", validation) from exc
     return proof
 
 
 def _apply(project, before, after, verify, *, undo, prepare=None, validate=None):
-    """Reverta só o lote escrito pela Baliza. Um comando externo pode ter outros efeitos."""
+    """Revert only the batch written by Baliza. External commands may have other effects."""
     root = project.root
     lock = safe(root, ".baliza/integrate.lock")
     lock.parent.mkdir(exist_ok=True)
     try:
         lock.touch(exist_ok=False)
     except FileExistsError as exc:
-        raise ValueError("integração em andamento ou interrompida. Confira .baliza/integrate.lock") from exc
+        raise ValueError("integration is in progress or was interrupted. Check .baliza/integrate.lock") from exc
     try:
         if read(root) != (project.files, project.skipped):
-            raise ValueError("o projeto mudou durante o planejamento. Revise a prévia novamente.")
+            raise ValueError("the project changed during planning. Review the preview again.")
         _guard(root, before)
         if not undo and preference.state(root)["status"] != "yes":
-            raise IntegrationError("preference_changed", "a escolha de integração mudou durante o planejamento")
+            raise IntegrationError("preference_changed", "the integration choice changed during planning")
         if prepare:
             prepare()
         if validate:
@@ -381,11 +386,11 @@ def _apply(project, before, after, verify, *, undo, prepare=None, validate=None)
         lock.unlink(missing_ok=True)
 
 
-def initialize(root):
-    """A primeira aceitação cria apenas o mapa reversível, sem executar código do projeto."""
+def initialize(root, *, language="pt"):
+    """The first acceptance creates only the reversible map without running project code."""
     from types import SimpleNamespace
     if preference.state(root)["status"] != "yes":
-        raise ValueError("integração sem consentimento")
+        raise ValueError("integration requires consent")
     project = Project(root, persist=False, allow_empty=True)
     raw, private = _read(root, RECEIPT), _read(root, IGNORE)
     existing = _read(root, MAP)
@@ -396,10 +401,10 @@ def initialize(root):
         _validated_record(root, raw, existing)
         return dict(summary, applied=False, integrated=True)
     if any(item is not None for item in (raw, private, existing)):
-        raise ValueError("preferência salva. Confira o mapa e o registro de integração existentes")
-    before, after, _, _ = _plan(project, SimpleNamespace(annotate=[], extract=[]), None)
+        raise ValueError("preference saved. Check the existing map and integration record")
+    before, after, _, _ = _plan(project, SimpleNamespace(annotate=[], extract=[], language=language), None)
     if before[MAP] is not None:
-        raise ValueError("o mapa foi criado durante a integração")
+        raise ValueError("the map was created during integration")
     before.update({RECEIPT: None, IGNORE: None})
     _apply(project, before, {IGNORE: PRIVATE, **after}, [], undo=False)
     return dict(summary, applied=True, integrated=True)
@@ -428,30 +433,30 @@ def _report(before, after, args, overview, pressure):
 
 
 def _render(report):
-    verb = "Reversão" if report["action"] == "undo" else "Integração"
-    label = "aplicada" if report["applied"] else "prévia"
-    lines = [f"{verb} · {label} · {report['files']} fontes · aviso {WARNING} · teto {LIMIT}"]
+    verb = "Undo" if report["action"] == "undo" else "Integration"
+    label = "applied" if report["applied"] else "preview"
+    lines = [f"{verb} · {label} · {report['files']} sources · warning {WARNING} · limit {LIMIT}"]
     if report["skipped"]:
-        lines.append(f"Leitura parcial. {len(report['skipped'])} arquivos ignorados. Detalhes em --json.")
+        lines.append(f"Partial analysis. {len(report['skipped'])} files skipped. Details in --json.")
     for item in report["limits"][:8]:
         lines.append(f"{item['path']} · {describe(item)}")
     if len(report["limits"]) > 8:
-        lines.append(f"Mais {len(report['limits'])-8} arquivos para revisar em --json.")
+        lines.append(f"{len(report['limits'])-8} more files to review in --json.")
     for edit in report["changes"]:
-        label = {"create":"Criar", "delete":"Remover", "update":"Editar"}[edit["action"]]
-        lines.append(f"{label} {edit['path']} · {edit['lines_before']} → {edit['lines_after']} linhas")
+        label = {"create":"Create", "delete":"Remove", "update":"Edit"}[edit["action"]]
+        lines.append(f"{label} {edit['path']} · {edit['lines_before']} → {edit['lines_after']} lines")
         if edit.get("diff"):
             lines.append(edit["diff"])
     if report["local_files"]:
-        lines.append("Registro local · " + ", ".join(report["local_files"]))
+        lines.append("Local record · " + ", ".join(report["local_files"]))
     if not report["changes"]:
-        lines.append("Sem alterações.")
+        lines.append("No changes.")
     elif not report["applied"]:
-        lines.append("Revise com --diff e use --apply para gravar.")
+        lines.append("Review with --diff and use --apply to write.")
     if report.get("layout"):
         lines.append(report["layout"])
     if report["verification"] == "passed":
-        lines.append("Comando de validação concluído com sucesso.")
+        lines.append("Validation command completed successfully.")
     return "\n".join(lines)
 
 
@@ -460,7 +465,7 @@ def _output(report, args):
         print(_render(report))
         return
     if args.format != "json":
-        # A resposta padrão cabe em poucas linhas de contexto, inclusive em monorepos.
+        # Keep the default response to a few context lines, including in monorepos.
         report.pop("local_files")
         report["skipped"] = len(report["skipped"])
         if len(report["limits"]) > 3:
@@ -478,20 +483,26 @@ def _output(report, args):
 def _run(args):
     from .validation import discover
     if args.undo and (args.extract or args.annotate):
-        raise ValueError("use --undo separadamente das opções de edição")
+        raise ValueError("use --undo separately from edit options")
     if args.verify is not None and (not args.verify or args.verify[0].startswith("-")):
-        raise ValueError("informe um executável e argumentos após --verify, no final do comando")
+        raise ValueError("provide an executable and arguments after --verify at the end of the command")
     root = args.root.resolve()
     if not args.undo:
         choice = preference.state(root)
         if choice["status"] != "yes":
-            # O agente encaminha a pergunta ao usuário. Nunca leia stdin em um gancho.
+            # The agent forwards the question to the user. Never read stdin in a hook.
             return preference.emit({**choice, "applied": False}, text=args.format == "text", blocked=args.apply)
     project = Project(root, persist=False, allow_empty=args.undo or not (
         args.auto or args.annotate or args.extract or args.verify))
     raw, private = _read(root, RECEIPT), _read(root, IGNORE)
     if private != (None if raw is None else PRIVATE):
-        raise ValueError(f"registro local desprotegido ou modificado. Confira {IGNORE}")
+        raise ValueError(f"local record is unprotected or modified. Check {IGNORE}")
+    if getattr(args, "language", None) is None:
+        if raw is not None:
+            args.language = "en" if _receipt(raw).get("documentation") == "1.0.0-en" else "pt"
+        else:
+            answer = preference.state(root, include_answer=True).get("answer", "")
+            args.language = preference.documentation_language(answer)
     checks = discover(project) if args.auto else []
     if args.verify:
         checks.append(dict(kind="custom", argv=args.verify, evidence="--verify"))
@@ -506,12 +517,12 @@ def _run(args):
     if args.extract:
         report["extractions"] = args.extract
     report["status"] = "planned" if report["changes"] else "unchanged"
-    # Associe o plano ao código, aos arquivos de saída e às verificações selecionadas.
+    # Bind the plan to code, output files, and selected checks.
     from .portable_cli import _fingerprint
     stamp = digest(encoded([_fingerprint(project.files), checks,
                             [[p, _stamp(before[p]), _stamp(data)] for p, data in after.items()]]))
     if args.expect is not None and stamp != args.expect:
-        raise IntegrationError("stale_plan", "plano desatualizado. Recalcule a integração antes de aplicar.")
+        raise IntegrationError("stale_plan", "plan is stale. Recalculate integration before applying.")
     if args.apply and (report["changes"] or args.verify):
         _apply(project, before, after, checks, undo=args.undo)
         report.update(applied=True, status="applied", verification="passed" if checks else "not_run")
@@ -524,6 +535,8 @@ def _run(args):
             flags = ["--undo"] if args.undo else []
             if args.auto:
                 flags.append("--auto")
+            if not args.undo and getattr(args, "language", "pt") != "pt":
+                flags.extend(["--language", args.language])
             report["next"] = ["integrate", *flags, "--apply", "--expect", stamp]
     if pressure and pressure[0]["level"] == "error" and "next" not in report and not args.undo:
         report["next"] = ["--portable", "impact", pressure[0]["path"], "--json"]

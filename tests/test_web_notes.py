@@ -1,4 +1,4 @@
-"""Decisões assíncronas com evidência local em fontes JavaScript e TypeScript."""
+"""Asynchronous decisions with local evidence in JavaScript and TypeScript sources."""
 import unittest
 
 from baliza.languages import analyze

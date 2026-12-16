@@ -34,23 +34,23 @@ setlocal DisableDelayedExpansion
 cd /d "%~dp0projeto" || exit /b 1
 for %%F in (payments\checkout.py orders\pricing.py tests\test_checkout.py architecture.json .git\HEAD ..\plugin\index.mjs ..\plugin\search-loop.mjs ..\plugin\project.json ..\CONFIG_FILE) do (
   if not exist "%%F" (
-    echo Projeto de teste incompleto. Falta %%F.
+    echo Incomplete test project. Missing %%F.
     exit /b 1
   )
 )
-echo Abra uma nova conversa nesta pasta: "%CD%"
+echo Start a new conversation in this folder: "%CD%"
 if /i "%~1"=="--check" exit /b 0
 '''.replace("CONFIG_FILE", config.name)
     launcher.write_text(script + command + "\n", encoding="ascii", newline="\r\n")
     return {**package, "directory":str(root), "config":str(config), "launcher":str(launcher),
-            "next":"No Windows, revise e abra o lançador. Confira a pasta da nova conversa antes de enviar o pedido."}
+            "next":"On Windows, review and open the launcher. Check the new conversation's folder before sending the request."}
 
 
 def create(agent="codex"):
     here=Path(__file__).resolve().parents[1]
     source=here/"example"
     if not (source/"architecture.json").is_file():
-        raise ValueError("rode demo a partir do ZIP desempacotado, não do runtime copiado")
+        raise ValueError("run demo from the unpacked ZIP, not the copied runtime")
     tmp=Path(mkdtemp(prefix="baliza-demo-")).resolve()
     root=tmp/"projeto"
     empty=tmp/"empty-git-template"
@@ -60,13 +60,13 @@ def create(agent="codex"):
         result=subprocess.run(["git","-c",f"core.hooksPath={empty}","-c","commit.gpgsign=false","-C",str(root),*args],
             capture_output=True,text=True,env={**os.environ,"GIT_TERMINAL_PROMPT":"0"})
         if result.returncode:
-            raise ValueError(f"Git falhou no checkout descartável: {result.stderr.strip()[:300]}")
+            raise ValueError(f"Git failed in the disposable checkout: {result.stderr.strip()[:300]}")
     git("init","-q","--template="+str(empty))
     git("add","--","architecture.json","AGENTS.md","orders","payments","tests")
-    git("-c","user.name=Fixture Baliza","-c","user.email=fixture@example.invalid","commit","-qm","Baseline descartável")
+    git("-c","user.name=Fixture Baliza","-c","user.email=fixture@example.invalid","commit","-qm","Disposable baseline")
     if agent in ("harness", "opencode"):
         return client_demo(root, agent)
     prepared=install(root,apply=True)
     doctor=inspect(root,read_state(root))
     return {"directory":str(root),"baseline":prepared["baseline"],"doctor":doctor,
-            "next":"Abra só esse projeto no Codex, revise os hooks locais no /hooks e confie apenas se eles corresponderem ao pacote."}
+            "next":"Open only this project in Codex, review its local hooks in /hooks, and trust them only if they match the bundle."}

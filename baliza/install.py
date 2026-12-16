@@ -14,7 +14,7 @@ from tempfile import NamedTemporaryFile
 from . import (__version__, RUNTIME_FILES, RUNTIME_033, RUNTIME_042, RUNTIME_050,
                RUNTIME_060, RUNTIME_070, RUNTIME_PREVIEW1, RUNTIME_PREVIEW2, RUNTIME_PREVIEW3,
                RUNTIME_090, RUNTIME_100, RUNTIME_101, RUNTIME_102, RUNTIME_103, RUNTIME_104,
-               RUNTIME_105, RUNTIME_106, RUNTIME_130)
+               RUNTIME_105, RUNTIME_106, RUNTIME_130, RUNTIME_135)
 from .git_scope import git
 from .manifest import confined, load
 from .hook_runtime import AUDIT, OUTCOMES, CHECK_TIMEOUT
@@ -32,7 +32,7 @@ PORTABLE_LAYOUTS={"0.8.0-preview.1":RUNTIME_PREVIEW1, "0.8.0-preview.2":RUNTIME_
                   "1.0.4":RUNTIME_104, "1.0.5":RUNTIME_105, "1.0.6":RUNTIME_106,
                   "1.1.0":RUNTIME_106, "1.1.1":RUNTIME_106, "1.2.0":RUNTIME_106,
                   "1.3.0":RUNTIME_130, "1.3.1":RUNTIME_130, "1.3.2":RUNTIME_130,
-                  "1.3.3":RUNTIME_130, "1.3.4":RUNTIME_130, __version__:FILES}
+                  "1.3.3":RUNTIME_130, "1.3.4":RUNTIME_130, "1.3.5":RUNTIME_135, __version__:FILES}
 SOURCE_SKILL=SOURCES/"resources"/"SKILL.md"
 MATCH={"SessionStart":"^startup$|^resume$", "PostToolUse":"^(Bash|apply_patch|Edit|Write)$", "Stop":None}
 
@@ -47,18 +47,18 @@ def parse(blob):
         obj={}
         for key,value in pairs:
             if key in obj:
-                raise ValueError(f"chave duplicada em JSON: {key}")
+                raise ValueError(f"duplicate JSON key: {key}")
             obj[key]=value
         return obj
     obj=json.loads(blob,object_pairs_hook=unique)
     if not isinstance(obj,dict):
-        raise ValueError("configuração deve ser objeto JSON")
+        raise ValueError("configuration must be a JSON object")
     return obj
 
 def safe(root, name):
     result=confined(root,name)
     if result.exists() and not result.is_file():
-        raise ValueError(f"esperado arquivo regular: {name}")
+        raise ValueError(f"expected a regular file: {name}")
     return result
 
 def atomic(path,blob):
@@ -79,10 +79,10 @@ def config(root):
     obj=parse(raw) if raw is not None else {"hooks":{}}
     events=obj.setdefault("hooks",{})
     if not isinstance(events,dict):
-        raise ValueError("a chave hooks deve ser um objeto")
+        raise ValueError("the hooks key must be an object")
     for name in MATCH:
         if name in events and not isinstance(events[name],list):
-            raise ValueError(f"{name}: esperada lista de grupos")
+            raise ValueError(f"{name}: expected a list of groups")
     return raw,obj,events
 
 def windows_command(argv, *, stdlib_only=True):
@@ -121,9 +121,9 @@ def hook_groups(root,baseline,*,version=__version__,portable=False):
 def local_git_root(root):
     actual=Path(os.fsdecode(git(root,"rev-parse","--show-toplevel").strip())).resolve()
     if actual!=root:
-        raise ValueError("use --root apontando para a raiz do repositório")
+        raise ValueError("use --root to point to the repository root")
     if git(root,"rev-parse","--absolute-git-dir").strip()!=git(root,"rev-parse","--path-format=absolute","--git-common-dir").strip():
-        raise ValueError("piloto só instala em clone/cópia Git independente, não em worktree vinculada")
+        raise ValueError("the pilot installs only in a standalone Git clone or copy, not a linked worktree")
     return git(root,"rev-parse","--verify","HEAD").decode().strip()
 
 def read_state(root):
@@ -132,9 +132,9 @@ def read_state(root):
         return None
     state=parse(path.read_bytes())
     if state.get("schema")!=SCHEMA or state.get("agent")!="codex":
-        raise ValueError("registro de instalação incompatível")
+        raise ValueError("incompatible installation record")
     if not re.fullmatch(r"[a-f0-9]{40,64}",state.get("baseline","")):
-        raise ValueError("baseline da instalação inválido")
+        raise ValueError("invalid installation baseline")
     layouts=[FILES]
     if state.get("version") in {"0.3.1","0.3.2","0.3.3","0.4.0","0.4.1"}:
         layouts.append(RUNTIME_033)
@@ -153,7 +153,7 @@ def read_state(root):
     if state.get("portable") is True and state.get("version") in PORTABLE_LAYOUTS:
         expected=[{f"{RUNTIME}/{x}" for x in layouts[0]}]
     if set(state.get("files",{})) not in expected or set(state.get("groups",{}))!=set(MATCH):
-        raise ValueError("registro incompleto ou com caminhos não gerenciados")
+        raise ValueError("incomplete record or unmanaged paths")
     return state
 
 def last_stop(root):
@@ -214,15 +214,15 @@ def install(root,apply=False,*,portable=False):
         details=inspect(root,state)
         if (details["changed_files"] or details["hook_mismatch"] or state["version"]!=__version__
                 or bool(state.get("portable"))!=portable):
-            raise ValueError("instalação existente mudou ou tem outra versão; revise com doctor antes de alterar")
+            raise ValueError("existing installation changed or has another version; review with doctor before changing it")
         return {"action":"unchanged","agent":"codex","baseline":state["baseline"]}
     inline=safe(root,".codex/config.toml")
     if inline.exists() and re.search(r"(?m)^\s*\[{1,2}\s*hooks(?:\.|\])",inline.read_text(encoding="utf-8")):
-        raise ValueError("o projeto declara hooks no config.toml; mantenha um formato por camada e revise manualmente")
+        raise ValueError("the project declares hooks in config.toml; use one format per layer and review manually")
     raw,old,events=config(root)
     groups=hook_groups(root,baseline,portable=portable)
     if any(group in events.get(evt,[]) for evt,group in groups.items()):
-        raise ValueError("grupo equivalente sem registro; não será assumido como gerenciado")
+        raise ValueError("equivalent group has no record; it will not be treated as managed")
     for evt,group in groups.items():
         events.setdefault(evt,[]).append(group)
     hook_blob=encoded(old)
@@ -231,7 +231,7 @@ def install(root,apply=False,*,portable=False):
         files[SKILL]=files[f"{RUNTIME}/resources/SKILL.md"]=SOURCE_SKILL.read_bytes()
     for name in files:
         if safe(root,name).exists():
-            raise ValueError(f"arquivo não gerenciado existente: {name}")
+            raise ValueError(f"existing unmanaged file: {name}")
     state={"schema":SCHEMA,"agent":"codex","version":__version__,"baseline":baseline,
            "groups":groups,"files":{k:digest(v) for k,v in files.items()},
            "before_hooks":base64.b64encode(raw).decode() if raw is not None else None,
@@ -240,7 +240,7 @@ def install(root,apply=False,*,portable=False):
         state["portable"]=True
     if apply:
         if (safe(root,HOOKS).read_bytes() if safe(root,HOOKS).exists() else None)!=raw:
-            raise ValueError("hooks.json mudou durante o planejamento; rode de novo")
+            raise ValueError("hooks.json changed during planning; run again")
         transaction(root,{**files,HOOKS:hook_blob,STATE:encoded(state)})
     return {"action":"installed" if apply else "plan","agent":"codex","files":[*files,HOOKS,STATE],
             "baseline":baseline,"trust":"o Codex precisa de revisão explícita; não concedida pela CLI"}
@@ -252,7 +252,7 @@ def remove(root,apply=False):
     raw,obj,events=config(root)
     details=inspect(root,state)
     if details["changed_files"] or details["hook_mismatch"]:
-        raise ValueError("arquivos ou grupos gerenciados mudaram; preservados para revisão com doctor")
+        raise ValueError("managed files or groups changed; preserved for review with doctor")
     if raw is not None and digest(raw)==state["installed_hooks"]:
         current=state["before_hooks"]
         replacement=base64.b64decode(current,validate=True) if current is not None else None

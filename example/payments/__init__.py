@@ -1,11 +1,11 @@
 # arquitetura:mapa-inicio
 # Módulo: payments
-# Responsabilidade: Usar a cotação pública para montar a cobrança.
+# Responsabilidade: Use the public quote to assemble the charge.
 # Entrada: payments/__init__.py
 # Chamado por: —
 # Pode chamar: orders
 # Testes: tests/test_checkout.py
-# Atenção: Nenhum pagamento externo ou acesso ao armazenamento de pedidos.
+# Atenção: No external payments or access to order storage.
 # arquitetura:mapa-fim
 
 from .checkout import checkout

@@ -1,4 +1,4 @@
-"""Revisão estrutural com evidências locais. Nenhum achado desta camada bloqueia o trabalho."""
+"""Structural review based on local evidence. Findings here never block work."""
 from collections import Counter
 from hashlib import sha256
 import json
@@ -29,7 +29,7 @@ def intersects(row, selected):
 
 
 def focused(project, path, target, *, full=False):
-    """Indique também cópias da regra sem uma chamada que as ligue ao símbolo."""
+    """Include copies of the rule even without a call connecting them to the symbol."""
     for row in audit(project):
         if not full and row["confidence"] != "high":
             continue
@@ -46,25 +46,25 @@ def _input(path):
 
 
 def _eol(path, old, current, changes):
-    """Só avise se o próprio Git registra uma reescrita quase completa."""
+    """Warn only when Git itself records an almost complete rewrite."""
     a, b = old.count("\n"), current.count("\n")
     if (min(a, b) < 24 or changes[0] < .9*b or changes[1] < .9*a or
             (old.count("\r\n"), current.count("\r\n")) not in ((a, 0), (0, b))):
         return None
-    # Linhas vazias e delimitadores isolados não sustentam um diagnóstico de regravação.
+    # Blank lines and isolated delimiters do not establish a rewrite.
     left, right = (Counter(s for s in text.splitlines() if len(s.strip()) >= 4)
                    for text in (old, current))
     matches = left & right
-    # Compare a fração comum nas duas versões, inclusive quando o arquivo cresceu.
+    # Compare the shared fraction of both versions, even when the file grew.
     if len(matches) < 12 or 2 * sum(matches.values()) < .7 * (sum(left.values()) + sum(right.values())):
         return None
     prior = "CRLF" if "\r\n" in old else "LF"
     return dict(path=path, line=1, rule="finais_de_linha", confidence="high", related=[],
-                key=_id(path, prior), note=f"O Git mostra quase todo o arquivo alterado. Preserve {prior} na gravação.")
+                key=_id(path, prior), note=f"Git shows nearly the whole file changed. Preserve {prior} when writing.")
 
 
 def baseline(project, paths, ref, *, only_eol=False):
-    """Reconstrua uma única vez a árvore anterior, incluindo remoções e novas fontes."""
+    """Reconstruct the previous tree once, including deletions and new sources."""
     selected = {p for p in paths if p in project.files and _input(p)}
     stats = {}
     raw_stats = git(project.root, "diff", "--no-ext-diff", "--no-textconv", "--no-renames",
@@ -78,11 +78,11 @@ def baseline(project, paths, ref, *, only_eol=False):
         path = os.fsdecode(name)
         if _input(path):
             stats[path] = (int(added), int(removed)) if added.isdigit() and removed.isdigit() else (0, 0)
-    # Projete a linha de base sem incluir fontes novas, inclusive arquivos ainda não rastreados.
+    # Project the baseline without new sources, including untracked files.
     if len(stats) > 256 or project.skipped:
         return [], False
     if only_eol:
-        # Para verificar apenas conversões de fim de linha basta o histórico de diffs extensos.
+        # Extensive diffs are enough to check only line-ending conversions.
         stats = {p: delta for p, delta in stats.items() if p in selected and min(delta) >= 21}
         if not stats:
             return [], None
@@ -136,7 +136,7 @@ def changed(project, paths, ref, *, editing=False):
     new = [r for r in current if worse(r)]
     if editing and ref:
         new = structure.dispatch_hint(project, previous, new)
-    # Preserve a correção semântica visível mesmo quando a gravação também trocou CRLF.
+    # Preserve the visible semantic fix even when the write also changed CRLF.
     return sorted(new + eol, key=lambda r: (r["confidence"]!="high", r["rule"]=="finais_de_linha")), False
 
 
@@ -149,7 +149,7 @@ def hints(items):
 
 
 def project_hint(root, paths, ref):
-    """A revisão opcional não substitui o verificador de contratos Python."""
+    """The optional review does not replace the Python contract verifier."""
     from .preference import state
     if not paths or not ref:
         return []
@@ -164,12 +164,12 @@ def project_hint(root, paths, ref):
 
 
 def report(project, args):
-    """Retorno deliberadamente curto. O detalhe de cada arquivo fica em explain."""
+    """Deliberately short output. Per-file details are available through explain."""
     from .portable_cli import _changes
     if args.limit < 1:
-        raise ValueError("o limite precisa ser positivo")
+        raise ValueError("the limit must be positive")
     if args.file and args.file not in project.records:
-        raise ValueError("arquivo fora do índice")
+        raise ValueError("file is outside the index")
     revision, partial = None, False
     if args.changed:
         selected, revision = _changes(project, args.base)
@@ -194,14 +194,14 @@ def report(project, args):
                 result["maintenance"] = row
                 break
     if args.format == "text":
-        print(f"{result['total']} pontos de revisão · {result['files']} fontes · análise estática")
+        print(f"{result['total']} review findings · {result['files']} sources · static analysis")
         if result["partial"]:
-            print("Leitura parcial. Consulte o diagnóstico completo com scan e review.")
+            print("Partial read. Query the full diagnosis with scan and review.")
         if args.file:
             print(result["responsibility"]["summary"])
         if "maintenance" in result:
             file = result["maintenance"]["path"]
-            print(f"Manutenção · maintain --file {file}")
+            print(f"Maintenance · maintain --file {file}")
         for row in result["findings"]:
             print(f"{row['path']}:{row['line']} · {row['note']}")
     else:

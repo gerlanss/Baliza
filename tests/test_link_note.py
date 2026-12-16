@@ -1,4 +1,4 @@
-"""A navegação só pode editar a própria linha, sem executar a fonte."""
+"""Navigation may edit only its own line, without executing the source."""
 import ast
 from codecs import BOM_UTF8
 from hashlib import sha256

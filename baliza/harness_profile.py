@@ -14,7 +14,7 @@ def targets(home: Path, plugin: Path) -> list[Path]:
     """Shipped profiles can load a user patch even on their first launch."""
     profiles = home / "profiles"
     if not profiles.is_absolute() or profiles.resolve() != profiles:
-        raise ValueError("diretório de perfis do Harness redirecionado")
+        raise ValueError("Harness profiles directory is redirected")
     names = set(PROFILES)
     if profiles.exists():
         for folder in profiles.iterdir():
@@ -36,7 +36,7 @@ def _layout(text):
         return "array"
     if not top[0].startswith("- ") or any(
             not line.startswith(("- ", " ")) for line in top):
-        raise ValueError("formato de perfil do Harness não reconhecido")
+        raise ValueError("unrecognized Harness profile format")
     return "list"
 
 
@@ -49,20 +49,20 @@ def _block(mode, uri, nl):
 
 def _validate(text, uri):
     if PLUGIN_ID in text or uri in text:
-        raise ValueError("entrada da Baliza duplicada ou alterada no Harness")
+        raise ValueError("Baliza entry duplicated or changed in Harness")
     return _layout(text)
 
 
 def patch(path: Path, before: bytes | None, plugin: Path, *, remove=False) -> bytes | None:
     """Keep other patches, comments, line endings and any BOM byte-for-byte."""
     if path.name != PATCH:
-        raise ValueError("caminho de perfil do Harness inválido")
+        raise ValueError("invalid Harness profile path")
     uri = plugin.as_uri()
     text = (before or b"").decode("utf8")
     bom = "\ufeff" if text.startswith("\ufeff") else ""
     text = text[len(bom):]
     if "\x00" in text or re.search(r"\r(?!\n)", text):
-        raise ValueError("codificação inválida no perfil do Harness")
+        raise ValueError("invalid encoding in Harness profile")
     marker = re.search(r"(?m)^# baliza-global begin (new|list|array)(\r?\n)", text)
     if marker:
         mode, nl = marker.groups()
@@ -70,17 +70,17 @@ def patch(path: Path, before: bytes | None, plugin: Path, *, remove=False) -> by
         prefix = text[:marker.start()]
         tail = text[marker.start():]
         if not tail.startswith(block):
-            raise ValueError("entrada da Baliza modificada no Harness")
+            raise ValueError("Baliza entry changed in Harness")
         suffix = tail[len(block):]
         if mode != "array":
             if not suffix.startswith(nl):
-                raise ValueError("fim do bloco da Baliza modificado no Harness")
+                raise ValueError("end of Baliza block changed in Harness")
             suffix = suffix[len(nl):]
         elif not re.match(r"[ \t]*(?:#[^\n]*)?(?:\r?\n|$)", suffix):
-            raise ValueError("fim do bloco da Baliza modificado no Harness")
+            raise ValueError("end of Baliza block changed in Harness")
         rest = prefix + suffix
         if _validate(rest, uri) == "array":
-            raise ValueError("listas de configuração do Harness conflitantes")
+            raise ValueError("conflicting Harness configuration lists")
         if not remove:
             return before
         if mode == "new" and not rest and not bom:

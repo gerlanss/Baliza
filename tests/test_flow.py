@@ -1,4 +1,4 @@
-"""Chamadas diretas, projeções de argumentos e fontes públicas de reuso."""
+"""Direct calls, argument projections, and public sources of reuse."""
 import json
 from pathlib import Path
 from unittest import TestCase

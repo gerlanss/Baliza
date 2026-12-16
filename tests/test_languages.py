@@ -1,4 +1,4 @@
-"""Exemplos mínimos de símbolos e referências. Nenhuma fonte é executada."""
+"""Minimal symbol and reference examples. No source is executed."""
 from textwrap import dedent
 import unittest
 

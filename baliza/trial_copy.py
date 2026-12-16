@@ -1,4 +1,4 @@
-"""Cópias efêmeras independentes para testes confiáveis. Nunca compartilhamos links."""
+"""Independent ephemeral copies for trusted tests. Links are never shared."""
 from pathlib import PurePosixPath
 import json
 import os
@@ -23,7 +23,7 @@ def _package(source):
 
 
 def _modules(project, tests):
-    """Somente pacotes locais usados pela árvore de imports. Sem instalação ou links."""
+    """Only local packages used by the import tree. No installation or links."""
     pending, seen, packages = list(tests), set(), set()
     while pending:
         path = pending.pop()
@@ -44,7 +44,7 @@ def _modules(project, tests):
             continue
         done.add(name)
         if len(done)>512:
-            raise ValueError("dependências demais para o ensaio isolado")
+            raise ValueError("too many dependencies for the isolated trial")
         package = confined(project.root,"node_modules/"+name)
         if not package.is_dir():
             continue
@@ -55,7 +55,7 @@ def _modules(project, tests):
         for field in ("dependencies","optionalDependencies","peerDependencies"):
             group = spec.get(field,{})
             if not isinstance(group,dict):
-                raise ValueError("dependências inválidas")
+                raise ValueError("invalid dependencies")
             packages.update(n for n in group if _package(n)==n)
         yield package
 
@@ -79,27 +79,27 @@ class Inputs:
                             continue
                         meta = entry.lstat()
                         if stat.S_ISLNK(meta.st_mode) or getattr(meta,"st_reparse_tag",0):
-                            raise ValueError("link de dependência incompatível com a cópia isolada")
+                            raise ValueError("dependency link is incompatible with the isolated copy")
                         if stat.S_ISDIR(meta.st_mode):
                             pending.append(entry)
                         elif stat.S_ISREG(meta.st_mode):
                             if meta.st_size>32*1024*1024:
-                                raise ValueError("dependência excede o limite individual")
+                                raise ValueError("dependency exceeds the individual limit")
                             path=entry.relative_to(project.root).as_posix()
                             self.add(path,entry.read_bytes(),bool(meta.st_mode & 0o111))
         if any(p not in self.data for p in tests):
-            raise ValueError("arquivo de teste fora da cópia isolada")
+            raise ValueError("test file is outside the isolated copy")
 
     def add(self, name, data, executable=False):
         self.size+=len(data)
         if self.size>128*1024*1024 or len(self.data)>=30000:
-            raise ValueError("cópia de mutação acima do orçamento")
+            raise ValueError("mutation copy exceeds the budget")
         if time.monotonic()>=self.deadline:
             raise TimeoutError
         self.data[name]=(data,executable)
 
     def materialize(self, folder, path=None, source=None):
-        # A pasta é nova a cada execução. Um teste anterior não pode preparar o próximo.
+    # Each run uses a new folder. An earlier test cannot prepare the next one.
         for name,(data,executable) in self.data.items():
             if time.monotonic()>=self.deadline:
                 raise TimeoutError

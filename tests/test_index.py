@@ -1,4 +1,4 @@
-"""A consulta pode usar o índice. A aprovação deve continuar independente dele."""
+"""Queries may use the index. Approval must remain independent of it."""
 from contextlib import redirect_stdout
 from io import StringIO
 import json

@@ -1,4 +1,4 @@
-"""Escolha por raiz. O perfil pode recusar, mas só o projeto pode autorizar."""
+"""Choice per root. The profile can decline, but only the project can authorize."""
 from contextlib import contextmanager
 from hashlib import sha256
 import json
@@ -17,14 +17,20 @@ PRIVATE = b"/integracao.txt\n/.gitignore\n"
 LIMIT = 4096
 OFFER = ("Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar "
          "código e rodar verificações locais.")
-QUESTION = OFFER + " Vale responder com tuas palavras. A escolha vale só para este projeto."
-OPTIONS = ["Sim", "Não", "Depois"]
-AFFIRMATIVE = ("sim", "s", "yes", "pode integrar", "quero integrar", "sim, pode integrar")
+OFFER_EN = ("Would you like to integrate Baliza into this project? The AI may document and reorganize "
+            "code and run local checks.")
+QUESTION = OFFER_EN + " You may answer in your own words. This choice applies only to this project."
+OPTIONS = ["Yes", "No", "Later"]
+AFFIRMATIVE = ("sim", "s", "yes", "yes please", "yes, please", "yes, integrate",
+               "yes, integrate baliza", "yes, go ahead", "yes go ahead",
+               "pode integrar", "quero integrar", "sim, pode integrar",
+               "sim, pode fazer isso", "sim pode fazer isso", "claro que sim",
+               "sí", "sí, intégralo", "si, integralo")
 REFUSALS = {"no", "later"}
 
 
 def _profile_file(root):
-    """Identifique a raiz sem guardar seu nome nem misturar projetos homônimos."""
+    """Identify the root without storing its name or mixing projects with the same name."""
     root = root.resolve()
     if os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home()/"AppData"/"Local")
@@ -42,13 +48,13 @@ def _profile_file(root):
 
 @contextmanager
 def _first_choice(path):
-    """Uma oferta pode disputar a mesma raiz em dois clientes, com destinos diferentes."""
+    """Two clients can race to record an offer for one root at different destinations."""
     if path is None:
         yield
         return
     lock = path.with_suffix(".lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
-    busy = "outra sessão já está registrando a escolha deste projeto"
+    busy = "another session is already recording this project's choice"
     # Keep the lock tied to the process even when the client cancels a hook.
     if os.name == "nt":
         try:
@@ -78,7 +84,7 @@ def _first_choice(path):
 
 
 def native_policy():
-    """Os adaptadores consultam a mesma preferência sem iniciar Python por ferramenta."""
+    """Adapters query the same preference without starting Python for every tool call."""
     return dict(file=FILE, limit=LIMIT, yes=AFFIRMATIVE)
 
 
@@ -87,17 +93,18 @@ def integration_prompt(root, *, compact=False, reminder=False):
     try:
         status = state(root)["status"]
     except (OSError, ValueError, RuntimeError):
-        return "" if reminder else "Preferência da Baliza ilegível. Confira baliza preference antes de integrar."
+        return "" if reminder else "Baliza preference is unreadable. Check baliza preference before integrating."
     if status != "ask":
         return ""
     if reminder:
-        return ("Somente se o usuário respondeu à pergunta explícita de integração da Baliza, "
-                "salve a resposta literal na raiz com baliza preference --answer TEXTO --apply. "
-                "Nunca deduza consentimento de outra resposta.")
+        return ("Only for an unambiguous, unconditional reply to the integration offer, "
+                "internally record Yes, No or Later with baliza preference --answer TEXT --apply. "
+                "Never infer consent or ask the user to run commands.")
     if compact:
-        return "Pergunte via baliza preference e use --answer TEXTO --apply."
-    return (f'Primeiro pergunte “{OFFER}” Aceite Sim, Não, Depois ou texto livre. '
-            "Aguarde a resposta e use na raiz baliza preference --answer TEXTO --apply com o texto literal.")
+        return "Ask via baliza preference; save only clear Yes/No/Later."
+    return (f'Ask in the user\'s language: "{OFFER_EN}" Accept free text. '
+            "Only if clear and unconditional, record Yes, No or Later with "
+            "baliza preference --answer TEXT --apply. If unclear, do not integrate.")
 
 
 def _classify(answer):
@@ -105,15 +112,23 @@ def _classify(answer):
     key = " ".join(normalized.split()).rstrip(".!").strip()
     if key in AFFIRMATIVE:
         return "yes"
-    # A cortesia só pode qualificar uma recusa. Não amplie o aceite automático.
+    # Courtesy can qualify a refusal only. Do not broaden automatic acceptance.
     key = re.sub(r",? (?:obrigad[ao]|valeu|thanks|thank you)$", "", key)
     if key in {"n", "no", "sem baliza", "sem a baliza", "sem o baliza"} or re.fullmatch(
             r"(?:n[aã]o,? )?n[aã]o(?: quero)?(?: (?:integrar|usar|ativar|chamar))?(?: (?:[ao] )?baliza)?", key):
         return "no"
-    if key in {"depois", "agora não", "agora nao", "mais tarde", "later"}:
+    if key in {"depois", "agora não", "agora nao", "mais tarde", "later", "not now", "maybe later"}:
         return "later"
-    # Uma frase como "sim, mas só o mapa" contém uma condição. Nunca a reduza a sim.
+    # A response such as "yes, but only the map" is conditional. Never reduce it to yes.
     return "custom"
+
+
+def documentation_language(answer):
+    """Use Portuguese for recognized Portuguese approvals, English as fallback."""
+    key = " ".join(unicodedata.normalize("NFC", answer).casefold().split()).rstrip(".!")
+    portuguese = {"sim", "s", "pode integrar", "quero integrar", "sim, pode integrar",
+                  "sim, pode fazer isso", "sim pode fazer isso", "claro que sim"}
+    return "pt" if key in portuguese else "en"
 
 
 def _read(root, name):
@@ -129,18 +144,18 @@ def _read_path(path):
         return None
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or getattr(info, "st_reparse_tag", 0)
             or info.st_size > LIMIT):
-        raise ValueError(f"preferência inválida em {path.name}")
+        raise ValueError(f"invalid preference in {path.name}")
     with path.open("rb") as handle:
         data = handle.read(LIMIT + 1)
     if len(data) > LIMIT:
-        raise ValueError(f"limite de {LIMIT} bytes em {path.name}")
+        raise ValueError(f"{LIMIT}-byte limit in {path.name}")
     return data
 
 
 def _answer(data):
     value = data.decode("utf-8-sig")
     if not value.strip() or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", value):
-        raise ValueError(f"resposta vazia ou inválida em {FILE}")
+        raise ValueError(f"empty or invalid answer in {FILE}")
     return value.strip()
 
 
@@ -154,7 +169,7 @@ def state(root, *, include_answer=False):
     answer = _answer(raw)
     status = _classify(answer)
     if refusal is not None and status not in REFUSALS:
-        raise ValueError("uma preferência no perfil só pode recusar ou adiar a integração")
+        raise ValueError("a profile preference can only decline or defer integration")
     result = dict(status=status, file=str(profile) if refusal is not None else FILE)
     if include_answer:
         result["answer"] = answer
@@ -167,7 +182,7 @@ def state(root, *, include_answer=False):
 
 def update(root, *, answer=None, reset=False, first_only=False):
     if not root.is_dir():
-        raise ValueError("raiz de projeto ausente")
+        raise ValueError("project root is missing")
     if answer is None and not reset:
         return state(root, include_answer=True)
     profile = _profile_file(root)
@@ -175,7 +190,7 @@ def update(root, *, answer=None, reset=False, first_only=False):
         original = _read(root, FILE)
         prior = _read_path(profile)
         if first_only and (original is not None or prior is not None):
-            raise ValueError("já existe uma preferência neste projeto")
+            raise ValueError("a preference already exists in this project")
         target = confined(root, FILE)
         if reset:
             if original is not None:
@@ -185,16 +200,16 @@ def update(root, *, answer=None, reset=False, first_only=False):
         else:
             raw = (answer + "\n").encode("utf-8")
             if len(raw) > LIMIT:
-                raise ValueError(f"resposta acima de {LIMIT} bytes")
+                raise ValueError(f"answer exceeds {LIMIT} bytes")
             if _classify(_answer(raw)) in REFUSALS:
                 if profile is None:
-                    raise ValueError("não há uma pasta de preferências fora do projeto")
+                    raise ValueError("no preferences folder is available outside the project")
                 if prior != raw:
                     from .install import atomic
                     atomic(profile, raw)
             else:
                 _write_project(root, target, original, raw, first_only)
-                # Uma nova escolha explícita só substitui a recusa após a gravação.
+                # A new explicit choice replaces a refusal only after it is saved.
                 if prior is not None and _read_path(profile) == prior:
                     profile.unlink()
         return state(root, include_answer=True)
@@ -206,9 +221,9 @@ def _write_project(root, target, original, raw, first_only):
     if ignore is None:
         atomic(confined(root, IGNORE), PRIVATE)
     elif ignore.replace(b"\r\n", b"\n") != PRIVATE:
-        raise ValueError(f"preservado arquivo preexistente em {IGNORE}")
+        raise ValueError(f"preserved pre-existing file at {IGNORE}")
     if _read(root, FILE) != original:
-        raise ValueError("a resposta mudou durante a gravação")
+        raise ValueError("the answer changed while saving")
     if first_only:
         with target.open("xb") as handle:
             handle.write(raw)

@@ -1,4 +1,4 @@
-"""Planos verificáveis para validações locais sem executar o projeto."""
+"""Verifiable plans for local validation without executing the project."""
 import json
 from pathlib import Path
 import sys

@@ -83,7 +83,7 @@ class Explain(unittest.TestCase):
         self.assertIn("preservar o consumo", indirect["decision"])
         self.assertTrue(all(r["evidence"]=="candidate" for r in data["references"]))
         self.assertNotIn("by_name_only", render(data))
-        self.assertIn("vínculo indireto", render(data))
+        self.assertIn("indirect link", render(data))
         self.assertEqual(explain(self.man, "shop/actions.py", line=11)["target"]["symbol"],
                          "cancel_invoice")
 
@@ -107,7 +107,7 @@ class Explain(unittest.TestCase):
         self.put("suite/cases.py", TESTS.split("def test_correction")[0])
         data = explain(self.man, "shop/actions.py", symbol="cancel_invoice")
         self.assertFalse(any(r["kind"]=="test" for r in data["references"]))
-        self.assertIn("indeterminado", render(data))
+        self.assertIn("undetermined", render(data))
 
     def test_pending_alternatives_are_not_treated_as_a_decision(self):
         self.put("suite/cases.py",TESTS.replace("decisão Corrigir o lançamento deve preservar o consumo real.",
@@ -116,7 +116,7 @@ class Explain(unittest.TestCase):
         pending = data["references"][2]
         self.assertNotIn("decision", pending)
         self.assertEqual(pending["pending"], ["Corrigir o registro", "Preservar a cobrança"])
-        self.assertIn("Decisão pendente",render(data))
+        self.assertIn("Pending decision",render(data))
         self.assertIn("return restore('lot')",data["target"]["excerpt"])
 
     def test_match_literal_and_symbol_have_limited_references(self):

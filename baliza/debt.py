@@ -1,14 +1,14 @@
-"""Compare evidências individuais. Reduzir um indicador não cancela uma regressão em outro."""
+"""Compare individual evidence. Improvement in one indicator does not cancel a regression in another."""
 import json
 
 from . import limits, review, scenarios
 from .git_scope import scope
 from .portable import Project
 
-LABELS = dict(duplicates="Duplicações",complexity="Funções complexas",cycles="Grupos cíclicos",
-              coupling="Acoplamento alto",responsibilities="Responsabilidades",
-              untested="Regras sem teste associado",gaps="Cenários sem exemplo em funções testadas",
-              oversize="Arquivos acima do teto",dense="Fontes compactadas")
+LABELS = dict(duplicates="Duplications",complexity="Complex functions",cycles="Cycle groups",
+              coupling="High coupling",responsibilities="Responsibilities",
+              untested="Rules without associated tests",gaps="Scenarios without examples in tested functions",
+              oversize="Files over the limit",dense="Compressed sources")
 KINDS = {"complexidade":"complexity", "ciclo":"cycles", "acoplamento":"coupling", "codigo_compactado":"dense",
          "grupos_independentes":"responsibilities", "responsabilidades_concentradas":"responsibilities",
          "persistencia_na_interface":"responsibilities"}
@@ -44,8 +44,8 @@ def compare(project, previous, *, limit=5):
         old, new = then[name], now[name]
         opened = set(new)-set(old)
         closed = set(old)-set(new)
-        # Os exemplos de uma função passam a ser observáveis após o primeiro teste.
-        # Não contabilize a primeira medição como regressão, nem sua perda como melhoria.
+        # A function's examples become observable after its first test.
+        # Do not count the first measurement as a regression or its loss as improvement.
         newly_observable = set()
         lost_measurement = set()
         if name=="gaps":
@@ -76,10 +76,10 @@ def compare(project, previous, *, limit=5):
 
 def report(args):
     if args.limit<1:
-        raise ValueError("o limite precisa ser positivo")
+        raise ValueError("the limit must be positive")
     root = args.root.resolve()
     if not (root/".git").exists():
-        raise ValueError("a comparação de dívida requer uma raiz Git")
+        raise ValueError("debt comparison requires a Git root")
     paths, ref = scope(root,args.base,False)
     project = Project(root,persist=False)
     _, previous = review.baseline(project,paths,ref)
@@ -88,11 +88,11 @@ def report(args):
         result.update(compare(project, previous, limit=args.limit))
     if args.format=="text":
         if result["partial"]:
-            print("Histórico incompleto. A comparação ficou indisponível.")
+            print("Incomplete history. Comparison is unavailable.")
         else:
             for name, row in result["metrics"].items():
                 print(f"{LABELS[name]} · {row['before']} → {row['after']} · "
-                      f"{row['opened']+row['worsened']} novos ou agravados")
+                      f"{row['opened']+row['worsened']} new or worsened")
             for row in result["findings"]:
                 print(f"{row['path']}:{row['line']} · {row.get('note',row['rule'])}")
     else:

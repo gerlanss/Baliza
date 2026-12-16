@@ -1,4 +1,4 @@
-"""Limites portáteis, inclusive a separação entre auditoria e gancho."""
+"""Portable limits, including separation between audit and hook."""
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -74,7 +74,7 @@ class Limits(unittest.TestCase):
     def test_omitted_input_is_visible_in_both_formats(self):
         self.put("app.ts", "const a = 1;\n")
         self.put("incomplete.rs", "\x00\n" * 1001)
-        self.assertIn("Arquivos omitidos · 1", self.cli("check", "--all", "--format", "text"))
+        self.assertIn("Skipped files · 1", self.cli("check", "--all", "--format", "text"))
         data = json.loads(self.cli("check", "--all"))
         self.assertEqual(data["coverage"]["skipped"], ["incomplete.rs"])
         self.assertEqual(data["status"], "sem_fronteiras")

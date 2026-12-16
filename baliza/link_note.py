@@ -1,4 +1,4 @@
-"""Uma referência de navegação no topo da fonte, reversível sem ler o disco."""
+"""A reversible navigation reference at the top of the source, without disk reads."""
 import ast
 from codecs import BOM_UTF8
 from hashlib import sha256
@@ -35,7 +35,7 @@ def _line(prefix, body):
 
 
 def _render(prefix, path, links):
-    # Até 27 combinações. Prefira cobrir cada direção antes de repetir uma.
+    # At most 27 combinations. Prefer covering each direction before repeating one.
     options = []
     for key, label in _GROUPS:
         names = {p for p in links.get(key, ()) if p != path and _safe(p) and len(p) <= _LIMIT}
@@ -62,20 +62,20 @@ def _extract(text, prefix):
     body = line.partition("] ")[2]
     if (end < 0 or _MARK.search(text, match.end()) or not body or len(line) > _LIMIT
             or line != _line(prefix, body)):
-        raise ValueError("comentário de vínculos editado, ambíguo ou duplicado")
-    # Um hash válido, por si só, não exclui código após um separador Unicode.
+        raise ValueError("link comment was edited, ambiguous, or duplicated")
+    # A valid hash alone does not rule out code after a Unicode separator.
     old = {}
     for group in body.split(" | "):
         for key, label in _GROUPS:
             if group.startswith(label + " "):
                 old[key] = group[len(label)+1:].split(", ")
     if _render(prefix, "", old) != line:
-        raise ValueError("formato inesperado do comentário de vínculos")
+        raise ValueError("unexpected link-comment format")
     return text[:start] + text[end+1:], start
 
 
 def _position(text, python):
-    """Não separe comentários de escopo local da instrução que eles modificam."""
+    """Do not separate locally scoped comments from the instruction they modify."""
     lines = text.split("\n")
     i = int(text.startswith("#!"))
     if python:
@@ -84,15 +84,15 @@ def _position(text, python):
                 break
             if match := _COOKIE.match(line):
                 if match[1].lower().replace("_", "-") not in {"utf-8", "utf8", "utf-8-sig"}:
-                    raise ValueError("a fonte precisa estar em UTF-8")
+                    raise ValueError("the source must be UTF-8")
                 i = number + 1
         if START in text or END in text:
             if (text.count(START) != 1 or text.count(END) != 1 or i >= len(lines)
                     or lines[i].removesuffix("\r") != START):
-                raise ValueError("cabeçalho de arquitetura ambíguo")
+                raise ValueError("ambiguous architecture header")
             while i < len(lines) and lines[i].removesuffix("\r") != END:
                 if not lines[i].startswith("#"):
-                    raise ValueError("cabeçalho de arquitetura inválido")
+                    raise ValueError("invalid architecture header")
                 i += 1
             i += 1
     else:
@@ -103,7 +103,7 @@ def _position(text, python):
             elif line and not line.startswith("//"):
                 break
     if i >= len(lines):
-        raise ValueError("cabeçalho sem quebra de linha final")
+        raise ValueError("header has no final newline")
     return sum(len(line) + 1 for line in lines[:i])
 
 
@@ -113,20 +113,20 @@ def _validate(data, result, text, language):
             before = ast.parse(data)
             compile(before, "<baliza>", "exec", dont_inherit=True)
             if data != result and ast.dump(before) != ast.dump(ast.parse(result)):
-                raise ValueError("o comentário alteraria a estrutura Python")
+                raise ValueError("the comment would change the Python structure")
         else:
-            # A mesma verificação lexical usada para os rodapés do Baliza.
+            # The same lexical check used for Baliza footers.
             tuple(_declarations(text, language))
     except (SyntaxError, RecursionError, OverflowError) as exc:
-        raise ValueError("código inválido ou complexo demais para anotar") from exc
+        raise ValueError("invalid or overly complex code for annotation") from exc
 
 
 def update(path: str, data: bytes, links: dict, *, remove=False) -> bytes:
-    """Renderize só os caminhos fornecidos pelo grafo do projeto."""
+    """Render only paths supplied by the project graph."""
     language = LANGUAGES.get(PurePosixPath(path).suffix.lower())
     if (language not in {"Python", "JavaScript", "TypeScript"} or not _safe(path)
             or _SKIP.search(path) or path.lower().endswith((".d.ts", ".d.mts", ".d.cts"))):
-        raise ValueError("fonte incompatível com comentários de vínculos")
+        raise ValueError("source is incompatible with link comments")
     python = language == "Python"
     prefix = "#" if python else "//"
     text, old = _extract(data.decode("utf-8-sig"), prefix)
@@ -135,10 +135,10 @@ def update(path: str, data: bytes, links: dict, *, remove=False) -> bytes:
             or re.search(r"auto[- ]?generated|generated (?:file|by)", text[:1024], re.I)
             or re.search(r"sourceMappingURL\s*=", text, re.I)
             or not python and any(len(line) > 4096 for line in text.split("\n"))):
-        raise ValueError("fonte binária, gerada ou minificada")
+        raise ValueError("binary, generated, or minified source")
     position = _position(text, python)
     if old is not None and old != position:
-        raise ValueError("comentário de vínculos fora da posição segura")
+        raise ValueError("link comment outside the safe position")
     note = "" if remove else _render(prefix, path, links)
     newline = "\r\n" if text.partition("\n")[0].endswith("\r") else "\n"
     updated = text[:position] + note + newline + text[position:] if note else text

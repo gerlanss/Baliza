@@ -1,4 +1,4 @@
-"""Pacote local do Claude Code. A criação nunca altera a configuração do cliente."""
+"""Local Claude Code package. Creation never changes client configuration."""
 import json
 from pathlib import Path
 import re
@@ -13,7 +13,7 @@ MAX_INPUT = 512 * 1024
 
 
 def bundle(root: Path, output: Path, apply=True, *, portable=False) -> dict:
-    """Gere uma configuração de exemplo com o interpretador e a base do projeto."""
+    """Generate an example configuration with the interpreter and project baseline."""
     from .hook_runtime import CHECK_TIMEOUT
     from .install import FILES, SOURCES, encoded, local_git_root
 
@@ -26,10 +26,10 @@ def bundle(root: Path, output: Path, apply=True, *, portable=False) -> dict:
         from .manifest import load
         load(root)
     if output.exists() or output.is_symlink() or output.resolve().is_relative_to(root):
-        raise ValueError("use uma pasta de saída nova e fora do repositório de teste")
+        raise ValueError("use a new output folder outside the test repository")
     output = output.resolve()
     runtime = output / "runtime" / "baliza"
-    # Forma exec do Claude Code. Caminhos e argumentos passam sem shell.
+    # Claude Code exec form. Paths and arguments are passed without a shell.
     args = ["-I", "-B", "-S", str(runtime / "claude.py"), str(root), baseline]
     if portable:
         args.append("--portable")
@@ -45,15 +45,15 @@ def bundle(root: Path, output: Path, apply=True, *, portable=False) -> dict:
             target = runtime / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-        # Só publique a configuração depois de copiar o runtime completo.
+        # Publish the configuration only after copying the complete runtime.
         example.write_bytes(encoded(settings))
     return dict(agent="claude", bundle=str(output), baseline=baseline, activated=False,
                 action="prepared" if apply else "plan", portable=portable, settings=str(example),
-                note="Revise o exemplo e mescle os ganchos em .claude/settings.local.json do projeto.")
+                note="Review the example and merge the hooks into the project's .claude/settings.local.json.")
 
 
 def _event(root, raw, expected):
-    """Reduza o evento ao mínimo. Nenhum texto de ferramenta vai ao verificador."""
+    """Minimize the event. No tool text is sent to the checker."""
     if len(raw) > MAX_INPUT:
         return None
     event = json.loads(raw)
@@ -98,7 +98,7 @@ def _bridge(argv, raw):
     event = _event(root, raw, START if startup else EVENT)
     if event is None:
         return {}
-    # Executado como arquivo isolado. Carregue apenas os módulos do próprio pacote.
+    # Executed as an isolated file. Load only modules from this package.
     package = Path(__file__).resolve().parent
     sys.path.insert(0, str(package.parent))
     if startup:
@@ -118,10 +118,10 @@ def _bridge(argv, raw):
             return {}
         context = data["hookSpecificOutput"]["additionalContext"]
         if not isinstance(context, str):
-            raise ValueError("resposta inválida")
+            raise ValueError("invalid response")
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
-        context = "Baliza não conseguiu verificar a alteração. Confira com baliza check."
-    # O adaptador aceita apenas contexto, sem substituir resultados ou bloquear.
+        context = "Baliza could not verify the change. Check it with baliza check."
+        # The adapter accepts context only, without replacing results or blocking.
     return feedback(EVENT, clipped(context, MAX_BYTES)) if context else {}
 
 

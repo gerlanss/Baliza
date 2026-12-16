@@ -1,4 +1,4 @@
-"""Evidências de responsabilidades e resumos opcionais para o agente."""
+"""Responsibility evidence and optional summaries for the agent."""
 import json
 from pathlib import Path
 import tempfile
@@ -137,7 +137,7 @@ class ResponsibilityDocs(unittest.TestCase):
                 self.assertEqual(result, annotate(path, legacy, responsibility=True))
                 self.assertEqual(result, annotate(path, result, responsibility=True))
                 self.assertEqual(legacy, annotate(path, result))
-                with self.assertRaisesRegex(ValueError, "editada"):
+                with self.assertRaisesRegex(ValueError, "edited"):
                     edited = result.replace(footer.encode(), footer.encode() + b" !!")
                     annotate(path, edited, responsibility=True)
 

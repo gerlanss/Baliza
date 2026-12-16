@@ -1,4 +1,4 @@
-"""Relações por caminho no conteúdo em memória do Project."""
+"""Path-based relationships in in-memory Project content."""
 from pathlib import Path
 import unittest
 from unittest.mock import patch

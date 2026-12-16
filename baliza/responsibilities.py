@@ -1,4 +1,4 @@
-"""Responsabilidades observáveis no índice, sem inferir a intenção de negócio."""
+"""Observable responsibilities in the index without inferring business intent."""
 from collections import Counter, defaultdict
 from hashlib import sha256
 from pathlib import PurePosixPath
@@ -15,7 +15,7 @@ def _ref(kind, path, line, name):
 
 
 def _module(project, path):
-    """O índice portátil não exige manifesto. Só aceite um já validado nesta raiz."""
+    """The portable index requires no manifest. Accept only one already validated at this root."""
     if not path.endswith(".py"):
         return None
     if not hasattr(project, "_declared_areas"):
@@ -33,9 +33,9 @@ def _module(project, path):
     return None
 
 
-def _names(names):
+def _names(names, *, language="pt"):
     first = list(dict.fromkeys(name for name in names if name and name != "<arquivo>"))[:2]
-    return " e ".join(first)
+    return (" and " if language == "en" else " e ").join(first)
 
 
 def _short(value, size):
@@ -43,8 +43,8 @@ def _short(value, size):
     return text if len(text) <= size else text[:size-1] + "…"
 
 
-def describe(project, path):
-    """Resumo por arquivo. Cada evidência aponta à declaração ou à linha de uso."""
+def describe(project, path, *, language="pt"):
+    """Per-file summary. Each piece of evidence points to its declaration or use."""
     record = project.records[path]
     module = _module(project, path)
     callers = [row for row in project.incoming.get(path, ()) if row["path"] != path]
@@ -57,7 +57,7 @@ def describe(project, path):
                                               if project.contracts.get(r["name"])})
     usage = Counter(name for _, name in {(r["path"], r["target"]) for r in users})
     tested = {r["target"] for r in tests}
-    # Prefira funções com contrato direto, depois as chamadas por mais arquivos.
+    # Prefer functions with direct contracts, then those called by the most files.
     def priority(symbol):
         name = symbol["name"]
         return (name in direct, described[name], usage[name], name in tested, symbol["kind"] in {"function", "component"},
@@ -69,7 +69,7 @@ def describe(project, path):
     tests.sort(key=lambda r: (r["target"] != focus, r["path"], r["line"]))
     deps.sort(key=lambda r: (r["caller"] != focus, r["call_line"], r["name"]))
     bindings = {}
-    # A evidência do contrato indireto pertence ao chamador, não ao arquivo chamado.
+    # Indirect contract evidence belongs to the caller, not the called file.
     for name in sorted(direct, key=lambda n: (n != focus, n)):
         for task, row in project.contracts[name].items():
             bindings[task] = _ref("contract", row["path"], row["line"], task)
@@ -96,29 +96,32 @@ def describe(project, path):
         r = tests[0]
         refs["test"] = _ref("test", r["path"], r["line"], r["name"])
 
-    functions = _names(r["name"] for r in deps)
-    consumers = _names(r["name"] for r in users if r["target"] == focus)
+    functions = _names((r["name"] for r in deps), language=language)
+    consumers = _names((r["name"] for r in users if r["target"] == focus), language=language)
+    english = language == "en"
     if module:
-        summary = f"Módulo {module.name} · {module.responsibility}"
+        summary = f"{'Module' if english else 'Módulo'} {module.name} · {module.responsibility}"
     elif _TEST.search(path):
-        summary = f"Testes com chamadas a {functions}." if functions else "Arquivo de testes."
+        summary = (f"Tests call {functions}." if english else f"Testes com chamadas a {functions}.") if functions else ("Test file." if english else "Arquivo de testes.")
     elif direct:
-        summary = f"{focus} está ligado à tarefa {refs['contract']['name']}."
+        summary = (f"{focus} is linked to task {refs['contract']['name']}." if english else
+                   f"{focus} está ligado à tarefa {refs['contract']['name']}.")
     elif "route" in refs:
-        summary = f"Rota {refs['route']['name']}."
+        summary = f"{'Route' if english else 'Rota'} {refs['route']['name']}."
     elif consumers:
-        summary = f"{focus} recebe chamadas de {consumers}."
+        summary = f"{focus} {'is called by' if english else 'recebe chamadas de'} {consumers}."
     elif focus and usage[focus]:
-        summary = f"{focus} recebe chamadas de {usage[focus]} arquivo(s)."
+        summary = (f"{focus} is called by {usage[focus]} file(s)." if english else
+                   f"{focus} recebe chamadas de {usage[focus]} arquivo(s).")
     elif functions:
-        summary = f"Contém chamadas a {functions}."
+        summary = f"{'Calls' if english else 'Contém chamadas a'} {functions}."
     elif focus:
-        summary = f"Define {focus}."
+        summary = f"{'Defines' if english else 'Define'} {focus}."
     else:
-        summary = f"Fonte {project.language(path)}."
-    focused = _names(r["name"] for r in deps if r["caller"] == focus)
+        summary = f"{'Source' if english else 'Fonte'} {project.language(path)}."
+    focused = _names((r["name"] for r in deps if r["caller"] == focus), language=language)
     if focused and (direct or "route" in refs or consumers) and len(summary) < 112 and not module:
-        summary += f" Chama {focused}."
+        summary += f" {'Calls' if english else 'Chama'} {focused}."
     signals = dict(owner=focus or None, consumers=len({r["path"] for r in users}),
                    tests=len({r["path"] for r in tests}), dependencies=len({r["path"] for r in deps}),
                    routes=len(record["routes"]), contracts=len(bindings),
@@ -129,14 +132,14 @@ def describe(project, path):
 _SCRIPT = (".js", ".ts", ".jsx", ".tsx", ".mts", ".cts", ".mjs", ".cjs")
 _CLIENT = re.compile(r"""^\s*["']use client["'](?:\s*;|\s*\n)""")
 _GENERATED = re.compile(r"@generated\b|code generated\b|do not edit\b|não edite\b", re.I)
-# Só comparações diretas entre grandezas nomeadas e limiar positivo.
+# Only direct comparisons between named quantities and a positive threshold.
 _CANDIDATE = re.compile(r"[\w$]\s*[-+*/]\s*[\w$]+\s*[<>]=?\s*\d")
 _NAME = re.compile(r"[a-zA-Z_$][\w$]{2,40}")
 _WRITE = {"create", "createMany", "update", "updateMany", "upsert", "delete", "deleteMany"}
 
 
 def facts(path, text):
-    """Sinais léxicos locais, reutilizáveis no índice incremental."""
+    """Local lexical signals reusable in the incremental index."""
     if (not path.endswith(_SCRIPT) or path.endswith(".d.ts") or _TEST.search(path) or len(text) > 256 * 1024
             or _GENERATED.search(text[:1024])):
         return {}
@@ -189,7 +192,7 @@ def _row(rule, path, line, note, related, identity, confidence="high"):
 
 
 def _concentration(project, path):
-    # Um mesmo contrato pode ter muitas ações. Só conte grupos distintos de tarefas.
+    # One contract can have many actions. Count only distinct task groups.
     groups = {}
     for s in project.records[path]["symbols"]:
         name = s["name"]
@@ -203,7 +206,7 @@ def _concentration(project, path):
 
 
 def audit(project):
-    """Procura sobreposição entre camadas. Sem deduzir responsabilidades só pelo nome."""
+    """Find overlap between layers without inferring responsibilities from names alone."""
     rows, views, services = [], [], defaultdict(list)
     for path, record in project.records.items():
         if _TEST.search(path):

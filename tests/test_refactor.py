@@ -1,4 +1,4 @@
-"""Extrações sobre entradas sintéticas, sem importar o projeto inspecionado."""
+"""Extractions on synthetic inputs without importing the inspected project."""
 import codecs
 from pathlib import Path
 import shutil

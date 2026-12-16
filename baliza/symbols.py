@@ -1,4 +1,4 @@
-"""Símbolos, ramificações e anotações comuns à consulta e ao índice."""
+"""Symbols, branches and annotations shared by queries and the index."""
 import ast
 from dataclasses import dataclass
 import re
@@ -24,7 +24,7 @@ class Site:
 
 
 def sites(tree):
-    """O else/elif pertence a outro ramo. Não use o end_lineno do if inteiro."""
+    """Else and elif belong to a different branch. Do not use the entire if end_lineno."""
     pending = [(tree, "")]
     while pending:
         node, scope = pending.pop()

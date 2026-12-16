@@ -8,8 +8,8 @@
       "public": ["quote_order"],
       "depends": [],
       "tests": ["tests/test_checkout.py"],
-      "responsibility": "Precificar pedidos, em centavos.",
-      "caveat": "Arredondamento não deve mudar na refatoração."
+      "responsibility": "Price orders in cents.",
+      "caveat": "Rounding must not change during refactoring."
     },
     {
       "name": "payments",
@@ -18,8 +18,8 @@
       "public": ["checkout"],
       "depends": ["orders"],
       "tests": ["tests/test_checkout.py"],
-      "responsibility": "Usar a cotação pública para montar a cobrança.",
-      "caveat": "Nenhum pagamento externo ou acesso ao armazenamento de pedidos."
+      "responsibility": "Use the public quote to assemble the charge.",
+      "caveat": "No external payments or access to order storage."
     }
   ],
   "exceptions": [],

@@ -183,7 +183,7 @@ class GlobalInstall(unittest.TestCase):
                                  input=json.dumps(event).encode(), cwd=self.base, capture_output=True,check=True)
             return json.loads(res.stdout)
         for client in ("codex", "claude", "native"):
-            self.assertIn("Quer integrar", run(client,self.project)["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("Would you like to integrate", run(client,self.project)["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(list(self.project.iterdir()), [])
         preference.update(self.project,answer="Depois")
         for client in ("codex","claude","native"):
@@ -201,7 +201,7 @@ class GlobalInstall(unittest.TestCase):
                                 input=json.dumps(event).encode(),capture_output=True,check=True,timeout=20)
         text = json.loads(output.stdout)["hookSpecificOutput"]["additionalContext"]
         self.assertIn(str(self.home/"bin/baliza.cmd"),text)
-        self.assertNotIn("Quer integrar",text)
+        self.assertNotIn("Would you like to integrate",text)
 
     def test_no_assumed_workspace_or_prompt_on_resume(self):
         event = dict(hook_event_name="SessionStart",source="startup",cwd=str(self.project))

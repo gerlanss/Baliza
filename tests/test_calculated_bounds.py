@@ -1,4 +1,4 @@
-"""Faixas independentes de nomes de campos, domínio e implementação de transporte."""
+"""Ranges independent of field names, domain, and transport implementation."""
 import ast
 import json
 from pathlib import Path

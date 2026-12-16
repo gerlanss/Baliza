@@ -1,11 +1,11 @@
 # arquitetura:mapa-inicio
 # Módulo: orders
-# Responsabilidade: Precificar pedidos, em centavos.
+# Responsabilidade: Price orders in cents.
 # Entrada: orders/__init__.py
 # Chamado por: payments
 # Pode chamar: —
 # Testes: tests/test_checkout.py
-# Atenção: Arredondamento não deve mudar na refatoração.
+# Atenção: Rounding must not change during refactoring.
 # arquitetura:mapa-fim
 
 from .pricing import quote_order

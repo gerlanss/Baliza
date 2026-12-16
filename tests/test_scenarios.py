@@ -1,4 +1,4 @@
-"""Entradas estáticas em snapshots. Nenhum import ou teste da amostra deve rodar."""
+"""Static snapshot inputs. No sample import or test should run."""
 import json
 from pathlib import Path
 from textwrap import dedent

@@ -155,7 +155,7 @@ class Pilot(unittest.TestCase):
             return call(sys.executable,"-m","baliza","--root",str(self.root),"check","--format","text",root=HOME,env=self.env)
         green=human()
         self.assertEqual(green.returncode,0)
-        self.assertIn("Arquitetura: OK",green.stdout)
+        self.assertIn("Architecture: OK",green.stdout)
         self.file("payments/path_probe.py","from orders.pricing import quote_order\n")
         red=human()
         self.assertEqual(red.returncode,1)

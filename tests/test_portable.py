@@ -1,4 +1,4 @@
-"""Modo de leitura multilíngue, sem transformar navegação em aprovação."""
+"""Multilingual read mode without turning navigation into approval."""
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
@@ -167,14 +167,15 @@ class Portable(unittest.TestCase):
     def test_portable_receipts_before_onboarding_are_still_recognized(self):
         self.repo()
         receipt = self.root/".baliza/install.json"
-        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1", "1.3.2", "1.3.3", "1.3.4"):
+        for version in ("1.0.6", "1.2.0", "1.3.0", "1.3.1", "1.3.2", "1.3.3", "1.3.4", "1.3.5"):
             with self.subTest(version=version):
                 install(self.root, True, portable=True)
                 state = json.loads(receipt.read_bytes())
                 state["version"] = version
                 ignore_file = ".baliza/runtime/baliza/ignore.py"
-                del state["files"][ignore_file]
-                (self.root/ignore_file).unlink()
+                if version != "1.3.5":
+                    del state["files"][ignore_file]
+                    (self.root/ignore_file).unlink()
                 new_file = ".baliza/runtime/baliza/onboarding.py"
                 if version in ("1.0.6", "1.2.0"):
                     del state["files"][new_file]
@@ -213,9 +214,9 @@ class Portable(unittest.TestCase):
             self.assertEqual(data["mode"],"markdown")
             guide=(out/"BALIZA.md").read_text(encoding="utf8")
             self.assertLess(guide.index("preference"),guide.index("impact"))
-            self.assertIn("texto livre",guide)
+            self.assertIn("response in their own words",guide)
             self.assertIn("baliza preference --answer",guide)
-            self.assertIn("aguarde a resposta real",guide)
+            self.assertIn("wait for a response",guide)
             proc = subprocess.run([sys.executable,"-B","-I","-S",str(out/"consult.py"),
                                    "impact","src/payment.ts","--symbol","settle","--json"],
                                   cwd=out,capture_output=True,check=True)

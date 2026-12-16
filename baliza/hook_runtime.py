@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 EVENTS={"SessionStart", "PostToolUse", "Stop"}
-CHECK_TIMEOUT=30  # A primeira indexação e a checagem final percorrem todo o projeto.
+CHECK_TIMEOUT=30  # Initial indexing and the final check traverse the entire project.
 ROOT_SCRIPT=Path(__file__).resolve()
 SAFE_SHA=re.compile(r"[a-f0-9]{40,64}\Z")
 
@@ -33,10 +33,10 @@ def report(root, baseline, with_tests=False, *, portable=False):
     data=json.loads(proc.stdout)
     coverage=data.get("coverage",{}).get("mode")
     if coverage not in {"com_fronteiras","sem_fronteiras"}:
-        raise ValueError("cobertura ausente na resposta do check")
+        raise ValueError("coverage missing from check response")
     rows=[row for row in data["findings"] if row["severity"]=="erro"]
     if (proc.returncode==1)!=bool(rows):
-        raise ValueError("resultado do check inconsistente")
+        raise ValueError("inconsistent check result")
     if data.get("status")=="aprovado_parcial":
         coverage="aprovado_parcial"
     if not with_tests:
@@ -50,7 +50,7 @@ def report(root, baseline, with_tests=False, *, portable=False):
 
 AUDIT=".baliza/last-stop.json"
 OUTCOMES={"aprovado","aprovado_parcial","violacao","sem_fronteiras","nao_verificado"}
-MAP_STATES={"current","updated","unmanaged","disabled","partial","busy","conflict","deferred"}
+MAP_STATES={"current","updated","unmanaged","disabled","partial","busy","conflict","deferred","cache_unavailable"}
 
 STAMP=re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\+00:00")
 CHECK_REASONS={None,"timeout","resposta_invalida","check_falhou"}
@@ -60,7 +60,7 @@ TEST_REASONS={None,"sem_comando","sem_resultado","resultado_desatualizado","evid
 def normalized_tests(d):
     if (not isinstance(d,dict) or d.get("status") not in {"aprovado","falhou","nao_verificado"}
         or type(d.get("configured")) is not bool or d.get("reason") not in TEST_REASONS):
-        raise ValueError("status de testes inválido")
+        raise ValueError("invalid test status")
     out={k:d[k] for k in ("status","configured","reason")}
     if d.get("runner") in {"unittest","pytest","node:test","tsx","jest","vitest","phpunit",
                             "go","cargo","dotnet","maven","gradle","multiple"}:
@@ -68,7 +68,7 @@ def normalized_tests(d):
             out.update(count=d["count"],runner=d["runner"])
     if "at_utc" in d:
         if not STAMP.fullmatch(d["at_utc"]) or type(d.get("duration_ms")) is not int or d["duration_ms"]<0:
-            raise ValueError("metadados de testes inválidos")
+            raise ValueError("invalid test metadata")
         out.update(at_utc=d["at_utc"],duration_ms=d["duration_ms"])
     return out
 
@@ -78,15 +78,15 @@ def normalized_stop(d, history=False):
         or any(type(d[k]) is not bool for k in ("blocked","retry"))
         or any(type(d[k]) is not int or d[k]<0 for k in ("issues","duration_ms"))
         or not STAMP.fullmatch(d["at_utc"])):
-        raise ValueError("registro Stop inválido")
+        raise ValueError("invalid Stop record")
     rec={k:d[k] for k in ("event","status","reason","blocked","retry","issues","duration_ms","at_utc")}
     if "map_status" in d:
         if d["map_status"] not in MAP_STATES:
-            raise ValueError("estado do mapa inválido")
+            raise ValueError("invalid map state")
         rec["map_status"]=d["map_status"]
     if "architecture" in d or "tests" in d:
         if d["architecture"]["status"] not in OUTCOMES:
-            raise ValueError("status de arquitetura inválido")
+            raise ValueError("invalid architecture status")
         rec["architecture"]={"status":d["architecture"]["status"]}
         rec["tests"]=normalized_tests(d["tests"])
     if history and d.get("previous") is not None:
@@ -96,11 +96,11 @@ def normalized_stop(d, history=False):
 def read_json(path,limit):
     info=path.lstat()
     if not stat.S_ISREG(info.st_mode) or getattr(info,"st_reparse_tag",0):
-        raise ValueError("arquivo local irregular")
+        raise ValueError("local file is not regular")
     with path.open("rb") as fd:
         raw=fd.read(limit+1)
     if len(raw)>limit:
-        raise ValueError("arquivo local acima do limite")
+        raise ValueError("local file exceeds the limit")
     return json.loads(raw)
 
 def write_record(path,record):
@@ -109,7 +109,7 @@ def write_record(path,record):
         with NamedTemporaryFile(dir=path.parent,delete=False) as fd:
             temp=Path(fd.name)
             fd.write(json.dumps(record,ensure_ascii=True,separators=(",",":")).encode())
-        # Um leitor no Windows pode manter o arquivo aberto durante a troca.
+        # A Windows reader may hold the file open during replacement.
         for delay in (0.01, 0.03, 0.06, None):
             try:
                 temp.replace(path)
@@ -149,12 +149,12 @@ FEEDBACK=".baliza/last-feedback.json"
 MAX_SESSIONS=8
 MAX_ISSUES=128
 MAX_HINTS=3
-# Limite em bytes. A contagem de tokens depende do cliente.
+# Limit in bytes. Token count depends on the client.
 MAX_BYTES=300
 SIZE_STEP=10
 
 def load_runtime():
-    # O adaptador instalado também é executado como script isolado (-I -S).
+    # The installed adapter also runs as an isolated script (-I -S).
     if not __package__:
         runtime = str(ROOT_SCRIPT.parents[1])
         if runtime not in sys.path:
@@ -162,7 +162,7 @@ def load_runtime():
 
 
 def refresh_map(root, elapsed):
-    """Somente no Stop de uma integração existente. Falhas ficam no diagnóstico local."""
+    """Only on Stop for an existing integration. Failures stay in local diagnostics."""
     try:
         if not (root/".baliza/integration/last.json").is_file():
             return None
@@ -174,7 +174,7 @@ def refresh_map(root, elapsed):
             return "disabled"
         from baliza.map_sync import sync
         from baliza.portable import Project
-        return sync(Project(root, persist=False), apply=True)["status"]
+        return sync(Project(root, persist=False, allow_empty=True), apply=True)["status"]
     except (OSError, ValueError, KeyError, TypeError, ImportError, RecursionError):
         return "conflict"
 
@@ -191,16 +191,16 @@ def session_context(root, prompt=""):
     try:
         spec=read_json(root/"architecture.json",1024*1024)
         if not isinstance(spec,dict) or spec.get("schema")!=1 or not isinstance(spec.get("modules"),list):
-            raise ValueError("manifesto inválido")
+            raise ValueError("invalid manifest")
         count=len(spec["modules"])
         summary=("" if count>=2 else
-                 "Só um módulo, ainda não há fronteiras." if count else
-                 "Manifesto vazio, ainda não há fronteiras.")
+                 "Only one module; no boundaries are declared yet." if count else
+                 "Empty manifest; no boundaries are declared yet.")
     except (OSError,ValueError,RecursionError):
-        summary="Não foi possível identificar as fronteiras. Confira o manifesto com baliza check."
+        summary="Could not identify boundaries. Check the manifest with baliza check."
     if prompt:
         return (summary+" skill baliza · explain --line/--symbol. "+prompt).strip()
-    return (summary+" skill baliza · explain <arquivo> --line N ou --symbol nome · impact <arquivo>.").strip()
+    return (summary+" skill baliza · explain <file> --line N or --symbol name · impact <file>.").strip()
 
 def fingerprint(*parts):
     return sha256(json.dumps(parts,ensure_ascii=True).encode()).hexdigest()
@@ -242,14 +242,14 @@ def read_feedback(path):
         return {}
     # Validate before carrying any untrusted state into another session.
     if not isinstance(sessions,dict) or len(sessions)>MAX_SESSIONS:
-        raise ValueError("sessões inválidas")
+        raise ValueError("invalid sessions")
     for session,issues in sessions.items():
         if not SAFE_SHA.fullmatch(session) or not isinstance(issues,dict) or len(issues)>MAX_ISSUES:
-            raise ValueError("sessão inválida")
+            raise ValueError("invalid session")
         for key,score in issues.items():
             if (not SAFE_SHA.fullmatch(key) or not isinstance(score,list) or len(score)!=4
                 or any(type(n) is not int or not 0<=n<=2**31-1 for n in score)):
-                raise ValueError("achado inválido")
+                raise ValueError("invalid finding")
     return sessions
 
 def edit_changes(root,baseline,event,rows,*,failure=None):
@@ -263,7 +263,7 @@ def edit_changes(root,baseline,event,rows,*,failure=None):
             return rows
         sessions=read_feedback(path)
         previous=sessions.pop(key,{})
-        # Uma falha transitória não indica que os achados anteriores foram corrigidos.
+        # A transient failure does not mean previous findings were fixed.
         if failure:
             digest=fingerprint("check_indisponivel",failure)
             if digest in previous:
@@ -333,7 +333,7 @@ def describe(rows,slots=MAX_HINTS,budget=MAX_BYTES):
     elif rows and not primary:
         row=rows[0]
         if len(rows)>1:
-            row=dict(row, note=f"{row['note']} (+{len(rows)-1} em baliza review --changed)")
+            row=dict(row, note=f"{row['note']} (+{len(rows)-1} in baliza review --changed)")
         rows=[row]
     else:
         errors=[r for r in primary if r.get("severity")!="aviso"]
@@ -344,15 +344,15 @@ def describe(rows,slots=MAX_HINTS,budget=MAX_BYTES):
     for row in sorted(rows,key=lambda r:r.get("severity")=="aviso"):
         if row["rule"]=="mapa_desatualizado":
             if maps:
-                count="Um mapa desatualizado" if maps==1 else f"{maps} mapas desatualizados"
-                lines.append(f"[mapa_desatualizado] {count}. Confira o manifesto e use baliza headers --write.")
+                count="One outdated map" if maps==1 else f"{maps} outdated maps"
+                lines.append(f"[mapa_desatualizado] {count}. Check the manifest and use baliza headers --write.")
                 maps=0
             continue
         if row["rule"] in {"protecao_candidata","consulta_excessiva"}:
             if candidate:
                 continue
             candidate=True
-        level="Aviso" if row.get("severity")=="aviso" else "Erro"
+        level="Warning" if row.get("severity")=="aviso" else "Error"
         line=f"{level} [{row['rule']}] {clipped(row['path'],80)}: {row['note']}"
         lines.append(" ".join(line.split()))
     tail=""
@@ -362,15 +362,16 @@ def describe(rows,slots=MAX_HINTS,budget=MAX_BYTES):
             flags+=" --protections"
         if any(row["rule"]=="consulta_excessiva" for row in rows):
             flags+=" --performance"
-        tail=f" (+{len(lines)-slots} em baliza check{flags})"
+        tail=f" (+{len(lines)-slots} in baliza check{flags})"
     selected=lines[:slots]
     if not selected:
         return ""
     available=budget-len(tail.encode())-(len(selected)-1)
-    # Redistribua o espaço das linhas curtas antes de abreviar qualquer orientação.
+    # Redistribute space from short lines before abbreviating guidance.
     slots=len(selected)
     for index in sorted(range(len(selected)),key=lambda i:len(selected[i].encode())):
-        hint=selected[index].startswith(("Aviso [protecao_candidata]", "Aviso [consulta_excessiva]"))
+        hint=selected[index].startswith(("Warning [protecao_candidata]", "Warning [consulta_excessiva]",
+                                         "Aviso [protecao_candidata]", "Aviso [consulta_excessiva]"))
         selected[index]=clipped(selected[index],available//slots,keep_reference=hint)
         available-=len(selected[index].encode())
         slots-=1
@@ -387,7 +388,7 @@ def event_result(root, baseline, expected, event, *, portable=False, preference_
     cwd=event.get("cwd")
     if not isinstance(cwd,str) or not Path(cwd).resolve().is_relative_to(root):
         if expected=="Stop":
-            return {"systemMessage":"Baliza: check final não verificado. Confira a pasta e rode baliza doctor."}
+            return {"systemMessage":"Baliza: final check not verified. Check the folder and run baliza doctor."}
         return {}
     if expected=="SessionStart":
         if not preference_context and not event.get("session_id"):
@@ -395,8 +396,8 @@ def event_result(root, baseline, expected, event, *, portable=False, preference_
         prompt=integration_hint(root,event,reminder=preference_context=="reminder")
         if preference_context or (prompt and event.get("source") == "startup"):
             return {"hookSpecificOutput":{"hookEventName":expected,"additionalContext":prompt}}
-        hint=(("Baliza · análise parcial · scan · --portable impact <arquivo> --symbol nome. "+
-               (prompt or "scenarios --changed · --portable test --run --reuse -- <comando autorizado>.")).strip()
+        hint=(("Baliza · partial analysis · scan · --portable impact <file> --symbol name. "+
+               (prompt or "scenarios --changed · --portable test --run --reuse -- <authorized command>.")).strip()
               if portable else session_context(root,prompt))
         if not prompt and event.get("source")!="resume":
             load_runtime()
@@ -437,17 +438,17 @@ def event_result(root, baseline, expected, event, *, portable=False, preference_
     architecture=("nao_verificado" if reason else "violacao" if errors else
                   coverage if coverage in {"sem_fronteiras","aprovado_parcial"} else "aprovado")
     if reason:
-        why={"timeout":"tempo limite atingido","resposta_invalida":"resposta inválida ou chamada indisponível",
-             "check_falhou":"falha ao executar o check"}[reason]
-        msg=f"Baliza: check não verificado ({why}). Rode o check com a mesma base."
+        why={"timeout":"time limit reached","resposta_invalida":"invalid response or unavailable call",
+             "check_falhou":"check execution failed"}[reason]
+        msg=f"Baliza: check not verified ({why}). Run the check with the same base."
     elif portable and tests and tests["status"]=="aprovado":
         msg=""
     elif portable:
-        msg="Baliza · análise parcial, sem validação de fronteiras Python."
+        msg="Baliza · partial analysis, without Python boundary validation."
     elif architecture=="aprovado_parcial":
-        msg="Baliza: cobertura parcial. Há arquivos fora do mapa."
+        msg="Baliza: partial coverage. Some files are outside the map."
     elif architecture=="sem_fronteiras":
-        msg="Baliza: sem fronteiras entre módulos declaradas."
+        msg="Baliza: no boundaries are declared between modules."
     else:
         msg=""
     if expected!="Stop":
@@ -460,29 +461,29 @@ def event_result(root, baseline, expected, event, *, portable=False, preference_
             "nao_verificado" if architecture=="nao_verificado" or tests["status"]!="aprovado" else architecture)
     notices=[]
     if notes.get("status")=="conflict":
-        notices.append("Confira comentários preservados com maintain --preview.")
+        notices.append("Check preserved comments with maintain --preview.")
     if tests["status"]=="falhou":
-        notices.append("Testes: falha registrada. Corrija e rode baliza test --run.")
+        notices.append("Tests: failure recorded. Fix it and run baliza test --run.")
     elif tests["configured"] and tests["status"]=="nao_verificado":
-        notices.append("Testes não verificados para o código atual. Se autorizado, rode baliza test --run.")
+        notices.append("Tests not verified for current code. If authorized, run baliza test --run.")
     elif portable and tests["status"]=="nao_verificado":
-        notices.append("Testes do projeto não verificados.")
+        notices.append("Project tests not verified.")
     elif tests.get("reason")=="sem_comando":
-        notices.append("Testes: não verificados (nenhum test_command declarado).")
+        notices.append("Tests: not verified (no test_command declared).")
     try:
         map_status=refresh_map(root, monotonic()-started) if not (reason or errors or bad_tests) else None
         audit=write_stop(root,status,reason,architecture,tests,blocking,repeated,monotonic()-started,len(errors),map_status)
     except OSError:
         audit=False
     if not audit:
-        notices.append("Baliza: não foi possível registrar a evidência local.")
+        notices.append("Baliza: could not record local evidence.")
     if not (errors or notices or reason or repeated) and tests["status"]=="aprovado":
         channel=dict(event,session_id=fingerprint("validation",event.get("session_id")))
         suggestions=[r for r in rows if r.get("category")=="validation"]
         fresh=edit_changes(root,baseline,channel,suggestions)
         if fresh:
             notices.append(describe(fresh[:1],1,MAX_BYTES-len(msg.encode())-1))
-    retry=" A pendência permanece." if repeated and (bad_tests or errors or reason) else ""
+    retry=" The issue remains unresolved." if repeated and (bad_tests or errors or reason) else ""
     if errors:
         budget=MAX_BYTES-len(retry.encode())-sum(len(n.encode())+1 for n in notices)
         msg=describe(errors,MAX_HINTS-len(notices),budget)

@@ -49,10 +49,10 @@ class Manifest:
 
 def confined(root: Path, item: str) -> Path:
     if not isinstance(item, str) or not item or "\\" in item or item.startswith("/") or re.match(r"^[a-zA-Z]:", item):
-        raise ValueError(f"caminho inválido: {item!r}")
+        raise ValueError(f"invalid path: {item!r}")
     pos = PurePosixPath(item)
     if str(pos) != item or any(x in (".", "..") for x in item.split("/")):
-        raise ValueError(f"caminho não canônico: {item!r}")
+        raise ValueError(f"non-canonical path: {item!r}")
     p = root
     for part in pos.parts:
         p /= part
@@ -61,14 +61,14 @@ def confined(root: Path, item: str) -> Path:
         except FileNotFoundError:
             continue
         if stat.S_ISLNK(metadata.st_mode) or getattr(metadata, "st_reparse_tag", 0) == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", -1):
-            raise ValueError(f"link de filesystem fora do escopo do piloto: {item}")
+            raise ValueError(f"filesystem link outside the pilot scope: {item}")
     if not p.resolve().is_relative_to(root):
-        raise ValueError(f"caminho fora do workspace: {item}")
+        raise ValueError(f"path outside the workspace: {item}")
     return p
 
 def line(s) -> str:
     if not isinstance(s,str) or not s.strip() or any(c in s for c in "\r\n\x00"):
-        raise ValueError("descrição tem que caber em uma linha")
+        raise ValueError("description must fit on one line")
     return s.strip()
 
 def load(workspace: Path) -> Manifest:
@@ -76,32 +76,32 @@ def load(workspace: Path) -> Manifest:
     manifest_bytes = confined(root, "architecture.json").read_bytes()
     data = json.loads(manifest_bytes.decode("utf-8"))
     if not isinstance(data,dict) or data.get("schema") != 1 or not isinstance(data.get("modules"),list):
-        raise ValueError("manifesto architecture.json, versão 1, esperado")
+        raise ValueError("expected architecture.json manifest, version 1")
     modules = {}
     for row in data["modules"]:
         name, base, entry = row["name"], row["root"], row["entry"]
         if not VALID_ID.fullmatch(name) or name in modules:
-            raise ValueError(f"módulo inválido ou duplicado: {name}")
+            raise ValueError(f"invalid or duplicate module: {name}")
         if any(base == m.root or base.startswith(m.root+"/") or m.root.startswith(base+"/") for m in modules.values()):
-            raise ValueError(f"fronteiras sobrepostas: {base}")
+            raise ValueError(f"overlapping boundaries: {base}")
         if not confined(root,base).is_dir() or not confined(root,entry).is_file() or not entry.startswith(base+"/") or PurePosixPath(entry).name != "__init__.py":
-            raise ValueError(f"entrada {entry} deve ser __init__.py interno ao módulo")
+            raise ValueError(f"entry {entry} must be an __init__.py inside the module")
         tests = tuple(row["tests"])
         if not tests or not all(confined(root,p).exists() for p in tests):
-            raise ValueError(f"caminho de testes ausente em {name}")
+            raise ValueError(f"missing test path in {name}")
         public = frozenset(row["public"])
         if not public or not all(VALID_ID.fullmatch(s) for s in public):
-            raise ValueError(f"interface pública inválida: {name}")
+            raise ValueError(f"invalid public interface: {name}")
         calls = tuple(row.get("depends",[]))
         if len(set(calls)) != len(calls) or name in calls:
-            raise ValueError(f"vínculo repetido ou circular em {name}")
+            raise ValueError(f"duplicate or circular link in {name}")
         modules[name] = Module(name,base,entry,public,calls,tests,line(row["responsibility"]),line(row["caveat"]) if row.get("caveat") else "")
     for m in modules.values():
         if not set(m.calls).issubset(modules):
-            raise ValueError(f"dependência não declarada em {m.name}")
+            raise ValueError(f"undeclared dependency in {m.name}")
     unmapped = data.get("unmapped_files","error")
     if not isinstance(unmapped,str) or unmapped not in {"error","warn"}:
-        raise ValueError("unmapped_files deve ser 'error' ou 'warn'")
+        raise ValueError("unmapped_files must be 'error' or 'warn'")
     return Manifest(root,modules, policy_files(root,data.get("exceptions",[])), policy_files(root,data.get("urgent_legacy",[]),True), sha256(manifest_bytes).hexdigest(), library_rules(data.get("libraries",[]),modules), unmapped, test_directory(root,data.get("test_command")))
 
 def test_directory(root, args):
@@ -109,11 +109,11 @@ def test_directory(root, args):
         return None
     if (not isinstance(args,list) or len(args)!=6
         or args[:5]!=["python","-m","unittest","discover","-s"]):
-        raise ValueError("test_command deve ser: python -m unittest discover -s <pasta>")
+        raise ValueError("test_command must be: python -m unittest discover -s <folder>")
     path=args[-1]
     confined(root,path)
     if path.split("/")[0].startswith(".") or path.startswith("-"):
-        raise ValueError("test_command deve apontar para uma pasta visível do projeto")
+        raise ValueError("test_command must point to a visible project folder")
     return path
 
 
@@ -121,17 +121,17 @@ def library_rules(rows, modules: dict) -> dict:
     """Per-library import policy: only the listed modules may import the library."""
     rules = {}
     if not isinstance(rows,list):
-        raise ValueError("libraries deve ser uma lista")
+        raise ValueError("libraries must be a list")
     for row in rows:
         if not isinstance(row,dict):
-            raise ValueError("cada item de libraries deve ser um objeto")
+            raise ValueError("each libraries item must be an object")
         lib = row.get("name")
         if not isinstance(lib,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*",lib) or lib in rules:
-            raise ValueError(f"biblioteca inválida ou duplicada: {lib!r}")
+            raise ValueError(f"invalid or duplicate library: {lib!r}")
         allowed = row.get("allowed")
         if (not isinstance(allowed,list) or not allowed or any(not isinstance(m,str) for m in allowed)
             or len(set(allowed))!=len(allowed) or not set(allowed).issubset(modules)):
-            raise ValueError(f"módulos permitidos inválidos para a biblioteca {lib}")
+            raise ValueError(f"invalid allowed modules for library {lib}")
         rules[lib] = {"allowed":frozenset(allowed),"reason":line(row["reason"]) if row.get("reason") else ""}
     return rules
 
@@ -140,14 +140,14 @@ def policy_files(root: Path, rows: list, emergency=False) -> dict:
     for e in rows:
         p = e["path"]
         if p in policy or not confined(root,p).is_file():
-            raise ValueError(f"exceção exige caminho exato existente e único: {p}")
+            raise ValueError(f"exception requires a unique exact path that exists: {p}")
         line(e["reason"])
         if emergency:
             line(e["issue"])
             if date.fromisoformat(e["until"]) < date.today():
-                raise ValueError(f"exceção emergencial expirada: {p}")
+                raise ValueError(f"emergency exception has expired: {p}")
         elif e["kind"] not in EXCEPTIONS:
-            raise ValueError(f"tipo de exceção inválido: {p}")
+            raise ValueError(f"invalid exception type: {p}")
         policy[p] = e
     return policy
 
@@ -155,10 +155,10 @@ def with_header(source: str, header: str) -> str:
     """Never shift shebang/encoding declarations nor stack duplicate generated maps."""
     if START in source or END in source:
         if source.count(START)!=1 or source.count(END)!=1:
-            raise ValueError("marcador de cabeçalho duplicado/incompleto")
+            raise ValueError("duplicate or incomplete header marker")
         a, b = source.index(START), source.index(END)
         if a>b:
-            raise ValueError("ordem do cabeçalho inválida")
+            raise ValueError("invalid header order")
         return source[:a]+header+source[b+len(END):]
     lines = source.splitlines(keepends=True)
     offset = 0

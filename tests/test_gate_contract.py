@@ -46,7 +46,7 @@ class TestGateContract(unittest.TestCase):
         test=self.f.root/"tests/test_checkout.py"
         test.write_text("import unittest\nclass Fail(unittest.TestCase):\n def test_bad(self): self.assertFalse(True)\n",encoding="utf-8")
         self.assertEqual(self.f.cli("test","--run",expect=1)["status"],"falhou")
-        self.assertIn("falha registrada",self.stop()["reason"])
+        self.assertIn("failure recorded",self.stop()["reason"])
         latest=self.f.cli("doctor")["last_stop"]
         self.assertEqual(latest["architecture"]["status"],"aprovado")
         self.assertEqual(latest["tests"]["status"],"falhou")
@@ -54,7 +54,7 @@ class TestGateContract(unittest.TestCase):
         self.assertNotIn("previous",latest["previous"])
 
     def test_no_command_records_not_verified_without_running_anything(self):
-        self.assertIn("nenhum test_command",self.stop()["systemMessage"])
+        self.assertIn("no test_command",self.stop()["systemMessage"])
         rec=self.f.cli("doctor")["last_stop"]
         self.assertEqual(rec["status"],"nao_verificado")
         self.assertEqual(rec["architecture"]["status"],"aprovado")

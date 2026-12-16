@@ -1,4 +1,4 @@
-"""Sugestões de teste e dispensas locais. Nunca dispense falhas ou verificações obrigatórias."""
+"""Test suggestions and local dismissals. Never dismiss failures or required checks."""
 import json
 import os
 import re
@@ -11,6 +11,8 @@ from .test_gate import read_small, write_local_json
 
 FILE = ".baliza/dismissed.json"
 KEY = re.compile(r"[0-9a-f]{64}\Z")
+_STOCK_LABELS = {"zerar saldo via ajuste": "adjust stock to zero",
+                 "vender a última unidade": "sell the last unit"}
 
 
 def _id(*parts):
@@ -27,7 +29,7 @@ def groups(project,paths=None):
 
 
 def validation(project,paths,ref):
-    """Uma hipótese forte sobre uma fronteira nova, apenas ao concluir."""
+    """A strong hypothesis about a new boundary, only at completion."""
     from .review import baseline
     if not paths or project.skipped or not ref:
         return []
@@ -51,24 +53,24 @@ def validation(project,paths,ref):
               (r["path"],r["name"],s["name"]) not in known]
         if gaps:
             if r.get("kind")=="stock":
-                # Uma orientação por arquivo, sem confundir ajuste e venda.
+                # One suggestion per file, keeping adjustment and sale distinct.
                 first,items=stock_groups.setdefault(r["path"],(r,[]))
                 items.extend(g for g in gaps if g not in items)
                 continue
-            note=f"{r['name']} · sem teste identificado para " + " e ".join(gaps[:2]) + "."
+            note=f"{r['name']} · no identified test for " + " and ".join(gaps[:2]) + "."
             result.append(dict(path=r["path"],line=r["line"],rule="lacuna_teste",severity="aviso",
                                category="validation",key=r["key"],note=note))
-    # Entradas dinâmicas continuam visíveis em scenarios, sem ampliar o aviso automático.
+    # Dynamic inputs remain visible in scenarios without expanding automatic warnings.
     boundaries=[dict(path=r["path"],line=r["line"],rule="lacuna_teste",severity="aviso",
                      category="validation",key=r["key"],
-                     note="Confira " + " e ".join(items[:2]) +
-                     ". Verifique sucesso, saldo zero e recusa sem alterar o saldo.")
+                     note="Check " + " and ".join(_STOCK_LABELS.get(item, item) for item in items[:2]) +
+                     ". Verify success, zero balance, and rejection without changing the balance.")
                 for r,items in stock_groups.values()]
     return (boundaries+result)[:16]
 
 
 def finish(project, paths, ref):
-    """Uma orientação por vez. Nunca deixe a documentação encobrir um teste."""
+    """One suggestion at a time. Never let documentation hide a test."""
     gaps = validation(project, paths, ref)
     if gaps:
         return gaps
@@ -80,7 +82,7 @@ def finish(project, paths, ref):
 
 
 def integrated_validation(root, paths, ref):
-    """As sugestões opcionais não afetam o resultado dos contratos Python."""
+    """Optional suggestions do not affect Python contract results."""
     from .preference import state
     try:
         if ref and (root/".baliza/integration/last.json").is_file() and state(root)["status"]=="yes":
@@ -93,14 +95,14 @@ def integrated_validation(root, paths, ref):
 def report(args):
     from .scenarios import untested
     if args.limit<1:
-        raise ValueError("o limite precisa ser positivo")
+        raise ValueError("the limit must be positive")
     project=Project(args.root,persist=False)
     if args.file and args.file not in project.records:
-        raise ValueError("arquivo fora do índice")
+        raise ValueError("file is outside the index")
     selected=ref=None
     if args.changed:
         if not (project.root/".git").exists():
-            raise ValueError("a comparação requer uma raiz Git")
+            raise ValueError("comparison requires a Git root")
         selected,ref=scope(project.root,args.base,False)
     rows=[r for r in groups(project,selected) if (not args.file or r["path"]==args.file)
           and (not args.symbol or r["name"]==args.symbol)]
@@ -110,16 +112,16 @@ def report(args):
               without_tests=absent[:args.limit],total_without_tests=len(absent),
               missing=sum(r["gaps"] for r in rows),groups=rows[:args.limit])
     if args.format=="text":
-        print(f"{len(rows)} grupos com evidência estática · {data['missing']} cenários sem teste identificado")
+        print(f"{len(rows)} groups with static evidence · {data['missing']} scenarios without an identified test")
         for r in data["without_tests"]:
-            print(f"{r['path']}:{r['line']} · {r['name']} sem teste associado")
+            print(f"{r['path']}:{r['line']} · {r['name']} has no associated test")
         for r in data["groups"]:
             print(f"{r['path']}:{r['line']} · {r['name']}")
             for s in r["scenarios"]:
-                state={"missing":"sem exemplo","unknown":"incerto","observed":"identificado"}[s["status"]]
-                print(f"  {state} · {s['name']}")
+                state={"missing":"no example","unknown":"uncertain","observed":"observed"}[s["status"]]
+                print(f"  {state} · {_STOCK_LABELS.get(s['name'], s['name'])}")
         if data["partial"]:
-            print("Leitura parcial.")
+            print("Partial read.")
     else:
         print(json.dumps(data,ensure_ascii=True,separators=(",",":")))
     return 0
@@ -134,7 +136,7 @@ def _memory(root):
     if (not isinstance(data,dict) or len(data)>8 or any(not KEY.fullmatch(k)
         or not isinstance(v,list) or len(v)>128 or any(not isinstance(x,str) or not KEY.fullmatch(x)
         for x in v) for k,v in data.items())):
-        raise ValueError("memória de sugestões inválida")
+        raise ValueError("invalid suggestion memory")
     return path,data
 
 
@@ -154,9 +156,9 @@ def dismiss(args):
     root=args.root.resolve()
     session=args.session or os.getenv("BALIZA_SESSION") or os.getenv("CODEX_THREAD_ID")
     if not session or not KEY.fullmatch(args.key):
-        raise ValueError("informe --session e a chave de review ou scenarios")
+        raise ValueError("provide --session and the review or scenarios key")
     if not (root/".git").exists():
-        raise ValueError("a memória por sessão requer uma base Git")
+        raise ValueError("session memory requires a Git base")
     base=args.base
     if not base and (root/".baliza/install.json").is_file():
         from .install import read_state
@@ -171,7 +173,7 @@ def dismiss(args):
                 and not any(row.get("key")==args.key for _,row in collect(project))
                 and not any(_ref_key(r)==args.key for r in stale(project))
                 and not any(_ref_key(r)==args.key for r in outdated_notes(project,paths,ref))):
-            raise ValueError("a evidência não está mais presente")
+            raise ValueError("the evidence is no longer present")
     file,data=_memory(root)
     key=_id(ref,session)
     values=[k for k in data.pop(key,[]) if k!=args.key]

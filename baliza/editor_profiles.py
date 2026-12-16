@@ -14,7 +14,7 @@ def targets(profile: Path, appdata: Path) -> dict[str, Path]:
 def _literal(path: Path) -> str:
     """A PowerShell literal, never a value taken from a workspace or event."""
     if not path.is_absolute() or any(c in str(path) for c in '\0\r\n‘’‚‛'):
-        raise ValueError("caminho inválido para o gancho do editor")
+        raise ValueError("invalid editor hook path")
     return "'" + str(path).replace("'", "''") + "'"
 
 
@@ -22,7 +22,7 @@ def patch(client: str, before: bytes | None, python: Path, script: Path,
           *, remove=False) -> bytes | None:
     """Merge one startup command. Only its exact definition may be removed."""
     if client not in ("cursor", "vscode"):
-        raise ValueError("editor desconhecido")
+        raise ValueError("unknown editor")
     if before is None and remove:
         return None
     command = f"& {_literal(python)} -B -I -S {_literal(script)} {client}"
@@ -35,17 +35,17 @@ def patch(client: str, before: bytes | None, python: Path, script: Path,
         config = {"version": 1, "hooks": {}}
     hooks = config.get("hooks")
     if type(config.get("version")) is not int or config["version"] != 1 or not isinstance(hooks, dict):
-        raise ValueError(f"configuração de hooks incompatível em {client}")
+        raise ValueError(f"incompatible hook configuration in {client}")
     starts = hooks.get("sessionStart", [])
     if not isinstance(starts, list) or any(not isinstance(item, dict) for item in starts):
-        raise ValueError(f"sessionStart inválido em {client}")
+        raise ValueError(f"invalid sessionStart in {client}")
     # A duplicate, an edited timeout, or a stale installation must not cause
     # two invitations. Leave such a configuration intact for review.
     matches = [item for item in starts if any(
         script.name.casefold() in str(item.get(key, "")).casefold()
         for key in ("command", "powershell", "args"))]
     if matches and matches != [entry]:
-        raise ValueError(f"gancho da Baliza alterado ou duplicado em {client}")
+        raise ValueError(f"Baliza hook changed or duplicated in {client}")
     if remove:
         if not matches:
             return before
@@ -58,6 +58,6 @@ def patch(client: str, before: bytes | None, python: Path, script: Path,
         if matches:
             return before
         if client == "vscode" and before is not None:
-            raise ValueError("baliza.json do Copilot já pertence a outra configuração")
+            raise ValueError("Copilot baliza.json already belongs to another configuration")
         hooks["sessionStart"] = [*starts, entry]
     return encoded(config)

@@ -1,4 +1,4 @@
-"""Primeira decisão do projeto. O plugin usa stdin do Python isolado, sem shell."""
+"""First project decision. The plugin uses isolated Python stdin without a shell."""
 import json
 from pathlib import Path
 import sys
@@ -17,37 +17,40 @@ def decide(root, answer):
     if choice["status"] == "yes":
         from baliza.integration import initialize
         from baliza.placement import guidance
-        result.update(initialize(root))
+        language = preference.documentation_language(answer)
+        result.update(initialize(root, language=language))
         result["layout"] = guidance(root)
     return result
 
 
 def respond(root, answer):
-    """Só as respostas curtas à oferta explícita chegam pela ponte dos clientes."""
+    """Only short answers to the explicit offer pass through the client bridge."""
     if preference.state(root)["status"] != "ask":
         return ""
     if not isinstance(answer, str) or len(answer) > 512 or "\n" in answer or "\r" in answer:
         return ""
     if preference._classify(answer) == "custom":
-        # Uma mensagem livre também pode ser uma tarefa nova. Não persista a conversa.
-        return ("Baliza · Nenhuma integração automática. Respeite as condições do usuário. "
-                "Não use comandos para registrar uma resposta ambígua.")
+        # The agent interprets the reply. The plugin never persists an uncertain answer.
+        return ("Baliza · No choice recorded. Interpret the reply in context. "
+                "Only an unambiguous, unconditional decision to the integration offer may be recorded "
+                "as canonical Yes, No, or Later via preference. Respect conditions; if unclear, do not integrate. "
+                "Never ask the user to run commands.")
     try:
         choice = decide(root, answer)
     except (ValueError, OSError, RuntimeError):
         if preference.state(root)["status"] == "yes":
-            return ("Baliza · Sim registrado, mas a integração não foi confirmada. "
-                    "Preserve os arquivos existentes e informe a pendência. Não repita o comando.")
+            return ("Baliza · Approval recorded, but integration was not confirmed. "
+                    "Preserve existing files and report the pending step. Do not repeat the command.")
         raise
     if choice["status"] != "yes":
-        # A recusa termina na preferência, sem listar a pasta nem orientar a IA.
+        # A refusal ends at the preference, without listing the folder or guiding the AI.
         return ""
     if not choice["files"] and not choice["skipped"]:
-        return ("Baliza · Mapa criado. A varredura não encontrou fontes. Se pediram código existente, "
-                "pare e peça a pasta correta agora, sem novas buscas. Se pediram criação, comece o projeto "
-                "em pastas por responsabilidade.")
-    return ("Baliza · Integração concluída. Retome o pedido original no código do projeto. "
-            "Não precisa conferir .baliza/. " + choice["layout"])
+        return ("Baliza · Map created. The scan found no source files. If the user asked to change existing code, "
+                "stop and ask for the correct folder without further searches. If they asked for a new project, "
+                "start it in folders grouped by responsibility.")
+    return ("Baliza · Integration completed. Resume the original task in the project. "
+            "There is no need to inspect .baliza/. " + choice["layout"])
 
 
 if __name__ == "__main__":

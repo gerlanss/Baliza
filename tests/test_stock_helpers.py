@@ -1,4 +1,4 @@
-"""Regras de estoque por AST. Nenhuma função das amostras é executada."""
+"""AST-based stock rules. No sample function is executed."""
 from pathlib import Path
 from textwrap import indent
 import unittest
@@ -64,15 +64,15 @@ class StockHelpers(unittest.TestCase):
 
     def test_balance_hint_disappears_after_success_at_zero(self):
         source = BALANCE.format(name="stock", guard="stock < 0 or stock > 9223372036854775807")
-        # Vender a última unidade não cobre o ajuste que deixa saldo zero.
+        # Selling the last unit does not cover an adjustment that leaves zero balance.
         sale_only = project('p = c.post("products", {"stock": 2})[1]\n'
                             'assert c.post("sales", {"product_id": p["id"], "qty": 2})[0] == 201', source)
         adjusted = project(EXACT, source)
         with patch("baliza.review.baseline", return_value=([], None)):
             notices = advice.validation(sale_only, set(sale_only.files), "HEAD")
             self.assertEqual([(n["rule"], n["line"]) for n in notices], [("lacuna_teste", 6)])
-            self.assertIn("zerar saldo via ajuste", notices[0]["note"])
-            self.assertNotIn("última unidade", notices[0]["note"])
+            self.assertIn("adjust stock to zero", notices[0]["note"])
+            self.assertNotIn("last unit", notices[0]["note"])
             self.assertEqual(advice.validation(adjusted, set(adjusted.files), "HEAD"), [])
         observed, = stock.audit(adjusted)
         self.assertEqual(observed["scenarios"][0]["status"], "observed")
@@ -104,8 +104,8 @@ class StockHelpers(unittest.TestCase):
         with patch("baliza.review.baseline", return_value=([], None)):
             note, = advice.validation(before, set(before.files), "HEAD")
             self.assertEqual(note["rule"], "lacuna_teste")
-            self.assertIn("zerar saldo via ajuste", note["note"])
-            self.assertIn("última unidade", note["note"])
+            self.assertIn("adjust stock to zero", note["note"])
+            self.assertIn("last unit", note["note"])
             after = project(ORDINARY + service + EXACT)
             self.assertEqual(advice.validation(after, set(after.files), "HEAD"), [])
         self.assertEqual(statuses(EXACT), ["observed", "observed"])

@@ -1,4 +1,4 @@
-"""Recalcula imports JS/TS de um lote em memória, mantendo a grafia dos módulos."""
+"""Recompute JS/TS imports for an in-memory batch, retaining module spelling."""
 from collections import defaultdict
 from pathlib import PurePosixPath
 import posixpath as pp
@@ -20,7 +20,7 @@ _ASSET = re.compile(r"""['"`]\.\.?/.*\.(?:css|s[ac]ss|less|svg|png|jpe?g|webp|gi
 
 
 def _names(files):
-    """Além da primeira escolha do índice, retenha os concorrentes de cada grafia."""
+    """Retain competitors for each spelling in addition to the index's first choice."""
     choices = defaultdict(set)
     for path in files:
         stem, ext = pp.splitext(path)
@@ -36,7 +36,7 @@ def _names(files):
 
 
 def _tokens(text):
-    """Posições dos literais originais. Comentários e regex não contêm declarações."""
+    """Positions of original literals. Comments and regexes contain no declarations."""
     words, offsets = [""], [0]
     pos = 0
     while match := _LEXEME.search(text, pos):
@@ -46,13 +46,13 @@ def _tokens(text):
         if word == "/" and words[-1] in {"=", "(", "return", "=>", ",", ":", "[", "!"}:
             pattern = _REGEX.match(text, match.start())
             if not pattern:
-                raise ValueError("expressão regular ambígua")
+                raise ValueError("ambiguous regular expression")
             word, pos = "regex", pattern.end()
         if word in {"'", '"', "`"} or len(words) >= 120000:
-            raise ValueError("fonte incompleta ou extensa demais para reescrever imports")
+            raise ValueError("source is incomplete or too large to rewrite imports")
         if (word.startswith("`") and "${" in word and (word.count("${") > word.count("}")
                 or re.search(r"\b(?:import|require|__dirname|__filename)\b", word))):
-            raise ValueError("dependência em interpolação de texto")
+            raise ValueError("dependency in text interpolation")
         words.append(word)
         offsets.append(match.start())
     return words + [""]*6, offsets
@@ -63,7 +63,7 @@ def _quoted(word):
 
 
 def _static(words, pairs, i):
-    """Forma lateral, default, nomes, namespace e reexportações, inclusive import type."""
+    """Side-effect, default, named, namespace and re-exports, including import type."""
     importing = words[i] == "import"
     j = i+1
     if importing and _quoted(words[j]):
@@ -77,14 +77,14 @@ def _static(words, pairs, i):
         j += int(words[j] == ",")
     if words[j] == "{":
         if j not in pairs:
-            raise ValueError("lista de imports incompleta")
+            raise ValueError("incomplete import list")
         j = pairs[j]+1
     elif words[j] == "*":
         j += 3 if words[j+1] == "as" else 1
     if words[j] == "from" and _quoted(words[j+1]):
         return j+1
     if importing:
-        raise ValueError("forma de import não reconhecida")
+        raise ValueError("unrecognized import form")
 
 
 def _references(text, moving):
@@ -95,10 +95,10 @@ def _references(text, moving):
         if moving and (word in {"__dirname", "__filename"} or
                        word == "module" and nxt == "." and words[i+2] in {"path", "paths", "filename"}
                        or _ASSET.match(word)):
-            raise ValueError("módulo sensível ao diretório de execução")
+            raise ValueError("module depends on its working directory")
         if word == "import" and nxt == ".":
             if moving or words[i+3] == "." and words[i+4] in {"glob", "globEager", "resolve"}:
-                raise ValueError("resolução baseada em import.meta")
+                raise ValueError("resolution based on import.meta")
             continue
         if word in {"import", "export"} and nxt != "(":
             if words[i-1] in {".", "?."} or nxt == ":":
@@ -108,11 +108,11 @@ def _references(text, moving):
                 yield offsets[j], words[j][1:-1], words[i-1] != ">"
         elif words[i:i+3] == ["require", ".", "resolve"]:
             if words[i+3] != "(" or not _quoted(words[i+4]) or words[i+5] != ")":
-                raise ValueError("resolução calculada de dependência")
+                raise ValueError("computed dependency resolution")
             yield offsets[i+4], words[i+4][1:-1], False
         elif word in {"require", "import"}:
             if nxt != "(" or not _quoted(words[i+2]) or words[i+3] != ")":
-                raise ValueError("dependência calculada ou require indireto")
+                raise ValueError("computed dependency or indirect require")
             direct = word == "require" and words[i-1] not in {".", "?.", "function", ">"}
             yield offsets[i+2], words[i+2][1:-1], direct
         elif word in _RESOURCE and nxt == "(" and words[i+2].startswith(("'", '"', "`")):
@@ -120,7 +120,7 @@ def _references(text, moving):
 
 
 class _HTML(_Assets):
-    """Inclua pré-carregamento, base local e imports em scripts embutidos."""
+    """Include preload, local base and imports in embedded scripts."""
     import_map = False
 
     def handle_starttag(self, tag, attrs):
@@ -163,18 +163,18 @@ def _relative(folder, base):
 
 
 def _replacement(path, source, static, moves, project, future, old, new, stems):
-    """Verifique o mesmo destino nos dois instantâneos sem mudar a extensão escrita."""
+    """Verify the same destination in both snapshots without changing the written extension."""
     if source.startswith(("https://", "http://", "data:")):
         return
     if "\\" in source or "%" in source:
-        raise ValueError(f"caminho com escape em {path}")
+        raise ValueError(f"escaped path in {path}")
     if not source.startswith(("./", "../")):
         target, local = _resolve(project.files, project.aliases, path, source)
         after, _ = _resolve(future, project.aliases, path, source)
         name = pp.basename(re.split(r"[?#]", source, 1)[0]).casefold()
         if (target in moves or after in moves.values() or name in stems or pp.splitext(name)[0] in stems
                 or path in moves and (local or source in {".", ".."} or source.startswith(("/", "~", "#", "@/")))):
-            raise ValueError(f"alias ou caminho não relativo em {path}")
+            raise ValueError(f"alias or non-relative path in {path}")
         return
     base = pp.normpath(pp.join(pp.dirname(path), re.split(r"[?#]", source, 1)[0]))
     options = old.get(base.casefold(), set())
@@ -182,9 +182,9 @@ def _replacement(path, source, static, moves, project, future, old, new, stems):
     if path not in moves and target not in moves and options == new.get(base.casefold(), set()):
         return
     if not static or not _LOCAL.fullmatch(source):
-        raise ValueError(f"dependência dinâmica ou de recurso em {path}")
+        raise ValueError(f"dynamic or asset dependency in {path}")
     if not target or options != {target} or pp.splitext(target)[1] not in _JS:
-        raise ValueError(f"import relativo ausente ou ambíguo em {path}")
+        raise ValueError(f"missing or ambiguous relative import in {path}")
     destination = moves.get(target, target)
     if target in moves:
         base = pp.join(pp.dirname(destination), pp.basename(base))
@@ -193,13 +193,13 @@ def _replacement(path, source, static, moves, project, future, old, new, stems):
     if source.endswith("/") and not result.endswith("/"):
         result += "/"
     if new.get(base.casefold()) != {destination} or _resolve(future, {}, owner, result)[0] != destination:
-        raise ValueError(f"resolução alterada após mover {path}")
+        raise ValueError(f"resolution changed after moving {path}")
     return result
 
 
 def _layout(project, moves):
     if project.skipped:
-        raise ValueError("índice parcial para mover módulos")
+        raise ValueError("partial index cannot be used to move modules")
     occupied = {p.casefold() for p in project.files}
     stems = set()
     for path, target in moves.items():
@@ -211,14 +211,14 @@ def _layout(project, moves):
                 or not all(re.fullmatch(r"[\w@-][\w@.-]*", s) and s.lower() not in _IGNORED
                            for s in dst.parts)
                 or target.casefold() in occupied or _GENERATED.search(project.files[path][:1024])):
-            raise ValueError(f"origem ou destino inadequado para mover {path}")
+            raise ValueError(f"unsuitable source or destination for moving {path}")
         occupied.add(target.casefold())
         stems.add(src.stem.casefold())
     return stems
 
 
 def rewrite(project, moves: dict[str, str]) -> dict[str, str]:
-    """Somente textos alterados, pelas chaves originais. Não modifica o Project."""
+    """Only changed text, keyed by original paths. Does not modify the Project."""
     if not moves:
         return {}
     stems = _layout(project, moves)
@@ -233,11 +233,11 @@ def rewrite(project, moves: dict[str, str]) -> dict[str, str]:
                 parser.feed(text)
                 parser.close()
             except AssertionError as exc:
-                raise ValueError(f"HTML incompleto em {path}") from exc
+                raise ValueError(f"incomplete HTML in {path}") from exc
             if any(old.get(p.casefold()) != new.get(p.casefold()) for p in parser.paths):
-                raise ValueError(f"HTML carrega um módulo movido em {path}")
+                raise ValueError(f"HTML loads a moved module in {path}")
         if pp.basename(path) in {"package.json", "tsconfig.json", "jsconfig.json"} and _configured(text, stems):
-            raise ValueError(f"referência a módulo na configuração em {path}")
+            raise ValueError(f"module reference in configuration at {path}")
         if ext not in _WEB or path not in moves and not re.search(
                 r"import|export|require|URL|Worker|[mM]ock|fetch|readFile", text):
             continue
@@ -247,7 +247,7 @@ def rewrite(project, moves: dict[str, str]) -> dict[str, str]:
             if value is None or value == source:
                 continue
             if ext not in _JS or _GENERATED.search(text[:1024]):
-                raise ValueError(f"consumidor não editável em {path}")
+                raise ValueError(f"consumer is not editable in {path}")
             parts.extend((text[cursor:offset+1], value))
             cursor = offset+1+len(source)
         if parts:

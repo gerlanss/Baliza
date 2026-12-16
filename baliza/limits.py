@@ -1,11 +1,11 @@
-"""Pressão de tamanho nas fontes reconhecidas pelo índice portátil."""
+"""Size pressure in sources recognized by the portable index."""
 from .manifest import confined, load
 from .rules import LIMIT, WARNING
 
 
 def _exclusions(root):
-    # Um projeto portátil pode usar architecture.json para outra finalidade.
-    # Só um manifesto Baliza válido concede exceções de tamanho por caminho.
+    # A portable project may use architecture.json for another purpose.
+    # Only a valid Baliza manifest grants size exceptions by path.
     try:
         file = confined(root, "architecture.json")
         if file.is_file() and file.stat().st_size <= 2 * 1024 * 1024:
@@ -16,7 +16,7 @@ def _exclusions(root):
 
 
 def _largest(symbols):
-    """Até três pontos de investigação. Extensão não comprova independência."""
+    """Up to three investigation points. Length does not prove independence."""
     ranked = sorted(symbols, key=lambda s: (s["line"] - s["end"], s["line"], s["name"]))
     names = []
     for symbol in ranked:
@@ -29,7 +29,7 @@ def _largest(symbols):
 
 
 def audit(project, *, paths=None):
-    """Inclui o legado. A comparação com uma base pertence ao check incremental."""
+    """Include legacy code. Baseline comparison belongs to the incremental check."""
     selected = project.records if paths is None else project.records.keys() & paths
     rows = []
     excluded = None
@@ -67,7 +67,7 @@ def findings(rows, previous, *, editing):
         if row["level"] == "warning":
             severity, rule = "aviso", "tamanho"
         elif old >= row["lines"]:
-            # Ganhos parciais continuam visíveis no relatório, sem bloquear o gancho.
+    # Partial gains remain visible in the report without blocking the hook.
             severity, rule = "dívida", "legado_pendente"
         else:
             severity = "erro"

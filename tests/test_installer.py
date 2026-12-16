@@ -86,12 +86,12 @@ class Installer(unittest.TestCase):
         skill=self.root/".agents/skills/baliza/SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("not managed")
-        self.assertIn("não gerenciado",self.cli("install","--apply",expect=2)["error"])
+        self.assertIn("unmanaged",self.cli("install","--apply",expect=2)["error"])
         self.assertFalse(self.marker.exists());self.assertEqual(self.hooks.read_bytes(),OLD)
         skill.unlink(); self.cli("install","--apply")
         skill.write_text("edited by human")
         self.assertIn(".agents/skills/baliza/SKILL.md",self.cli("doctor",expect=1)["changed_files"])
-        self.assertIn("preservados",self.cli("uninstall","--apply",expect=2)["error"])
+        self.assertIn("preserved",self.cli("uninstall","--apply",expect=2)["error"])
         self.assertEqual(skill.read_text(),"edited by human")
 
     def test_malformed_and_inline_preserved(self):
@@ -198,11 +198,11 @@ console.log(out.messages[0]?.content[0]?.text ?? 'no notice');
         self.git("commit","-qm","record the bad edge")
         self.assertEqual(self.hook("PostToolUse","Bash"),{})
         self.assertEqual(self.hook("Stop")["decision"],"block")
-        self.assertIn("pendência permanece",self.hook("Stop",stop_hook_active=True)["systemMessage"])
+        self.assertIn("issue remains unresolved",self.hook("Stop",stop_hook_active=True)["systemMessage"])
         self.assertEqual(self.hook("PostToolUse",cwd=str(self.root.parent)),{})
         source.write_text("from orders import quote_order\n")
         self.assertEqual(self.hook("PostToolUse"),{})
-        self.assertIn("Testes: não verificados",self.hook("Stop")["systemMessage"])
+        self.assertIn("Tests: not verified",self.hook("Stop")["systemMessage"])
         record=self.cli("doctor")["last_stop"]
         self.assertEqual(record["architecture"]["status"],"aprovado")
         self.assertEqual(record["tests"]["status"],"nao_verificado")

@@ -1,4 +1,4 @@
-"""Orientar a escolha de pastas antes da primeira escrita, sem criar uma árvore vazia."""
+"""Guide folder placement before the first write without creating an empty tree."""
 from hashlib import sha256
 import os
 from pathlib import PurePosixPath
@@ -6,18 +6,18 @@ from pathlib import PurePosixPath
 from .code_docs import _GENERATED
 from .portable import _TEST
 
-# As sugestões nunca repetem texto arbitrário do projeto no contexto do agente.
+# Suggestions never repeat arbitrary project text in the agent context.
 _LAYOUT = ("src", "backend", "server", "frontend", "web", "lib", "packages", "apps", "app")
 _ENTRY = {"app", "main", "server", "index", "run", "manage", "wsgi", "asgi"}
 _SUFFIX = (".py", ".js", ".ts", ".mjs", ".cjs", ".tsx", ".jsx")
 
 
 def language():
-    return "en" if os.environ.get("BALIZA_LANGUAGE","").lower()=="en" else "pt"
+    return "pt" if os.environ.get("BALIZA_LANGUAGE","").lower()=="pt" else "en"
 
 
 def guidance(root, *, lang=None):
-    """Só sondas locais de custo constante. Nunca indexe o projeto no início de sessão."""
+    """Use constant-cost local probes only. Never index at session start."""
     english = (lang or language())=="en"
     existing=[]
     try:
@@ -54,7 +54,7 @@ def guidance(root, *, lang=None):
 
 
 def startup(root, event):
-    """Acople a orientação ao evento normal de uma integração válida, sem novo aviso."""
+    """Attach guidance to a normal valid-integration event without another notice."""
     if event.get("source")=="resume":
         return ""
     try:
@@ -68,7 +68,7 @@ def startup(root, event):
 
 
 def audit(project):
-    """Um único grupo estável por entrada. Conexões importam mais que o número de arquivos."""
+    """One stable group per entry. Connections matter more than file counts."""
     if project.skipped or "architecture.json" in project.files:
         return
     roots={}

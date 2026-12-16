@@ -29,7 +29,7 @@ def launcher():
     if local and exe.is_relative_to(local):
         python = "%LOCALAPPDATA%\\" + str(exe.relative_to(local)).replace("%", "%%")
     if not python.isascii() or any(c in python for c in '"\r\n'):
-        raise ValueError("use um Python com caminho compatível com o lançador do Windows")
+        raise ValueError("use Python with a path compatible with the Windows launcher")
     script = ("import runpy,sys;sys.path.insert(0,sys.argv.pop(1));"
               "runpy.run_module('baliza',run_name='__main__')")
     # End the batch context before dispatch so that self-removal does not
@@ -53,24 +53,24 @@ def payload():
 
 def previous(home):
     if not home.is_absolute() or home.name.lower() != "baliza":
-        raise ValueError("destino de instalação inválido")
+        raise ValueError("invalid installation destination")
     if home.parent.resolve() != home.parent or home.resolve() != home:
-        raise ValueError("destino de instalação redirecionado")
+        raise ValueError("installation destination is redirected")
     receipt = safe(home, RECEIPT)
     if not receipt.is_file():
         if home.exists() and any(home.iterdir()):
-            raise ValueError("pasta da Baliza já contém arquivos não gerenciados")
+            raise ValueError("the Baliza directory already contains unmanaged files")
         return None, {}
     data = parse(receipt.read_bytes())
     files = data.get("files")
     if (data.get("product") != "baliza-cli" or not isinstance(files, dict)
             or COMMAND not in files or not isinstance(data.get("added"), bool)
             or not isinstance(data.get("created"), bool)):
-        raise ValueError("registro da CLI inválido")
+        raise ValueError("invalid CLI record")
     old = {}
     for name in files:
         if (name != COMMAND and not name.startswith(("app/baliza/", "app/example/"))) or ":" in name:
-            raise ValueError("registro da CLI contém caminho inesperado")
+            raise ValueError("CLI record contains an unexpected path")
         path = safe(home, name)
         old[name] = path.read_bytes() if path.exists() else None
     return data, old
@@ -129,14 +129,14 @@ def manage(command, apply, home, registry, *, roots=None):
         registrations, statuses, pending = plan(command, home, roots, (state or {}).get("plugins", {}))
         result["plugins"] = statuses
         if "codex" in statuses and command != "uninstall":
-            result["codex_review"] = "Revise o gancho da Baliza em /hooks. O registro não concede confiança."
+            result["codex_review"] = "Review the Baliza hook in /hooks. Registration does not grant trust."
     if command == "doctor":
         ready = all(v in ("registered", "external") for v in statuses.values())
         return dict(result, installed=bool(state), changed_files=changed,
                     version=(state or {}).get("version"), in_user_path=present,
                     ok=bool(state and not changed and present and ready))
     if changed:
-        raise ValueError("arquivos da CLI alterados, preservados para revisão com doctor --user")
+        raise ValueError("CLI files changed and were preserved for review with doctor --user")
     if command == "uninstall":
         if not state:
             return dict(result, action="unchanged")
@@ -146,12 +146,12 @@ def manage(command, apply, home, registry, *, roots=None):
     elif command == "install":
         found = shutil.which("baliza")
         if found and Path(found).resolve() != home / COMMAND:
-            raise ValueError("outro comando baliza já existe no PATH. Revise antes de instalar.")
+            raise ValueError("another baliza command already exists on PATH. Review before installing.")
         after = user_path.add(before, folder)
         files = payload()
         for name in files.keys() - old.keys():
             if safe(home, name).exists():
-                raise ValueError(f"arquivo não gerenciado existente: {name}")
+                raise ValueError(f"existing unmanaged file: {name}")
         record = dict(product="baliza-cli", version=__version__,
                       files={name:digest(content) for name, content in files.items()},
                       added=not present or bool(state and state["added"]),
@@ -163,7 +163,7 @@ def manage(command, apply, home, registry, *, roots=None):
         changes = {**dict.fromkeys(old.keys() - files.keys()), **files, RECEIPT:encoded(record)}
         action = ("updated" if state else "installed") if apply else "plan"
     else:
-        raise ValueError("comando inválido")
+        raise ValueError("invalid command")
     if apply:
         commit(home, changes, registry, before, after, pending, command == "uninstall")
         for name, status in statuses.items():
@@ -176,14 +176,14 @@ def manage(command, apply, home, registry, *, roots=None):
 
 def windows(command, apply):
     if os.name != "nt" or not os.environ.get("LOCALAPPDATA"):
-        raise ValueError("--user requer Windows e LOCALAPPDATA")
+        raise ValueError("--user requires Windows and LOCALAPPDATA")
     base = Path(os.environ["LOCALAPPDATA"])
     if not base.is_absolute():
-        raise ValueError("LOCALAPPDATA inválida")
+        raise ValueError("invalid LOCALAPPDATA")
     profile = Path(os.environ.get("USERPROFILE", ""))
     appdata = Path(os.environ.get("APPDATA", ""))
     if not profile.is_absolute() or not appdata.is_absolute():
-        raise ValueError("perfil de usuário inválido")
+        raise ValueError("invalid user profile")
     result = manage(command, apply, base / "Programs" / "Baliza", user_path.UserPath(),
                     roots=(profile, appdata))
     if command == "doctor":

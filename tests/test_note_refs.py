@@ -1,4 +1,4 @@
-"""Destinos ausentes em comentários humanos, usando apenas o índice em memória."""
+"""Missing destinations in human comments, using only the in-memory index."""
 from pathlib import Path
 import unittest
 from unittest.mock import patch

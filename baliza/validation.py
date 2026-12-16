@@ -1,4 +1,4 @@
-"""Descoberta estática, identificação de executores e leitura dos seus resumos."""
+"""Static discovery, runner identification, and reading their summaries."""
 import ast
 import json
 from pathlib import PurePosixPath
@@ -30,7 +30,7 @@ def _regular(root, path, *, maximum=None):
 
 
 def _argument(path):
-    # Sem opções de linha de comando, padrões de glob ou caracteres de controle.
+    # No command-line options, glob patterns, or control characters.
     return (len(path) <= 240 and not path.startswith("-")
             and re.fullmatch(r"[\w./()@ -]+", path) is not None)
 
@@ -123,13 +123,13 @@ def _python(project):
                 break
     if not directory or not _argument(directory) or not confined(project.root, directory).is_dir():
         return None
-    # Mesmo executor do verificador Python. Suíte vazia também retorna erro.
+    # Same runner as the Python checker. An empty suite also returns an error.
     return dict(kind="tests", argv=[sys.executable, "-I", "-B", "-c", RUNNER, directory],
                 evidence=evidence)
 
 
 def discover(project):
-    """No máximo quatro ações fixas. Nunca truncar um lote de arquivos para caber."""
+    """At most four fixed actions. Never truncate a file batch to make it fit."""
     actions = (_types(project), _node(project, loader=False), _node(project, loader=True),
                _python(project))
     return [action for action in actions if action is not None]
@@ -144,7 +144,7 @@ _NODE_LOADERS = (["--import", "tsx"], ["--import=tsx"])
 
 
 def _node_command(exe, args):
-    # Até `node arquivo.js --test` é só uma execução de script.
+    # Even `node arquivo.js --test` is just script execution.
     while args:
         if args[0] == "--test":
             if any(args[1:len(p)+1] == p for p in _NODE_LOADERS):
@@ -159,13 +159,13 @@ def _node_command(exe, args):
 
 
 def runner(command):
-    """Reconheça a posição do executor. Não interprete comandos de shell ou scripts npm."""
+    """Recognize the runner position. Do not interpret shell commands or npm scripts."""
     path = command[0].replace("\\", "/")
     exe = re.sub(r"\.(exe|cmd|bat)$", "", path.rsplit("/", 1)[-1].lower())
     args = list(command[1:])
     if _NO_TESTS.intersection(args) or any(a.startswith("@") for a in args):
         return None
-    # Caminhos externos e arquivos de argumentos ficam fora do inventário.
+    # External paths and argument files are excluded from the inventory.
     if any(re.search(r"(?:^|=)(?:/|[a-zA-Z]:)|(?:^|=|/)\.\.(?:/|$)", a.replace("\\", "/"))
            for a in args):
         return None
@@ -228,7 +228,7 @@ def _local_targets(name, command, files):
 
 
 def has_inputs(name, command, files):
-    """Só atribua testes a fontes da seleção local."""
+    """Assign tests only to sources in the local selection."""
     if not _local_targets(name, command, files):
         return False
     if name in {"pytest", "phpunit", "jest", "vitest", "maven", "gradle"}:
@@ -239,8 +239,8 @@ def has_inputs(name, command, files):
                 if target.replace("\\", "/").removeprefix("./") not in files:
                     return False
     if name in {"node:test", "tsx"}:
-        # O Node conta um arquivo sem casos como um sucesso. Confira a inscrição
-        # de testes na própria fonte antes de confiar no número do TAP.
+        # Node counts a file without cases as a success. Check test registration
+        # in the source itself before trusting the TAP count.
         selected = [a.replace("\\", "/").removeprefix("./") for a in command[1:]
                     if not a.startswith("-") and a.endswith(_JS + _TS + (".jsx",))]
         paths = selected or [p for p in files if _TEST.search(p) and p.endswith(_JS + _TS)]
@@ -291,8 +291,8 @@ def _python_counts(name, text):
 
 def _js_counts(name, text):
     if name in {"node:test", "tsx"}:
-        # Na ausência de inscrições o Node pode produzir um caso com o nome
-        # do próprio arquivo, mesmo com uma chamada de teste em código morto.
+        # Without registrations, Node can produce a case named after
+        # the file itself, even with a test call in dead code.
         if re.search(r"^ok \d+ - .+\.(?:[cm]?[jt]s|[jt]sx)$", text, re.M):
             return 0, 0
         matches = re.findall(r"^(?:#|ℹ) (tests|pass|fail|cancelled|skipped|todo) (\d+)$", text, re.M)
@@ -312,7 +312,7 @@ def _js_counts(name, text):
 
 
 def _go_counts(text):
-    # Sem -v ou -json, o simples "ok" não informa o número de casos.
+    # Without -v or -json, a plain "ok" does not report the case count.
     actions = []
     for line in text.splitlines():
         if line.startswith("{"):
@@ -325,7 +325,7 @@ def _go_counts(text):
 
 
 def counts(name, output):
-    """Casos exercitados e com falha no resumo do processo. Sem estimar por arquivos."""
+    """Exercised and failed cases in the process summary. Do not estimate by file count."""
     try:
         text = re.sub(r"\x1b\[[\d;]*m", "", output)
         text = "\n".join(line.strip() for line in text.splitlines()).strip()

@@ -75,3 +75,5 @@ const neighbor=join(root,"Another store");
 mkdirSync(neighbor);
 assert.equal(await integrationPrompt(neighbor),offer);
 assert.deepEqual(readdirSync(neighbor),[]);
+assert.ok((await submitChoice(neighbor,"Yes")).includes(hint));
+assert.equal(toolsEnabled(neighbor),true);

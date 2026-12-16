@@ -1,4 +1,4 @@
-"""O resumo é opcional e não substitui documentação escrita à mão."""
+"""The summary is optional and does not replace manually written documentation."""
 import ast
 import unittest
 
@@ -77,7 +77,7 @@ class CodeDocs(unittest.TestCase):
             original + original,
             b'export const mensagem = "baliza:doc";',
         ):
-            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "anotação"):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "annotation"):
                 annotate("app.ts", source)
 
     def test_short_even_with_many_declarations(self):

@@ -122,7 +122,7 @@ class QuietContext(unittest.TestCase):
             query = ("impact", "shop/orders.py")
             self.assertTrue(self.cli(*query))
             self.assertEqual(self.cli(*query), "")
-            self.assertIn("Impacto", self.cli(*query, "--full"))
+            self.assertIn("Possible impact", self.cli(*query, "--full"))
             self.assertIn("totals", self.cli(*query, "--json"))
             with patch("baliza.memory._open", return_value=None):
                 self.assertTrue(self.cli(*query))
@@ -195,5 +195,5 @@ class QuietContext(unittest.TestCase):
     def test_absent_git_is_not_a_clean_comparison(self):
         data = self.cli("health", "--tests", "--changed", "--json")
         self.assertIsNone(data["revision"])
-        self.assertIn("indisponível", data["note"])
+        self.assertIn("unavailable", data["note"])
         self.assertFalse(data["test_gaps"])

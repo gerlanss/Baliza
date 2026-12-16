@@ -1,4 +1,4 @@
-"""Sinais de repetição entre arquivos. O índice guarda assinaturas, nunca o corpo das expressões."""
+"""Signals of repetition across files. The index stores signatures, never expression bodies."""
 import ast
 from collections import defaultdict
 from hashlib import sha256
@@ -28,7 +28,7 @@ def _name(word):
 
 
 def _domain(values, *, union=False):
-    """Uma lista ordenada difere do mesmo conjunto de alternativas em um tipo."""
+    """An ordered list differs from the same set of alternatives in a type."""
     if (not (2 if union else 3) <= len(values) <= _MAX_FIELDS
             or not all(isinstance(v, str) and _CODE.fullmatch(v) for v in values)
             or len(set(values)) != len(values) or max(map(len, values)) < 3):
@@ -37,7 +37,7 @@ def _domain(values, *, union=False):
 
 
 def _strings(words):
-    # Sem interpolações, escapes, spreads ou expressões calculadas.
+        # No interpolation, escapes, spreads, or computed expressions.
     if not all(len(w) >= 3 and w[0] in "'\"" and w[0] == w[-1] for w in words):
         return []
     return [w[1:-1] for w in words]
@@ -73,7 +73,7 @@ def _python(text, put):
 
 
 def _fields(words, lines, start, end):
-    """Somente propriedades de tipo simples. Ordem, espaços e delimitadores são irrelevantes."""
+    """Only simple type properties. Order, whitespace, and delimiters are irrelevant."""
     fields = {}
     pos = start + 1
     if end - pos > 420:
@@ -103,7 +103,7 @@ def _fields(words, lines, start, end):
 
 
 def _keys(words, pairs, start):
-    """Chaves literais ou abreviadas de um objeto, sem inferir tipos pelo valor."""
+    """Literal or shorthand object keys, without inferring types from values."""
     end = pairs.get(start)
     if not end or end - start > 500:
         return []
@@ -125,7 +125,7 @@ def _keys(words, pairs, start):
 
 
 def _returned(words, lines, pairs, body):
-    """Único retorno direto. Saltar funções internas, argumentos e blocos condicionais."""
+    """One direct return. Skip nested functions, arguments, and conditional blocks."""
     if words[body] == "=>":
         body += 1
         if words[body:body+2] == ["(", "{"] and pairs.get(body+1) == pairs.get(body, 0)-1:
@@ -146,7 +146,7 @@ def _returned(words, lines, pairs, body):
 
 
 def _conversion(words, pairs, i):
-    """Conversão de coleção em objetos com a mesma operação e a mesma forma."""
+    """Collection conversion into objects with the same operation and shape."""
     if words[i-1] != "." or not _name(words[i-2]) or words[i+1] != "(":
         return
     pos = i+2
@@ -167,7 +167,7 @@ def _conversion(words, pairs, i):
     if not any(w in {"Number", "String", "Boolean", "parseInt", "parseFloat"} and shape[j+1] == "("
                for j,w in enumerate(shape[:-1])):
         return
-    # A coleção indexada pode mudar (ex. seleção atual e seleção anterior).
+    # The indexed collection can change, such as current and previous selections.
     for j in range(1, len(shape)-3):
         if shape[j+1:j+4] == ["[", arg, "]"] and _name(shape[j]):
             shape[j] = "$input"
@@ -244,7 +244,7 @@ def _script(text, put):
 
 
 def facts(path, text):
-    """Dados locais serializáveis. O vínculo entre módulos é refeito a partir dos imports."""
+    """Serializable local data. Module links are rebuilt from imports."""
     suffix = PurePosixPath(path).suffix.lower()
     if (suffix not in _JS | {".py"} or len(text) > _MAX_CHARS or _SKIP.search(path)
             or path.endswith((".d.ts", ".d.cts", ".d.mts")) or _GENERATED.search(text[:1024])):
@@ -274,7 +274,7 @@ def _issue(rule, signature, primary, peers, note, high):
 
 
 def _duplicates(kind, signature, members):
-    # Preferir a declaração exportada como referência e apontar para a cópia local.
+        # Prefer the exported declaration as reference and point to the local copy.
     ordered = sorted(members, key=lambda item: (not item[1]["exported"], item[0], item[1]["name"], item[1]["line"]))
     anchor, other = ordered[0], ordered[1]
     peers = [_ref(*anchor)] + [_ref(*m) for m in ordered[2:]]
@@ -296,7 +296,7 @@ def _duplicates(kind, signature, members):
 
 
 def audit(project):
-    """Agrupa por assinatura e limita a comparação de projeções às chamadas resolvidas."""
+    """Group by signature and limit projection comparison to resolved calls."""
     groups = defaultdict(list)
     local, returned = {}, {}
     for path, record in project.records.items():
@@ -306,7 +306,7 @@ def audit(project):
         family = "py" if path.endswith(".py") else "js"
         for kind in ("type", "list", "map"):
             for item in facts_.get(kind, ()):
-                # Formas pequenas ou uniões só coincidem se também tiverem o mesmo nome.
+    # Small shapes or unions match only if they also have the same name.
                 label = item["name"] if kind == "type" and len(item["fields"]) < 4 else ""
                 groups[family, kind, item["signature"], label].append((path, item))
         for row in facts_.get("return", ()):

@@ -1,4 +1,4 @@
-"""Decisões locais que podem merecer uma explicação no código JavaScript ou TypeScript."""
+"""Local decisions that may merit explanation in JavaScript or TypeScript code."""
 from bisect import bisect_left
 from pathlib import PurePosixPath
 import re
@@ -16,7 +16,7 @@ _WHY = re.compile(
 
 
 def _explanations(text):
-    """Só a posição do comentário interessa, inclusive em um cabeçalho JSDoc."""
+    """Only the comment position matters, including in a JSDoc header."""
     last, line = 0, 1
     for match in _TRIVIA.finditer(text):
         note = match[0]
@@ -45,11 +45,11 @@ def _scope(words, pairs, i):
 
 
 def _direct(words, pairs, block):
-    """Não combine instruções de callbacks, outros ramos ou funções internas."""
+    """Do not combine statements from callbacks, other branches, or nested functions."""
     i = block + 1
     while i < pairs[block]:
         if words[i] == "=>" and words[i+1] != "{":
-            # Sem um limite inequívoco, não atribua uma expressão arrow à função externa.
+    # Without an unambiguous boundary, do not attribute an arrow expression to the outer function.
             while i < pairs[block] and words[i] != ";":
                 i += 1
         else:
@@ -65,14 +65,14 @@ def _steps(words, pairs, block):
 
 
 def _ref(words, i):
-    """Identificador ou referência simples, como controller.current."""
+    """Identifier or simple reference such as controller.current."""
     if words[i+1] == "." and _name(words[i+2]) and words[i+2] not in {"abort", "signal"}:
         return words[i]+"."+words[i+2], i+3
     return words[i], i+1
 
 
 def _signal(words, pairs, call):
-    """Exija que o sinal esteja nas opções do próprio fetch."""
+    """Require the signal to appear in the fetch call's own options."""
     comma = next((i for i in _direct(words, pairs, call) if words[i] == ","), None)
     if comma and words[comma+1] == "{":
         for i in _direct(words, pairs, comma+1):
@@ -83,7 +83,7 @@ def _signal(words, pairs, call):
 
 
 def _race(words, pairs, steps):
-    """Contador antes do await ou troca do controlador que fornece o sinal ao fetch."""
+    """A counter before await or replacement of the controller providing the fetch signal."""
     aborted, active, created = {}, {}, set()
     tickets, waited = {}, False
     for i in steps:
@@ -122,7 +122,7 @@ def _race(words, pairs, steps):
 
 
 def _rollback(words, pairs, steps):
-    """Cópia do estado, alteração antes do await e restauração pelo mesmo setter."""
+    """State copy, change before await, and restoration by the same setter."""
     snapshots, changed = {}, {}
     waited = -1
     for i in steps:
@@ -155,7 +155,7 @@ def _rollback(words, pairs, steps):
 
 
 def facts(path, text, record):
-    """Retorna apenas a categoria, a linha da decisão e o nome da função."""
+    """Return only the category, decision line, and function name."""
     path = str(path).replace("\\", "/").lower()
     lang = LANGUAGES.get(PurePosixPath(path).suffix)
     if (lang not in {"JavaScript", "TypeScript"} or len(text) > _MAX_CHARS

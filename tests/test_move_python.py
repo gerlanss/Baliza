@@ -1,4 +1,4 @@
-"""Planejamento em memória de movimentos entre pacotes Python."""
+"""In-memory planning of moves between Python packages."""
 from pathlib import Path, PurePosixPath
 import unittest
 from unittest.mock import patch

@@ -1,4 +1,4 @@
-"""Sinais estáticos de frameworks e rotas. Nunca importa ou executa o projeto."""
+"""Static framework and route signals. Never imports or executes the project."""
 import ast
 from bisect import bisect_left
 import json
@@ -41,14 +41,14 @@ def _blank(match):
 
 
 class _Source:
-    """Comentários e literais não são instruções. Preserve as posições na fonte."""
+    """Comments and literals are not instructions. Preserve their positions in the source."""
     def __init__(self, text):
         self.text = _TRIVIA.sub(lambda m: m[0] if m[0][0] in "'\"`" else _blank(m), text)
         self.code = re.sub(_QUOTED, _blank, self.text)
         self.newlines = None
 
     def matches(self, pattern, flags=0):
-        # Os padrões começam no identificador ou sinal de sintaxe, antes do literal.
+        # Patterns begin at the identifier or syntax token before the literal.
         for match in re.finditer(pattern, self.text, flags):
             if not self.code[match.start()].isspace():
                 yield match
@@ -63,7 +63,7 @@ class _Source:
             parts = hit[1].split("/")
             package = "/".join(parts[:2]) if parts[0].startswith("@") else parts[0]
             if package in _PACKAGES:
-                yield _PACKAGES[package], self.line(hit.start()), "importa " + package
+                yield _PACKAGES[package], self.line(hit.start()), "imports " + package
 
 
 def _python(text):
@@ -79,7 +79,7 @@ def _python(text):
             roots = [item.module.split(".")[0]]
         else:
             continue
-        imports.extend((_PY[name], item.lineno, "importa " + name) for name in roots if name in _PY)
+        imports.extend((_PY[name], item.lineno, "imports " + name) for name in roots if name in _PY)
     return imports, nodes
 
 
@@ -92,9 +92,9 @@ def _configs(name, text):
         if not isinstance(doc, dict):
             return
         if name == "angular.json" and "projects" in doc:
-            yield "Angular", found("projects"), "projetos em angular.json"
+            yield "Angular", found("projects"), "projects in angular.json"
         if name == "firebase.json" and {"functions", "firestore", "hosting", "database"} & doc.keys():
-            yield "Firebase", 1, "configuração do Firebase"
+            yield "Firebase", 1, "Firebase configuration"
         if name not in {"package.json", "composer.json"}:
             return
         packages = _PACKAGES if name == "package.json" else {"laravel/framework": "Laravel"}
@@ -104,7 +104,7 @@ def _configs(name, text):
                 for pkg in doc[key].keys() & packages.keys():
                     hit = re.search('"' + re.escape(pkg) + r'"\s*:', text)
                     if hit:
-                        yield packages[pkg], 1 + text.count("\n", 0, hit.start()), "dependência " + pkg
+                        yield packages[pkg], 1 + text.count("\n", 0, hit.start()), "dependency " + pkg
     elif match := re.fullmatch(r"(next|nuxt|vite|tailwind)\.config\.[mc]?[jt]s", name):
         signal = re.search(r"\b(?:export\s+default|module\.exports\s*=)", _Source(text).code)
         if signal:
@@ -113,7 +113,7 @@ def _configs(name, text):
         doc = tomllib.loads(text)
         if name == "Cargo.toml":
             if isinstance(doc.get("dependencies"), dict) and "axum" in doc["dependencies"]:
-                yield "Axum", found("axum"), "dependência axum"
+                yield "Axum", found("axum"), "dependency axum"
         else:
             def section(*keys):
                 current = doc
@@ -125,11 +125,11 @@ def _configs(name, text):
             poetry = section("tool", "poetry", "dependencies")
             for spec in [*deps, *poetry]:
                 if isinstance(spec, str) and (hit := re.match(r"(?i)(fastapi|flask)(?=$|[<>=!~\s\[])", spec)):
-                    yield _PY[hit[1].lower()], found(spec), "dependência " + hit[1]
+                    yield _PY[hit[1].lower()], found(spec), "dependency " + hit[1]
     elif name.startswith("requirements") and name.endswith(".txt"):
         for i, row in enumerate(text.splitlines(), 1):
             if hit := re.match(r"(?i)\s*(fastapi|flask)(?=$|[<>=!~\s\[])", row):
-                yield _PY[hit[1].lower()], i, "dependência " + hit[1]
+                yield _PY[hit[1].lower()], i, "dependency " + hit[1]
     elif name == "pubspec.yaml":
         if hit := re.search(r"(?m)^[ \t]*flutter:\s*\n\s+(sdk:\s*flutter)\b", text):
             yield "Flutter", 1 + text.count("\n", 0, hit.start(1)), "SDK Flutter"
@@ -137,11 +137,11 @@ def _configs(name, text):
         yield "ASP.NET Core", found("Microsoft.NET.Sdk.Web"), "SDK Web"
     elif name in {"pom.xml", "build.gradle", "build.gradle.kts"}:
         if "org.springframework.boot" in _Source(text).text:
-            yield "Spring Boot", found("org.springframework.boot"), "dependência Spring Boot"
+            yield "Spring Boot", found("org.springframework.boot"), "dependency Spring Boot"
     elif name == "go.mod":
         for pkg, label in _GO.items():
             if re.search(r"(?m)^\s*(?:require\s+)?" + re.escape(pkg) + r"(?:/v\d+)?\s+v\d", text):
-                yield label, found(pkg), "dependência " + pkg
+                yield label, found(pkg), "dependency " + pkg
 
 
 def _signals(path, text):
@@ -157,24 +157,24 @@ def _signals(path, text):
     if ext in _JS | {".vue", ".svelte"}:
         yield from source.packages()
         if ext == ".vue" and re.search(r"(?:^|/)app/pages/.+\.vue$", path) and "<template" in source.text:
-            yield "Nuxt", source.line(source.text.index("<template")), "convenção de páginas Vue em app/pages"
+            yield "Nuxt", source.line(source.text.index("<template")), "Vue page convention in app/pages"
         if re.search(r"(?:^|/)app/(?:[^/]+/)*(?:page|layout)\.[jt]sx?$", path):
             if match := re.search(r"\bexport\s+default\b", code):
-                yield "Next.js", source.line(match.start()), "convenção do App Router"
+                yield "Next.js", source.line(match.start()), "App Router convention"
         if re.search(r"(?:^|/)app/(?:[^/]+/)*route\.[jt]s$", path):
             if match := next(_methods(code), None):
-                yield "Next.js", source.line(match[1]), "handler do App Router"
+                yield "Next.js", source.line(match[1]), "App Router handler"
         if re.search(r"(?:^|/)routes/(?:[^/]+/)*\+(?:page|layout|error|server)\.(?:svelte|ts|js)$", path):
-            yield "SvelteKit", 1, "convenção de arquivo em routes"
+            yield "SvelteKit", 1, "file convention in routes"
     elif ext == ".prisma":
         if match := re.search(r"\b(?:datasource|model|generator)\s+\w+\s*\{", code):
-            yield "Prisma", source.line(match.start()), "declaração do schema Prisma"
+            yield "Prisma", source.line(match.start()), "Prisma schema declaration"
             for hit in source.matches(r'\bprovider\s*=\s*"(\w+)"'):
                 if hit[1] in _PROVIDERS:
-                    yield _PROVIDERS[hit[1]], source.line(hit.start()), "provedor do Prisma"
+                    yield _PROVIDERS[hit[1]], source.line(hit.start()), "Prisma provider"
     elif ext == ".dart":
         if hit := next(source.matches(r"""\bimport\s+['"]package:flutter/"""), None):
-            yield "Flutter", source.line(hit.start()), "importa package:flutter"
+            yield "Flutter", source.line(hit.start()), "imports package:flutter"
     elif ext == ".cs":
         if hit := re.search(r"\b(?:Microsoft\.AspNetCore|WebApplication\.CreateBuilder)\b|\[ApiController\]", code):
             yield "ASP.NET Core", source.line(hit.start()), "API ASP.NET Core"
@@ -190,26 +190,26 @@ def _signals(path, text):
         for block in source.matches(r'\bimport\s*(\([^)]*\)|(?:\w+\s+)?"[^"\n]+")'):
             for pkg, label in _GO.items():
                 if re.search('"' + re.escape(pkg) + r'(?:/v\d+)?"', block[1]):
-                    yield label, source.line(block.start(1) + block[1].find(pkg)), "importa " + pkg
+                    yield label, source.line(block.start(1) + block[1].find(pkg)), "imports " + pkg
     elif ext == ".rs":
         if hit := re.search(r"\baxum::", code):
             yield "Axum", source.line(hit.start()), "API axum"
     elif ext in _CPP:
         if hit := re.search(r"\b(?:class|struct)\s+\w*Bridge\b", code):
-            yield "Bridge C++", source.line(hit.start()), "classe ou estrutura Bridge"
+            yield "Bridge C++", source.line(hit.start()), "Bridge class or structure"
     if file.stem in {"sema_contract_bridge", "sema_consumer_bridge"} and (hit := re.search(r"\S", code)):
         yield "Bridge Sema", source.line(hit.start()), file.stem
 
 
 def detect(files: dict[str, str]) -> list[dict]:
-    """Uma evidência por nome, preferindo configuração explícita a inferência."""
+    """One piece of evidence per name, preferring explicit configuration over inference."""
     found = {}
     for path, text in sorted(files.items()):
         name = PurePosixPath(path).name
         try:
             config = list(_configs(name, text))
         except (ValueError, RecursionError):
-            # Um manifesto incompleto durante uma edição não invalida os demais.
+            # An incomplete manifest during editing does not invalidate the others.
             config = []
         for priority, rows in enumerate((config, _signals(path, text))):
             for framework, line, reason in rows:
@@ -229,7 +229,7 @@ def _methods(code):
 
 
 def _url(*parts):
-    """Normaliza segmentos dinâmicos no formato {id} usado pelos contratos."""
+    """Normalize dynamic segments to the {id} format used in contracts."""
     url = "/" + "/".join(p.strip("/") for p in parts if p.strip("/"))
     url = re.sub(r"\[\[?(?:\.\.\.)?(\w+)\]\]?", r"{\1}", url)
     url = re.sub(r"(?<=/):(\w+)\b", r"{\1}", url)
@@ -238,7 +238,7 @@ def _url(*parts):
 
 
 def _file_routes(path, source):
-    """Há diretórios sem URL própria. Layout e pasta privada não viram página."""
+    """Some directories have no URL. Layouts and private folders do not become pages."""
     suffix = r"(app|pages|routes)/(.+)\.(?:tsx?|jsx?|svelte|vue)$"
     match = re.search(r"(?:^|/)src/" + suffix, path) or re.search(r"(?:^|/)" + suffix, path)
     if not match or path.endswith(".d.ts"):
@@ -377,7 +377,7 @@ def _other_routes(ext, source):
 
 
 def routes(path: str, text: str) -> list[dict]:
-    """Rotas literais e páginas por convenção. Não resolve montagem entre arquivos."""
+    """Literal routes and convention-based pages. Does not resolve mounting across files."""
     ext = PurePosixPath(path).suffix
     if ext == ".py":
         rows = _py_routes(text)

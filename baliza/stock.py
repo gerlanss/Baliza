@@ -1,4 +1,4 @@
-"""Limites de estoque em rotas Python e exemplos estáticos em testes HTTP."""
+"""Stock bounds in Python routes and static examples in HTTP tests."""
 import ast
 from collections import Counter
 from hashlib import sha256
@@ -35,7 +35,7 @@ def _field(node):
 
 def _guard(expr):
     if isinstance(expr, ast.BoolOp) and isinstance(expr.op, ast.Or):
-        # Qualquer um dos termos basta para a recusa do pedido.
+        # Any one term is enough to identify a request rejection.
         for term in expr.values:
             if rule := _guard(term):
                 return rule
@@ -59,7 +59,7 @@ def _guard(expr):
 
 
 def _adjusted_guard(previous, test):
-    """Exija evidência da operação de estoque além da forma do intervalo."""
+    """Require evidence of the stock operation as well as the interval shape."""
     result = calculation(previous, test)
     if not result:
         return
@@ -78,7 +78,7 @@ def _adjusted_guard(previous, test):
 
 def _transfer(test):
     if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
-        # Um meio de pagamento "transfer" não identifica a rota da operação.
+        # A "transfer" payment method does not identify the operation route.
         selectors = {"path", "route", "endpoint", "action", "resource", "url"}
         return any(_transfer(term) for term in test.values if isinstance(term, ast.Compare)
                    and _field(term.left) in selectors)
@@ -94,7 +94,7 @@ def _siblings(block):
 
 
 def _raising_helpers(tree):
-    """Só aceite funções do módulo com um único raise e nome sem concorrência."""
+    """Accept only module functions with a single raise and an unambiguous name."""
     helpers = {}
     for fn in tree.body:
         if not isinstance(fn, ast.FunctionDef) or fn.decorator_list:
@@ -109,7 +109,7 @@ def _raising_helpers(tree):
         helpers[fn.name] = fn
     if not helpers:
         return {}
-    # Uma sobreposição até em outro escopo reduz a certeza. Prefira o silêncio.
+    # Shadowing even in another scope reduces certainty. Prefer silence.
     for item in ast.walk(tree):
         if isinstance(item, ast.Call) and _field(item.func) in {"exec", "eval", "globals", "locals", "vars", "setattr"}:
             return {}
@@ -178,7 +178,7 @@ def _number(node):
 
 
 def _service_only(data, previous, stmt):
-    """Uma venda de serviço inequívoca não exercita o limite de um produto."""
+    """A clear service sale does not exercise a product boundary."""
     if isinstance(data, ast.Name):
         if not (isinstance(previous, ast.Assign) and len(previous.targets) == 1
                 and isinstance(previous.targets[0], ast.Name) and previous.targets[0].id == data.id
@@ -197,7 +197,7 @@ def _service_only(data, previous, stmt):
 
 
 def _request(call, previous, stmt):
-    """Reconheça o recurso e o verbo. Um dicionário é POST implícito em req."""
+    """Recognize the resource and verb. A dictionary is an implicit POST in req."""
     name = name_of(call.func)
     if not name or not call.args:
         return
@@ -245,7 +245,7 @@ def _linear(block):
 
 
 def _test_cases(node):
-    """Associa só valores locais da mesma execução linear de um método de teste."""
+    """Associate only local values from the same linear execution of a test method."""
     bindings, requests, operations = {}, {}, []
 
     def reference(expr):
@@ -284,7 +284,7 @@ def _test_cases(node):
             return False
         if product["verb"] != "POST" and product["payload"]:
             return None
-        # Mesmo um aumento invalida o saldo inicial. Uma recusa posterior não o restaura.
+        # Even an increase invalidates the opening balance. A later refusal does not restore it.
         previous = product.get("last")
         if not previous or previous["refused"]:
             product["last"] = req

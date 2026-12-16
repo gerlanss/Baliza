@@ -10,149 +10,151 @@ from .rules import check
 
 def output_options(parser):
     fmt = parser.add_mutually_exclusive_group()
-    fmt.add_argument("--format", choices=("json","text"), help="json para integração ou text para leitura")
+    fmt.add_argument("--format", choices=("json","text"), help="json for integration or text for reading")
     fmt.add_argument("--json", action="store_const", const="json", dest="format")
 
 def target_options(parser):
     parser.add_argument("file")
     parser.add_argument("--portable",action="store_true",default=argparse.SUPPRESS,
-                        help="consultar o índice multilíngue")
+                        help="query the multilingual index")
     target=parser.add_mutually_exclusive_group()
-    target.add_argument("--line",type=int,help="linha do trecho, a partir de 1")
-    target.add_argument("--symbol",help="nome da função ou ação literal")
-    parser.add_argument("--session",help="na mesma sessão, mostrar só novidades em texto")
-    parser.add_argument("--full",action="store_true",help="mostrar o contexto completo, mesmo se já exibido")
+    target.add_argument("--line",type=int,help="source line, starting at 1")
+    target.add_argument("--symbol",help="function name or literal action")
+    parser.add_argument("--session",help="show only new text within the same session")
+    parser.add_argument("--full",action="store_true",help="show full context even if previously displayed")
     output_options(parser)
 
 
 def main(argv=None):
-    p=argparse.ArgumentParser(prog="baliza", description="Consulte projetos em várias linguagens e valide contratos de módulos Python.")
+    p=argparse.ArgumentParser(prog="baliza", description="Query multilingual projects and validate Python module contracts.")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--root",type=Path,default=Path("."))
-    p.add_argument("--portable", action="store_true", help="análise estática multilíngue, sem exigir um manifesto Python")
+    p.add_argument("--portable", action="store_true", help="multilingual static analysis without a Python manifest")
     s=p.add_subparsers(dest="cmd",required=True)
-    scan=s.add_parser("scan",help="identifica linguagens, frameworks e rotas sem executar o projeto")
+    scan=s.add_parser("scan",help="identify languages, frameworks, and routes without running the project")
     scan.add_argument("--limit",type=int,default=5)
     output_options(scan)
-    review=s.add_parser("review",help="avalia duplicações e responsabilidades em várias linguagens")
-    review.add_argument("--file",metavar="ARQUIVO",help="incluir evidências do arquivo e filtrar os achados")
+    review=s.add_parser("review",help="review duplication and responsibilities across languages")
+    review.add_argument("--file",metavar="FILE",help="include file evidence and filter findings")
     review.add_argument("--limit",type=int,default=5)
-    review.add_argument("--changed",action="store_true",help="somente novos achados na diferença com o Git")
+    review.add_argument("--changed",action="store_true",help="only new findings in the Git diff")
     review.add_argument("--base",default="HEAD")
     output_options(review)
-    organize=s.add_parser("organize",help="agrupar fontes relacionadas em pastas verificadas")
+    organize=s.add_parser("organize",help="group related sources in verified folders")
     organize.add_argument("--apply",action="store_true")
     organize.add_argument("--changed",action="store_true")
     organize.add_argument("--base",default="HEAD")
     organize.add_argument("--verify",nargs=argparse.REMAINDER)
-    maintain=s.add_parser("maintain",help="atalhos locais e decisões para documentar no código")
-    maintain.add_argument("--file",metavar="ARQUIVO")
+    maintain=s.add_parser("maintain",help="local links and decisions to document in code")
+    maintain.add_argument("--file",metavar="FILE")
     maintain.add_argument("--changed",action="store_true")
     maintain.add_argument("--base",default="HEAD")
     maintain.add_argument("--limit",type=int,default=3)
-    maintain.add_argument("--keys",action="store_true",help="incluir chaves para dismiss")
-    maintain.add_argument("--apply",action="store_true",help="sincronizar os caminhos gerenciados da integração")
-    maintain.add_argument("--preview",action="store_true",help="prever as atualizações de caminhos")
-    maintain.add_argument("--remove",action="store_true",help="remover apenas as notas de caminhos íntegras")
+    maintain.add_argument("--keys",action="store_true",help="include keys for dismiss")
+    maintain.add_argument("--apply",action="store_true",help="synchronize integration-managed paths")
+    maintain.add_argument("--preview",action="store_true",help="preview path updates")
+    maintain.add_argument("--remove",action="store_true",help="remove only intact path notes")
     maintain.add_argument("--language",choices=("pt","en"),default="pt")
     output_options(maintain)
-    for name,desc in (("debt","compara indicadores com a base Git"),
-                      ("scenarios","localiza condições e testes associados"),
-                      ("mutate","planeja mutações dirigidas a comparações alteradas")):
+    for name,desc in (("debt","compare metrics with the Git base"),
+                      ("scenarios","locate conditions and associated tests"),
+                      ("mutate","plan mutations targeting changed comparisons")):
         cmd=s.add_parser(name,help=desc)
         cmd.add_argument("--base",default="HEAD")
         cmd.add_argument("--limit",type=int,default=5)
         if name!="debt":
-            cmd.add_argument("--file",metavar="ARQUIVO")
-            cmd.add_argument("--symbol",metavar="FUNÇÃO")
+            cmd.add_argument("--file",metavar="FILE")
+            cmd.add_argument("--symbol",metavar="FUNCTION")
         if name=="scenarios":
             cmd.add_argument("--changed",action="store_true")
         if name=="mutate":
-            cmd.add_argument("--run",action="store_true",help="executar testes confiáveis em cópias temporárias")
-            cmd.add_argument("--timeout",type=int,default=30,help="orçamento total em segundos")
+            cmd.add_argument("--run",action="store_true",help="run trusted tests in temporary copies")
+            cmd.add_argument("--timeout",type=int,default=30,help="total time budget in seconds")
         output_options(cmd)
-    mute=s.add_parser("dismiss",help="dispensa uma sugestão nesta sessão enquanto a evidência for a mesma")
+    mute=s.add_parser("dismiss",help="dismiss a suggestion for this session while evidence remains unchanged")
     mute.add_argument("--session")
-    mute.add_argument("--key",required=True,help="identificador de review ou scenarios")
-    mute.add_argument("--base",help="padrão da instalação ou HEAD")
+    mute.add_argument("--key",required=True,help="review or scenarios identifier")
+    mute.add_argument("--base",help="installation default or HEAD")
     mute.add_argument("--undo",action="store_true")
-    sync=s.add_parser("sync",help="confere ou atualiza só o mapa de um projeto integrado")
-    sync.add_argument("--apply",action="store_true",help="atualizar o mapa e preservar o recibo do lote")
+    sync=s.add_parser("sync",help="check or update only the map of an integrated project")
+    sync.add_argument("--apply",action="store_true",help="update the map and preserve the batch receipt")
     output_options(sync)
-    c=s.add_parser("check", help="valida sem alterar o código")
+    c=s.add_parser("check", help="validate without changing code")
     c.add_argument("--base",default="HEAD")
     c.add_argument("--all",action="store_true")
-    c.add_argument("--test-status",action="store_true",help="inclui evidência de testes sem executá-los")
-    c.add_argument("--require-boundaries",action="store_true",help="exige ao menos dois módulos declarados")
-    c.add_argument("--concentration",action="store_true",help="experimento de concentração de lógica, sem bloqueio")
-    c.add_argument("--protections",action="store_true",help="sugere uma validação recorrente na diferença com a base Git")
-    c.add_argument("--performance",action="store_true",help="sugere uma consulta filtrada se a mudança introduzir busca excessiva")
+    c.add_argument("--test-status",action="store_true",help="include test evidence without running tests")
+    c.add_argument("--require-boundaries",action="store_true",help="require at least two declared modules")
+    c.add_argument("--concentration",action="store_true",help="non-blocking logic concentration experiment")
+    c.add_argument("--protections",action="store_true",help="suggest recurring validation in changes from the Git base")
+    c.add_argument("--performance",action="store_true",help="suggest a filtered query when a change introduces excessive searching")
     c.add_argument("--editing",action="store_true",help=argparse.SUPPRESS)
     output_options(c)
-    t=s.add_parser("test",help="executa a suíte Python declarada somente por pedido explícito")
+    t=s.add_parser("test",help="run the declared Python suite only when explicitly requested")
     t.add_argument("--run",action="store_true",required=True)
-    t.add_argument("--reuse",action="store_true",help="em modo portátil, reaproveitar aprovação idêntica")
-    t.add_argument("--timeout",type=int,default=120,choices=range(1,301),metavar="SEGUNDOS")
-    t.add_argument("command",nargs=argparse.REMAINDER,help="somente em --portable, informe -- seguido do comando de teste")
+    t.add_argument("--reuse",action="store_true",help="in portable mode, reuse identical approval")
+    t.add_argument("--timeout",type=int,default=120,choices=range(1,301),metavar="SECONDS")
+    t.add_argument("command",nargs=argparse.REMAINDER,help="only with --portable, pass -- followed by the test command")
     m=s.add_parser("map");m.add_argument("module")
-    target_options(s.add_parser("explain",help="localiza regras, chamadas e testes"))
-    impact_parser=s.add_parser("impact",help="localiza dependências, consumidores, tabelas e testes")
-    impact_parser.add_argument("--limit",type=int,default=5,help="máximo por categoria")
+    target_options(s.add_parser("explain",help="locate rules, calls, and tests"))
+    impact_parser=s.add_parser("impact",help="locate dependencies, consumers, tables, and tests")
+    impact_parser.add_argument("--limit",type=int,default=5,help="maximum per category")
     target_options(impact_parser)
-    h=s.add_parser("health",help="diagnóstico estático sob demanda, sem bloquear")
+    h=s.add_parser("health",help="on-demand, non-blocking static diagnostics")
     h.add_argument("--base",default="HEAD")
-    h.add_argument("--limit",type=int,default=10,help="máximo de itens por categoria")
-    h.add_argument("--tests",action="store_true",help="possíveis lacunas de testes, sem executá-los")
-    h.add_argument("--changed",action="store_true",help="restringir às mudanças em relação à base Git")
+    h.add_argument("--limit",type=int,default=10,help="maximum items per category")
+    h.add_argument("--tests",action="store_true",help="potential test gaps without running tests")
+    h.add_argument("--changed",action="store_true",help="restrict to changes from the Git base")
     output_options(h)
-    module=s.add_parser("module",help="prepara módulos e os respectivos mapas")
+    module=s.add_parser("module",help="prepare modules and their maps")
     create=module.add_subparsers(dest="operation",required=True).add_parser("create")
     create.add_argument("name")
     create.add_argument("--responsibility",required=True)
-    create.add_argument("--public",action="append",required=True,help="símbolo público, repetível")
-    create.add_argument("--tests",action="append",required=True,help="caminho de testes existentes, repetível")
-    create.add_argument("--depends",action="append",default=[],help="módulo do qual depende, repetível")
+    create.add_argument("--public",action="append",required=True,help="public symbol; repeatable")
+    create.add_argument("--tests",action="append",required=True,help="existing test path; repeatable")
+    create.add_argument("--depends",action="append",default=[],help="module dependency; repeatable")
     create.add_argument("--caveat",default="")
     mode=create.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run",action="store_true",help="mostrar a prévia (padrão)")
-    mode.add_argument("--apply",action="store_true",help="gravar a declaração e os mapas")
+    mode.add_argument("--dry-run",action="store_true",help="show preview (default)")
+    mode.add_argument("--apply",action="store_true",help="write declaration and maps")
     output_options(create)
     m=s.add_parser("headers");m.add_argument("--write",action="store_true")
-    pref=s.add_parser("preference",aliases=["preferencia"],help="perguntar ou lembrar a escolha de integração neste projeto")
+    pref=s.add_parser("preference",aliases=["preferencia"],help="ask or recall this project's integration choice")
     choice=pref.add_mutually_exclusive_group()
-    choice.add_argument("--answer","--resposta",metavar="TEXTO",help="guardar a resposta literal do usuário")
-    choice.add_argument("--reset",action="store_true",help="esquecer a resposta para voltar a perguntar")
-    pref.add_argument("--apply",action="store_true",help="registrar a primeira decisão e criar o mapa se afirmativa")
+    choice.add_argument("--answer","--resposta",metavar="TEXT",help="save the user's literal response")
+    choice.add_argument("--reset",action="store_true",help="forget the response so the question can be asked again")
+    pref.add_argument("--apply",action="store_true",help="record the first decision and create the map if affirmative")
     output_options(pref)
-    integrate=s.add_parser("integrate",aliases=["integrar"],help="planeja o mapa, a documentação e a divisão de funções")
+    integrate=s.add_parser("integrate",aliases=["integrar"],help="plan the map, documentation, and function extraction")
     mode=integrate.add_mutually_exclusive_group()
-    mode.add_argument("--apply",action="store_true",help="gravar as mudanças da prévia")
-    mode.add_argument("--dry-run",action="store_true",help="somente planejar (padrão)")
-    integrate.add_argument("--annotate",metavar="ARQUIVO",action="append",default=[],
-                           help="documentar no próprio código (repetível)")
+    mode.add_argument("--apply",action="store_true",help="write the previewed changes")
+    mode.add_argument("--dry-run",action="store_true",help="plan only (default)")
+    integrate.add_argument("--annotate",metavar="FILE",action="append",default=[],
+                           help="document in source code (repeatable)")
     integrate.add_argument("--extract",nargs=3,action="append",default=[],
-                           metavar=("ORIGEM","FUNÇÃO","DESTINO"),help="separar uma função independente (repetível)")
-    integrate.add_argument("--diff",action="store_true",help="mostrar as alterações propostas")
-    integrate.add_argument("--undo",action="store_true",help="reverter a última aplicação intacta")
+                           metavar=("SOURCE","FUNCTION","DESTINATION"),help="extract an independent function (repeatable)")
+    integrate.add_argument("--diff",action="store_true",help="show proposed changes")
+    integrate.add_argument("--language",choices=("pt","en"),default=None,
+                           help="language for the generated map and code annotations")
+    integrate.add_argument("--undo",action="store_true",help="undo the last intact application")
     integrate.add_argument("--auto",action="store_true",
-                           help="planejar por impacto. Com --apply executa as validações detectadas no projeto")
-    integrate.add_argument("--expect",metavar="ID",help="aceitar somente o plano indicado pelo agente")
-    integrate.add_argument("--verify",nargs=argparse.REMAINDER,metavar="COMANDO",
-                           help="por último, comando de validação após gravar. Reverte se falhar")
+                           help="plan by impact; with --apply, run detected project validations")
+    integrate.add_argument("--expect",metavar="ID",help="accept only the plan specified by the agent")
+    integrate.add_argument("--verify",nargs=argparse.REMAINDER,metavar="COMMAND",
+                           help="last argument: validation command after writing; undo on failure")
     output_options(integrate)
-    for cmd,help_text in (("install","instalação"),("uninstall","remoção"),("doctor","diagnóstico")):
-        phase=s.add_parser(cmd,help=f"{help_text} local dos hooks ou da CLI do usuário no Windows")
+    for cmd,help_text in (("install","install"),("uninstall","remove"),("doctor","diagnose")):
+        phase=s.add_parser(cmd,help=f"{help_text} local hooks or the user CLI on Windows")
         phase.add_argument("--user",action="store_true",
-                           help="CLI, PATH e plugins globais dos clientes detectados no Windows")
+                           help="CLI, PATH, and global plugins for detected Windows clients")
         phase.add_argument("--agent",choices=("codex",),default="codex")
         if cmd!="doctor":
             opt=phase.add_mutually_exclusive_group()
             opt.add_argument("--apply",action="store_true")
-            opt.add_argument("--dry-run",action="store_true",help="somente planejar (padrão)")
-    b=s.add_parser("bundle",help="prepara pacote local de integração sem ativá-lo")
+            opt.add_argument("--dry-run",action="store_true",help="plan only (default)")
+    b=s.add_parser("bundle",help="prepare a local integration bundle without activating it")
     b.add_argument("--agent",choices=("harness","opencode","claude","zcode","kimi","generic"),required=True)
     b.add_argument("--output",type=Path,required=True)
-    demo=s.add_parser("demo",help="cria e prepara um checkout descartável para testar")
+    demo=s.add_parser("demo",help="create and prepare a disposable checkout for testing")
     demo.add_argument("--agent",choices=("codex","harness","opencode"),default="codex")
     a=p.parse_args(argv)
     try:
@@ -171,7 +173,7 @@ def main(argv=None):
         if a.cmd=="sync":
             from .map_sync import sync as sync_map
             from .portable import Project
-            result=sync_map(Project(a.root,persist=False),apply=a.apply)
+            result=sync_map(Project(a.root,persist=False,allow_empty=True),apply=a.apply)
             print(result["status"] if a.format=="text" else json.dumps(result))
             return 0 if result["status"] in {"current","updated","stale"} else 2
         if a.cmd=="organize":
@@ -198,9 +200,9 @@ def main(argv=None):
         if a.cmd in {"install","uninstall","doctor"}:
             if a.user:
                 if a.portable or a.root!=Path("."):
-                    raise ValueError("use --user separadamente da configuração de um projeto")
+                    raise ValueError("use --user separately from project configuration")
                 if not Path(__file__).with_name("user_install.py").is_file():
-                    raise ValueError("execute --user a partir da distribuição completa da Baliza")
+                    raise ValueError("run --user from the complete Baliza distribution")
                 from .user_install import windows
                 result=windows(a.cmd,getattr(a,"apply",False))
                 print(json.dumps(result,ensure_ascii=True,indent=2))
@@ -228,7 +230,7 @@ def main(argv=None):
             from .portable_cli import run
             return run(a)
         if a.cmd=="test" and (a.command or a.reuse):
-            raise ValueError("um comando externo requer --portable test --run -- <comando>")
+            raise ValueError("an external command requires --portable test --run -- <command>")
         man=load(a.root)
         if a.cmd=="test":
             from .test_gate import run_tests
@@ -269,10 +271,10 @@ def main(argv=None):
             result=create_module(man,a.name,responsibility=a.responsibility,public=a.public,
                                  tests=a.tests,depends=a.depends,caveat=a.caveat,apply=a.apply)
             if a.format=="text":
-                print("Arquivos atualizados" if a.apply else "Prévia (use --apply para gravar)")
+                print("Files updated" if a.apply else "Preview (use --apply to write)")
                 print(result["diff"])
                 if result["pending_exports"]:
-                    print("Implementação pendente de", ", ".join(result["pending_exports"]))
+                    print("Implementation pending for", ", ".join(result["pending_exports"]))
             else:
                 print(json.dumps(result,indent=2))
             return 0
@@ -311,7 +313,7 @@ def main(argv=None):
             fs.extend(project_hint(man.workspace, paths, reference))
         if a.require_boundaries and count<2:
             fs.append({"severity":"erro","rule":"fronteiras_nao_declaradas","path":"architecture.json",
-                       "note":"Declare pelo menos dois módulos com responsabilidades distintas."})
+                       "note":"Declare at least two modules with distinct responsibilities."})
         ok=not any(f["severity"]=="erro" for f in fs)
         unmapped=sorted({f["path"] for f in fs if f["rule"]=="fora_do_manifesto"})
         coverage={"unmapped_files":unmapped,"mode":"com_fronteiras" if count>=2 else "sem_fronteiras",
@@ -328,16 +330,16 @@ def main(argv=None):
         if a.format == "text":
             print(f"baliza {__version__} · manifesto sha256:{man.sha256}")
             if count<2:
-                print(f"Cobertura: {count} módulo(s); não há fronteiras entre módulos para verificar.")
+                print(f"Coverage: {count} module(s); there are no module boundaries to verify.")
             if not fs:
-                print("Arquitetura: verificações aplicáveis sem apontamentos."
-                      if count<2 else "Arquitetura: OK, nenhum apontamento.")
+                print("Architecture: applicable checks found no issues."
+                      if count<2 else "Architecture: OK, no issues.")
             if tests:
-                print("Testes:",tests["tests"]["status"])
-                print("Arquivos Python analisados:",", ".join(sorted(analyzed)) or "nenhum")
+                print("Tests:",tests["tests"]["status"])
+                print("Python files analyzed:",", ".join(sorted(analyzed)) or "none")
                 inputs=coverage["test_inputs"]
-                print("Arquivos que afetam a evidência:",", ".join(inputs) if inputs else "indisponível")
-                print("A cobertura de comportamentos individuais não foi medida.")
+                print("Files affecting the evidence:",", ".join(inputs) if inputs else "unavailable")
+                print("Coverage of individual behaviors was not measured.")
             for f in fs:
                 print(f"{f['severity'].upper()} [{f['rule']}] {f['path']}: {f['note']}")
         else:

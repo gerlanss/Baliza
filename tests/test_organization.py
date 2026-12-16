@@ -1,4 +1,4 @@
-"""Evidências conservadoras de duplicação, sem carregar o código do projeto."""
+"""Conservative duplication evidence without loading project code."""
 import json
 from pathlib import Path
 import unittest

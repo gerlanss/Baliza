@@ -21,21 +21,21 @@ class Finding:
 
 def names_and_lines(man: Manifest, path: str, text: str, changed: set[str], ref: str|None, findings: list, old: bytes|None):
     if path in changed and (old is None and ref is not None) and path not in man.exclude and GENERIC.search(PurePosixPath(path).stem):
-        findings.append(Finding("erro","nome_generico",path,"Nomeie pela responsabilidade do domínio em vez de uso genérico ou sequência."))
+        findings.append(Finding("erro","nome_generico",path,"Name the file for its domain responsibility rather than a generic use or sequence."))
     n=len(text.splitlines())
     if path in man.exclude:
         return
     if n>LIMIT:
         legacy = old is not None and len(old.splitlines())>LIMIT
         if path not in changed:
-            f=Finding("dívida","legado_pendente",path,f"{n} linhas; desmembrar em tarefa própria com teste de caracterização.")
+            f=Finding("dívida","legado_pendente",path,f"{n} linhas; split in a dedicated task with a characterization test.")
         elif legacy and path in man.urgent and n<=len(old.splitlines()):
-            f=Finding("aviso","legado_emergencial",path,f"{n} linhas; exceção temporária {man.urgent[path]['issue']}; o desmembramento continua obrigatório.")
+            f=Finding("aviso","legado_emergencial",path,f"{n} linhas; temporary exception {man.urgent[path]['issue']}; splitting remains required.")
         else:
-            f=Finding("erro","legado_desmembrar" if legacy else "teto_linhas",path,f"{n} linhas; teto {LIMIT}. Separe responsabilidades e atualize testes/vínculos.")
+            f=Finding("erro","legado_desmembrar" if legacy else "teto_linhas",path,f"{n} linhas; limit {LIMIT}. Separate responsibilities and update tests and links.")
         findings.append(f)
     elif n>=WARNING and path in changed:
-        findings.append(Finding("aviso","tamanho",path,f"{n} linhas; considere divisão por responsabilidade antes de {LIMIT}."))
+        findings.append(Finding("aviso","tamanho",path,f"{n} linhas; consider splitting by responsibility before {LIMIT}."))
 
 def targets(tree: ast.AST, module: str, package: bool):
     current = module if package else module.rpartition(".")[0]
@@ -79,7 +79,7 @@ def private_attribute_uses(tree: ast.Module, external_ports: dict[str,Module], p
                 continue
             for node in ast.walk(tree):
                 if isinstance(node,ast.Attribute) and isinstance(node.value,ast.Name) and node.value.id==exposed and node.attr not in port.public:
-                    yield Finding("erro","atributo_privado",path,f"Linha {node.lineno}: {port.name}.{node.attr} não pertence ao contrato público.")
+                    yield Finding("erro","atributo_privado",path,f"Linha {node.lineno}: {port.name}.{node.attr} is not part of the public contract.")
 
 def dotted(path: str) -> str:
     q=path.removesuffix(".py").replace("/",".")
@@ -127,9 +127,9 @@ class _Review:
             if listed:
                 return
             sev="aviso" if man.unmapped=="warn" else "erro"
-            findings.append(Finding(sev,"fora_do_manifesto",path,"Declare a fronteira do módulo ou o caminho de testes no manifesto."))
+            findings.append(Finding(sev,"fora_do_manifesto",path,"Declare the module boundary or test path in the manifest."))
         if path in self.required and with_header(text,man.header(src))!=text:
-            findings.append(Finding("erro","mapa_desatualizado",path,"Rode a geração explícita do cabeçalho a partir do manifesto."))
+            findings.append(Finding("erro","mapa_desatualizado",path,"Explicitly generate the header from the manifest."))
         try: tree=tree or ast.parse(text,filename=path)
         except SyntaxError as e:
             findings.append(Finding("erro","sintaxe",path,f"Linha {e.lineno}: {e.msg}"))
@@ -144,14 +144,14 @@ class _Review:
         if path in self.required:
             missing=src.public-exports_defined(tree)
             if missing:
-                findings.append(Finding("erro","export_inexistente",path,"Símbolo(s) declarado(s) e não definido(s): "+", ".join(sorted(missing))))
+                findings.append(Finding("erro","export_inexistente",path,"Declared symbols not defined: "+", ".join(sorted(missing))))
         findings.extend(library_findings(man,src.name,path,tree))
         external_ports={dotted(m.entry):m for m in man.modules.values() if m.name!=src.name}
         findings.extend(private_attribute_uses(tree,external_ports,path))
         pkg = dotted(path) if path.endswith("/__init__.py") else dotted(path).rpartition(".")[0]
         if path in self.required:
             for lineno, local, imported in entry_reexports(tree, src.public):
-                findings.append(Finding("erro","reexport_privado",path,f"Linha {lineno}: {local} expõe {imported}; defina uma operação pública em vez de criar um alias privado."))
+                findings.append(Finding("erro","reexport_privado",path,f"Linha {lineno}: {local} exposes {imported}; define a public operation instead of aliasing a private symbol."))
         def named(base,sym,line):
             if base:
                 lookups[base]=self.indexed.get(base)
@@ -168,7 +168,7 @@ class _Review:
                 volatile=True
                 check_file_loader(man,self.graph,findings,src,path,ref_call)
             elif ref_call.module is None:
-                findings.append(Finding("erro","import_dinamico_indeterminado",path,f"Linha {ref_call.line}: use nome literal verificável ou um import estático no contrato."))
+                findings.append(Finding("erro","import_dinamico_indeterminado",path,f"Linha {ref_call.line}: use a verifiable literal name or static import in the contract."))
             else:
                 named(ref_call.module,ref_call.attribute,ref_call.line)
         return volatile
@@ -224,8 +224,8 @@ def check(man: Manifest, changed: set[str], ref: str|None, audit=False, *, conce
     findings=[]
     if incomplete:
         findings.append(Finding("erro", "analise_parcial", "architecture.json",
-                                "Arquivos Python ignorados pelo Git não foram analisados; "
-                                "a verificação não abrange todo o manifesto."))
+                                "Python files ignored by Git were not analyzed; "
+                                "the check does not cover the full manifest."))
     if analyzed is None:
         analyzed=set()
     review=_Review(man,changed,ref,audit,concentration,required,indexed,graph,analyzed)
@@ -245,7 +245,7 @@ def check(man: Manifest, changed: set[str], ref: str|None, audit=False, *, conce
         key=[ref if path in changed else None,path in changed,concentration and path in changed]
         saved=record.get("inspection") if record else None
         old=None
-        # Revalide também quem importava um destino criado, removido ou renomeado.
+        # Also revalidate callers of created, removed or renamed destinations.
         reused=(saved and saved["key"]==key and "lookups" in saved and
                 all(indexed.get(name)==value for name,value in saved["lookups"].items()))
         if reused:
@@ -288,7 +288,7 @@ def check(man: Manifest, changed: set[str], ref: str|None, audit=False, *, conce
                     record.update(base=ref,prior=previous[path])
                     cache.dirty.add(path)
     if previous:
-        # O gancho precisa deduplicar antes de escolher uma única sugestão nova.
+        # The hook must deduplicate before selecting a single new suggestion.
         for advice in _advice(man,context,previous,protections,performance or bool(cache)):
             findings.append(advice)
             if not cache:
@@ -319,11 +319,11 @@ def library_findings(man, owner, path, tree):
                 seen.add((lib,num))
                 where=", ".join(sorted(rule["allowed"]))
                 extra=f" ({rule['reason']})" if rule["reason"] else ""
-                yield Finding("erro","biblioteca_restrita",path,f"Linha {num}: {lib} só pode ser importada em: {where}{extra}.")
+                yield Finding("erro","biblioteca_restrita",path,f"Linha {num}: {lib} can only be imported in: {where}{extra}.")
 
 def check_named(man,indexed,graph,findings,src,path,base,sym,num):
     if base is None:
-        findings.append(Finding("erro","import_relativo_invalido",path,f"Linha {num}: o import sai da raiz do pacote Python."))
+        findings.append(Finding("erro","import_relativo_invalido",path,f"Linha {num}: the import exits the Python package root."))
         return
     candidate = f"{base}.{sym}" if sym else base
     dst_path=indexed.get(candidate) or indexed.get(base)
@@ -336,9 +336,9 @@ def check_named(man,indexed,graph,findings,src,path,base,sym,num):
     if src.name==dst.name:
         return
     if dst.name not in src.calls:
-        findings.append(Finding("erro","fronteira",path,f"Linha {num}: {src.name} não pode chamar {dst.name}."))
+        findings.append(Finding("erro","fronteira",path,f"Linha {num}: {src.name} cannot call {dst.name}."))
     if base!=dotted(dst.entry) or (sym is not None and (sym not in dst.public or candidate in indexed)):
-        findings.append(Finding("erro","interface_privada",path,f"Linha {num}: use o contrato público de {dst.name}, não {candidate}."))
+        findings.append(Finding("erro","interface_privada",path,f"Linha {num}: use the public contract of {dst.name}, not {candidate}."))
 
 
 def check_file_loader(man,graph,findings,src,path,reference):
@@ -346,7 +346,7 @@ def check_file_loader(man,graph,findings,src,path,reference):
     def fail(rule,note):
         findings.append(Finding("erro",rule,path,f"Linha {reference.line}: {note}"))
     if not raw or "\\" in raw or re.match(r"^[a-zA-Z]:",raw) or raw.startswith("/") or "\x00" in raw:
-        fail("import_caminho_indeterminado","use import pelo nome do pacote em vez de caminho não verificável.")
+        fail("import_caminho_indeterminado","import by package name instead of an unverifiable path.")
         return
     # Walk the raw path first: normalization must not erase a link before it is checked.
     parts=[]
@@ -364,12 +364,12 @@ def check_file_loader(man,graph,findings,src,path,reference):
         if not target.is_file() or target.suffix!=".py":
             raise ValueError("arquivo Python não encontrado")
     except (OSError,ValueError):
-        fail("import_caminho_nao_confiavel","o caminho não aponta para arquivo Python regular e confinado.")
+        fail("import_caminho_nao_confiavel","the path does not point to a regular, confined Python file.")
         return
     # On case-insensitive hosts, a different spelling does not create a second owner.
     actual=next((p for p in graph if os.path.normcase(p)==os.path.normcase(normalized)),normalized)
     dst=man.match(actual)
     if dst is None or dst.name!=src.name:
-        fail("import_por_caminho","importe pelo nome da interface pública; o arquivo não pertence ao módulo de origem.")
+        fail("import_por_caminho","import by public interface name; the file does not belong to the source module.")
     elif actual in graph and actual!=path:
         graph[path].add(actual)

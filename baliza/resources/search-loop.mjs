@@ -1,7 +1,7 @@
 // Shared by the Harness and OpenCode bundles. Keep fingerprints only, per turn.
 import { createHash } from "node:crypto";
 
-export const notice = "Baliza · Buscas repetidas sem resultado. Pare de repetir as consultas e confira a pasta de trabalho. Se faltarem arquivos necessários, informe quais e peça o caminho correto. Não amplie o escopo sem autorização.";
+export const notice = "Baliza · Searches keep returning no results. Stop repeating the queries and check the working folder. If required files are missing, say which ones and ask for the correct path. Do not expand the scope without authorization.";
 
 export function probe(tool, args) {
   if (!["glob", "grep", "read"].includes(tool)) return null;
@@ -73,8 +73,8 @@ export class SearchLoop {
   }
 }
 
-export const terminalNotice = "Baliza · As consultas estão se repetindo sem mudança. Pare de listar arquivos. Responda agora ao pedido original com o que já leu. Se faltar código, peça o caminho correto.";
-export const terminalStop = "Baliza · A listagem continuou se repetindo sem mudança após o aviso. Turno interrompido para evitar mais chamadas.";
+export const terminalNotice = "Baliza · Queries are repeating without a change. Stop listing files. Respond to the original request using what you have already read. If code is missing, ask for the correct path.";
+export const terminalStop = "Baliza · The listing continued to repeat without a change after the warning. The turn was stopped to avoid further calls.";
 
 const terminals = new Set([
   "pwsh", "powershell", "bash", "cmd", "shell", "terminal", "sh", "zsh",

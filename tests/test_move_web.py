@@ -1,4 +1,4 @@
-"""Simulações de deslocamento de módulos, sem tocar nos arquivos da aplicação."""
+"""Module move simulations without touching application files."""
 from pathlib import Path
 import unittest
 from unittest.mock import patch

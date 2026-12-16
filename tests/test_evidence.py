@@ -1,4 +1,4 @@
-"""Somente a saída da invocação local identificada pode compor um recibo."""
+"""Only output from the identified local invocation can form a receipt."""
 from contextlib import redirect_stderr, redirect_stdout
 from importlib.util import find_spec
 from io import StringIO
@@ -123,7 +123,7 @@ class PortableEvidence(unittest.TestCase):
         self.assertEqual(self.execute(*UNITTEST)["tests"]["status"], "aprovado")
         run = subprocess.run
         def interleave(argv, **kwargs):
-            # Termina uma segunda suíte enquanto o typecheck ainda está em curso.
+            # Finish a second suite while type checking is still running.
             if "-c" in argv:
                 self.put("fail", "")
                 self.assertEqual(self.execute(*UNITTEST)["tests"]["status"], "falhou")

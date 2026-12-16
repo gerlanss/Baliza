@@ -25,11 +25,11 @@ TEST_STATES = {"aprovado","falhou","nao_verificado"}
 def read_small(path: Path, limit=4096):
     meta=path.lstat()
     if not stat.S_ISREG(meta.st_mode) or getattr(meta,"st_reparse_tag",0):
-        raise ValueError("evidência local deve ser arquivo regular")
+        raise ValueError("local evidence must be a regular file")
     with path.open("rb") as handle:
         raw=handle.read(limit+1)
     if len(raw)>limit:
-        raise ValueError("evidência local acima do limite")
+        raise ValueError("local evidence exceeds the limit")
     return json.loads(raw)
 
 def write_local_json(path: Path, payload):
@@ -67,15 +67,15 @@ def workspace_digest(man, entries=None):
             continue
         meta=p.stat()
         if not stat.S_ISREG(meta.st_mode):
-            raise ValueError("arquivo de teste não regular")
+            raise ValueError("test file is not a regular file")
         count+=1
         if count>MAX_FILES or total+meta.st_size>MAX_BYTES:
-            raise ValueError("escopo dos testes acima do limite da versão local")
+            raise ValueError("test scope exceeds the local version limit")
         with p.open("rb") as handle:
             data=handle.read(MAX_BYTES-total+1)
         total+=len(data)
         if total>MAX_BYTES:
-            raise ValueError("escopo dos testes acima do limite da versão local")
+            raise ValueError("test scope exceeds the local version limit")
         h.update(sha256(data).digest())
     return h.hexdigest()
 
@@ -100,7 +100,7 @@ def test_status(man, *, coverage=None):
             or type(d.get("duration_ms")) is not int or d["duration_ms"]<0
             or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\+00:00",d.get("at_utc",""))
             or d.get("reason") not in {None,"timeout","execucao","codigo_mudou","nenhum_teste"}):
-            raise ValueError("evidência inválida")
+            raise ValueError("invalid evidence")
         if d["fingerprint"]!=workspace_digest(man,entries):
             return {**empty,"reason":"resultado_desatualizado"}
         return {**{k:d[k] for k in ("status","reason","duration_ms","at_utc")},"configured":True}
@@ -118,10 +118,10 @@ RUNNER=(
 def run_tests(man, timeout):
     root=man.workspace
     if man.test_directory is None:
-        raise ValueError("declare test_command no architecture.json antes de executar")
+        raise ValueError("declare test_command in architecture.json before running")
     directory=confined(root,man.test_directory)
     if not directory.is_dir():
-        raise ValueError("pasta de testes declarada não existe")
+        raise ValueError("declared test folder does not exist")
     output=confined(root,EVIDENCE)
     output.parent.mkdir(exist_ok=True)
     before=workspace_digest(man)

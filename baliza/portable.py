@@ -1,4 +1,4 @@
-"""Índice de navegação multilíngue. Nunca importa módulos do projeto."""
+"""Multilingual navigation index. Never imports project modules."""
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
@@ -12,7 +12,7 @@ import stat
 from . import __version__
 from .languages import LANGUAGES, analyze
 from .manifest import Manifest, confined
-from .index import _open, token
+from .index import _open, _purge_db, token
 from .ignore import ignore_paths
 
 _IGNORED = frozenset("""
@@ -47,7 +47,7 @@ def _input(name):
 
 
 def inventory(root):
-    """Diretórios de ferramentas, links e caminhos ignorados ficam de fora."""
+    """Exclude tool directories, links, and ignored paths."""
     pending = [root]
     found = []
     while pending:
@@ -71,7 +71,7 @@ def inventory(root):
 
 def validate_root(root):
     if not any(PurePosixPath(path).suffix.lower() in LANGUAGES for path, _ in inventory(root)):
-        raise ValueError("nenhum arquivo de linguagem reconhecida no projeto")
+        raise ValueError("no recognized language files in the project")
 
 
 def read(root):
@@ -84,7 +84,7 @@ def read(root):
         try:
             data = (root / path).read_bytes()
             if b"\x00" in data:
-                raise ValueError("binário")
+                raise ValueError("binary file")
             files[path] = data.decode("utf-8-sig")
             total += len(data)
         except (OSError, ValueError):
@@ -159,7 +159,7 @@ def _facts(path, text):
     data["structure"] = structure.facts(path, text, data)
     data["routes"] = routes(path, text)
     data["imports"] = list(imports(text)) if path.endswith(_WEB) else []
-    # Reexportação simples de uma função importada, inclusive após uma extração.
+    # Simple re-export of an imported function, including after extraction.
     if data["imports"]:
         data["forwards"] = re.findall(r"(?m)^[ \t]*export\s*\{\s*([\w$]+)\s*\}[ \t]*;?[ \t]*\r?$",
                                       _Source(text).code)
@@ -167,8 +167,16 @@ def _facts(path, text):
 
 
 def _records(man, files, persist, *, historical=False):
-    """O cache guarda fatos locais. Os vínculos são resolvidos contra a árvore atual."""
+    """The cache stores local facts. Links resolve against the current tree."""
+    if ignore_paths(man.workspace, files):
+        raise ValueError("exclusion rules changed during indexing")
     db = _open(man) if persist else None
+    if db is not None:
+        try:
+            _purge_db(man, db)
+        except (OSError, ValueError, sqlite3.Error):
+            db.close()
+            db = None
     records, changed, previous = {}, [], {}
     table = "base_sources" if historical else "sources"
     try:
@@ -199,9 +207,14 @@ def _records(man, files, persist, *, historical=False):
         if db:
             try:
                 with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if ignore_paths(man.workspace, files):
+                        raise ValueError("exclusion rules changed during indexing")
                     if not historical or len(previous) > 512:
                         db.executemany(f"DELETE FROM {table} WHERE path=?", [(p,) for p in previous.keys()-records.keys()])
                     db.executemany(f"INSERT OR REPLACE INTO {table} VALUES (?,?,?,?)", changed)
+                    if ignore_paths(man.workspace, files):
+                        raise ValueError("exclusion rules changed during indexing")
             except sqlite3.Error:
                 pass
     finally:
@@ -211,7 +224,7 @@ def _records(man, files, persist, *, historical=False):
 
 
 def _contracts(files):
-    """Apontadores de implementação, sem interpretar nem aprovar o contrato."""
+    """Implementation references, without interpreting or approving the contract."""
     for path, text in files.items():
         if not path.endswith(".sema"):
             continue
@@ -236,7 +249,7 @@ class Project:
         if snapshot is None:
             self.files, self.skipped = read(self.root)
         else:
-            # Simule o resultado da integração sem publicar dados no cache do projeto.
+            # Simulate integration results without publishing data to the project cache.
             self.files, self.skipped = snapshot
             persist = False
         identity = sha256(("portable:"+__version__).encode()).hexdigest()
@@ -251,7 +264,7 @@ class Project:
             self.records = {p: extra[p] if p in extra else reuse.records[p] for p in self.files
                             if PurePosixPath(p).suffix.lower() in LANGUAGES}
         if not self.records and (not allow_empty or self.skipped):
-            raise ValueError("nenhuma fonte analisável. Confira as extensões, os limites de tamanho e UTF-8.")
+            raise ValueError("no analyzable source files. Check extensions, size limits, and UTF-8.")
         self.aliases = _aliases(self.files)
         self.symbols = defaultdict(list)
         self.by_file = defaultdict(list)
@@ -327,20 +340,20 @@ class Project:
     def query(self, path, symbol=None, line=None):
         confined(self.root, path)
         if path not in self.records:
-            raise ValueError(f"fonte não indexada: {path}")
+            raise ValueError(f"source is not indexed: {path}")
         record = self.records[path]
         target = None
         if symbol is not None:
             found = [s for s in record["symbols"] if s["name"]==symbol]
             if len(found)!=1:
-                raise ValueError("símbolo ambíguo, informe --line" if found else "símbolo não encontrado")
+                raise ValueError("ambiguous symbol, specify --line" if found else "symbol not found")
             target = found[0]
         elif line is not None:
             if not 1<=line<=len(self.files[path].splitlines()):
-                raise ValueError("linha fora do arquivo")
+                raise ValueError("line is outside the file")
             target = _enclosing(record["symbols"], line)
             if not target:
-                raise ValueError("nenhum símbolo reconhecido nessa linha")
+                raise ValueError("no symbol recognized on this line")
         uses = [r for r in self.incoming[path] if not target or
                 (r["target"],r["target_line"])==(target["name"],target["line"])]
         deps = [r for r in self.outgoing[path] if not target or target["line"]<=r["call_line"]<=target["end"]]

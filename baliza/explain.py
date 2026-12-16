@@ -1,4 +1,4 @@
-"""Localização estática. Uma referência de código não comprova execução."""
+"""Static location. A code reference does not prove execution."""
 import ast
 from collections import Counter
 
@@ -20,12 +20,12 @@ def delegate(site):
 def choose(entries, line, symbol):
     if symbol is not None:
         found = [s for s in entries if s.name == symbol or (not s.selector and s.scope == symbol)]
-        # Um ramo que apenas encaminha para a função homônima não é outra implementação.
+        # A branch that only forwards to its namesake function is not another implementation.
         if len(found) == 2 and any(delegate(s) == symbol for s in found):
             found = [s for s in found if s.kind == "function" and s.scope == symbol] or found
         if len(found) != 1:
-            why = "ambíguo, informe --line" if found else "não encontrado"
-            raise ValueError(f"símbolo {symbol!r} {why}")
+            why = "ambiguous; provide --line" if found else "not found"
+            raise ValueError(f"symbol {symbol!r} {why}")
         return found[0]
     matches = [s for s in entries if s.line <= line <= s.end]
     return max(matches, key=lambda s: s.line, default=None)
@@ -36,7 +36,7 @@ def terms_in(nodes):
 
 
 def neighbor(target, entries, file, lines):
-    """Priorize uma condição com vários termos em comum, sem inferir causalidade."""
+    """Prioritize a condition with several shared terms without inferring causality."""
     terms = terms_in(scoped_nodes(target))
     best = None
     score = (0, 0)
@@ -61,7 +61,7 @@ def neighbor(target, entries, file, lines):
             best = dict(kind="operation", evidence="candidate", path=file,
                         line=other.line, symbol=other.name, snippet_line=loc,
                         snippet=snippet(lines, loc),
-                        reason=f"mesmo seletor {other.selector} e termos em comum nos literais ({keys})")
+                        reason=f"same selector {other.selector} and common terms in literals ({keys})")
     return best
 
 
@@ -74,7 +74,7 @@ def call_names(man, file, target, entries, index):
     mod = man.match(file)
     source = target.scope
     local = {source}
-    # Um despachante pode ser chamado por uma operação pública no mesmo arquivo.
+    # A dispatcher may be called by a public operation in the same file.
     if target.selector and mod:
         for site in entries:
             if not site.selector and site.scope in mod.public and any(
@@ -95,7 +95,7 @@ def call_names(man, file, target, entries, index):
 
 
 def selector_slots(entries, site, local, qualified, exports, bindings):
-    """Só use um literal do argumento que seleciona o ramo, quando conhecido."""
+    """Use only a literal from the argument selecting the branch, when known."""
     if not site.selector:
         return {}
     functions = {s.scope:s for s in entries if s.kind == "function" and s.scope in local}
@@ -178,13 +178,13 @@ def references(man, file, mods, target, entries, lines, index):
             except (OSError, ValueError, IndexError):
                 skipped += 1
                 break
-            label = f" com o literal {via or target.name!r}" if target.selector or via else ""
+            label = f" with literal {via or target.name!r}" if target.selector or via else ""
             row = dict(kind="test" if is_test else "call", path=rel, line=op["line"],
                        snippet_line=number, snippet=excerpt, symbol=op["scope"],
                        evidence="candidate" if is_test or via else "observed",
-                       reason=f"chamada a {name}{label}", **note)
+                       reason=f"call to {name}{label}", **note)
             if via:
-                row["reason"] += " (vínculo indireto)"
+                row["reason"] += " (indirect link)"
                 row["via"] = via
             (indirect if is_test and via else direct if is_test else callers).append(row)
     for group in (direct, indirect):
@@ -204,7 +204,7 @@ def analogues(man, file, target, index):
 
 
 def _focus(man, index, file, target, lines):
-    """Em testes compartilhados, parta dos métodos selecionados, não da pasta."""
+    """In shared tests, start from the selected methods rather than the folder."""
     record = index.get(file)
     if not record or not record["is_test"] or record["error"]:
         return None
@@ -256,12 +256,12 @@ def _focus(man, index, file, target, lines):
 def explain(man, file, *, line=None, symbol=None):
     path = man.path(file)
     if not path.is_file():
-        raise ValueError(f"arquivo não encontrado: {file}")
+        raise ValueError(f"file not found: {file}")
     mod = man.match(file)
     mods = [mod] if mod else [m for m in man.modules.values()
                               if any(file == t or file.startswith(t + "/") for t in m.tests)]
     if not mods:
-        raise ValueError(f"arquivo não pertence a módulo ou teste no manifesto: {file}")
+        raise ValueError(f"file does not belong to a manifest module or test: {file}")
     data = {"path":file, "declared":[{"module":m.name, "map":man.header(m), "entry":m.entry,
                                       "tests":list(m.tests), "public":sorted(m.public),
                                       "caveat":m.caveat} for m in mods],
@@ -270,18 +270,18 @@ def explain(man, file, *, line=None, symbol=None):
     if plain and len(mods) == 1:
         return data
     if line is not None and symbol is not None:
-        raise ValueError("informe apenas --line ou --symbol")
+        raise ValueError("provide only --line or --symbol")
     raw = path.read_text(encoding="utf-8-sig")
     lines = raw.split("\n")
     if line is not None and not 1 <= line <= len(lines) - (lines[-1] == ""):
-        raise ValueError(f"linha fora do arquivo: {line}")
+        raise ValueError(f"line outside the file: {line}")
     try:
         entries = list(sites(ast.parse(raw, filename=file)))
     except (SyntaxError, RecursionError) as exc:
-        raise ValueError(f"não foi possível analisar {file}: {exc}") from exc
+        raise ValueError(f"could not analyze {file}: {exc}") from exc
     target = None if plain else choose(entries, line, symbol)
     if plain:
-        # Consultar só o contrato continua sem criar um índice local.
+        # Querying only the contract still does not create a local index.
         from .index import analyze_source
         record = analyze_source(file, raw)
         record["is_test"] = True
@@ -310,7 +310,7 @@ def explain(man, file, *, line=None, symbol=None):
         if ignored:
             data["skipped"] = ignored
     if not any(r["kind"] == "test" and "via" not in r for r in data["references"]):
-        data["uncertain"] = "Vínculo direto com teste indeterminado."
+        data["uncertain"] = "Direct link to a test is undetermined."
     return data
 
 
@@ -328,44 +328,44 @@ def render(data, *, full=False):
         for row in shown:
             detail = row.get("decision")
             if row.get("pending"):
-                detail = "Pendente · " + " | ".join(row["pending"])
+                detail = "Pending · " + " | ".join(row["pending"])
             if not detail:
                 detail = row["symbol"]
                 if row["calls"]:
                     detail += " · " + ", ".join(row["calls"] if full else row["calls"][:2])
             result.append(f"L{row['line']} · {detail}")
         if len(shown) < len(cases):
-            result.append(f"Mais {len(cases)-len(shown)} em --full.")
+            result.append(f"{len(cases)-len(shown)} more with --full.")
         return "\n".join(result)
     if not full and len(data["declared"])>1:
-        result.append(f"{len(data['declared'])} módulos declaram este teste. Mapas em --full.")
+        result.append(f"{len(data['declared'])} modules declare this test. Maps are available with --full.")
     if t := data.get("target"):
-        result.append(f"Observado em {data['path']}:{t['line']} · {t['symbol'] or 'trecho'} · {t['snippet']}")
+        result.append(f"Observed in {data['path']}:{t['line']} · {t['symbol'] or 'snippet'} · {t['snippet']}")
         if not full and len(data["declared"])==1 and (warning := data["declared"][0].get("caveat")):
-            result.append(f"Atenção · {warning}")
+            result.append(f"Warning · {warning}")
         for number, text in enumerate(t.get("excerpt", ()), t["line"]+1):
             result.append(f"  L{number} · {text}")
         if t.get("public"):
-            result.append("Entrada pública relacionada · " + ", ".join(t["public"]))
+            result.append("Related public entry point · " + ", ".join(t["public"]))
         for ref in data["references"]:
-            label = {"operation":"Operação candidata", "test":"Teste candidato", "call":"Chamada"}[ref["kind"]]
+            label = {"operation":"Candidate operation", "test":"Candidate test", "call":"Call"}[ref["kind"]]
             result.append(f"{label} · {ref['path']}:{ref['line']} · {ref['symbol']} · {ref['reason']}")
             result.append(f"  L{ref['snippet_line']} · {ref['snippet']}")
             if "decision" in ref:
-                result.append(f"  Decisão anotada · {ref['decision']}")
+                result.append(f"  Documented decision · {ref['decision']}")
             if "pending" in ref:
-                result.append("  Decisão pendente · " + " | ".join(ref["pending"]))
+                result.append("  Pending decision · " + " | ".join(ref["pending"]))
         seen = {(r["path"], r["snippet_line"]) for r in data["references"]}
         nearby = data.get("similar", ())
         if not full:
             nearby = () if data.get("dispatcher") else nearby[:1]
         for ref in nearby:
             if (ref["path"], ref["snippet_line"]) not in seen:
-                result.append(f"Operação semelhante · {ref['path']}:{ref['snippet_line']} · "
+                result.append(f"Similar operation · {ref['path']}:{ref['snippet_line']} · "
                               f"{ref['symbol']} · {ref['reason']}")
                 result.append(f"  {ref['snippet']}")
         if "uncertain" in data:
             result.append(data["uncertain"])
         if "skipped" in data:
-            result.append(f"Análise parcial. Arquivos não lidos ou inválidos: {data['skipped']}.")
+            result.append(f"Partial analysis. Unreadable or invalid files: {data['skipped']}.")
     return "\n".join(result)

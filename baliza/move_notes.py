@@ -1,4 +1,4 @@
-"""Redirecione referências humanas no snapshot sem reformatar ou executar fontes."""
+"""Redirect human references in the snapshot without reformatting or executing sources."""
 import ast
 import io
 import posixpath as posix
@@ -26,7 +26,7 @@ _TEMPLATE = re.compile(r"\\[\s\S]|`|\$\{")
 
 
 def _python(text):
-    """As colunas da AST são bytes UTF-8. Os tokens usam caracteres."""
+    """AST columns are UTF-8 bytes. Tokens use characters."""
     tree = ast.parse(text, filename="")
     docs = []
     for node in ast.walk(tree):
@@ -52,14 +52,14 @@ def _python(text):
 
 
 def _script(text):
-    """Isole comentários fora de aspas, expressões regulares e templates aninhados."""
+    """Isolate comments outside quotes, regular expressions and nested templates."""
     pos, previous = 0, ""
     template, braces = False, []
     while pos < len(text):
         if template:
             match = _TEMPLATE.search(text, pos)
             if not match:
-                raise ValueError("Template sem fechamento.")
+                raise ValueError("Unclosed template.")
             pos = match.end()
             if match[0] == "`":
                 template, previous = False, "literal"
@@ -76,13 +76,13 @@ def _script(text):
             continue
         if value.startswith("/*"):
             if pos-match.start() < 4 or not value.endswith("*/"):
-                raise ValueError("Comentário sem fechamento.")
+                raise ValueError("Unclosed comment.")
             yield match.start()+2, pos-2
             continue
         if value in ("'", '"'):
             literal = _LITERAL.match(text, match.start())
             if not literal:
-                raise ValueError("Literal sem fechamento.")
+                raise ValueError("Unclosed literal.")
             pos = literal.end()
         elif value == "`":
             template = True
@@ -91,7 +91,7 @@ def _script(text):
             if pattern and (previous in _REGEX_START or "\\" in pattern[0] or "[" in pattern[0]):
                 pos = pattern.end()
             elif previous in _REGEX_START:
-                raise ValueError("Expressão regular ambígua.")
+                raise ValueError("Ambiguous regular expression.")
         elif braces and value == "{":
             braces[-1] += 1
         elif braces and value == "}":
@@ -102,7 +102,7 @@ def _script(text):
                 template = True
         previous = value
     if template or braces:
-        raise ValueError("Template incompleto.")
+        raise ValueError("Incomplete template.")
 
 
 def _mentions(text, spans):
@@ -148,7 +148,7 @@ def _redirect(owner, ref, moves, before, after):
     if not hits or owner not in moves and moves.keys().isdisjoint(hits):
         return ref
     if len(hits) != 1 or not hits <= names:
-        raise ValueError(f"Referência local ambígua em {owner}.")
+        raise ValueError(f"Ambiguous local reference in {owner}.")
     old = hits.pop()
     target, current = moves.get(old, old), moves.get(owner, owner)
     if ref == old:
@@ -158,33 +158,33 @@ def _redirect(owner, ref, moves, before, after):
         if ref.startswith(("./", "../")) and not result.startswith("../"):
             result = "./" + result
     if _targets(after, current, result)[1] != {target}:
-        raise ValueError(f"Referência ambígua após o movimento em {owner}.")
+        raise ValueError(f"Ambiguous reference after the move in {owner}.")
     return result
 
 
 def rewrite(project, moves: dict[str, str], edits: dict[str, str]) -> dict[str, str]:
-    """Conserve as chaves antigas e as alterações de import recebidas."""
+    """Keep the old keys and received import changes."""
     output = dict(edits)
     if not moves:
         return output
     if project.skipped:
-        raise ValueError("Índice incompleto para atualizar as referências locais.")
+        raise ValueError("Incomplete index for updating local references.")
     if len({target.casefold() for target in moves.values()}) != len(moves):
-        raise ValueError("Destinos de movimento em conflito.")
+        raise ValueError("Conflicting move destinations.")
     before = _index(project.files)
     after = _index(moves.get(p, p) for p in project.files)
     names = {posix.basename(path).casefold() for path in moves}
     for old, new in moves.items():
         if (old not in project.files or not _PATH.fullmatch(old) or not _PATH.fullmatch(new)
                 or len(after[new.casefold()]) != 1 or new in project.files and new != old):
-            raise ValueError("Caminho de movimento inválido ou ambíguo.")
+            raise ValueError("Invalid or ambiguous move path.")
     for owner in sorted(project.records):
         ext = posix.splitext(owner)[1].lower()
         if ext not in _JS | {".py"}:
             continue
         source = output.get(owner, project.files[owner])
         raw = source.removeprefix("\ufeff")
-        # Normalize apenas no mapa de posições, sem alterar o tamanho dos trechos.
+        # Normalize only in the position map, without changing fragment lengths.
         text = re.sub(r"\r(?!\n)", "\n", raw)
         if not _EXT.search(text) or ext in _JS and "//" not in text and "/*" not in text:
             continue
@@ -200,13 +200,13 @@ def rewrite(project, moves: dict[str, str], edits: dict[str, str]) -> dict[str, 
                 replacement = _redirect(owner, ref, moves, before, after)
                 if replacement != ref:
                     if jsx and at > jsx.start():
-                        raise ValueError(f"Referência em região JSX incerta em {owner}.")
+                        raise ValueError(f"Reference in an uncertain JSX region in {owner}.")
                     if _generated(source):
-                        raise ValueError(f"Referência em fonte gerada em {owner}.")
+                        raise ValueError(f"Reference in generated source in {owner}.")
                     parts.extend((raw[last:at], replacement))
                     last = at + len(ref)
         except (SyntaxError, tokenize.TokenError, RecursionError, OverflowError) as exc:
-            raise ValueError(f"Comentário ou docstring incerta em {owner}.") from exc
+            raise ValueError(f"Uncertain comment or docstring in {owner}.") from exc
         if parts:
             output[owner] = source[:len(source)-len(raw)] + "".join(parts) + raw[last:]
     return output

@@ -1,4 +1,4 @@
-"""Pistas locais por operação. Só o explain lê trechos do código vizinho."""
+"""Local leads by operation. Only explain reads excerpts from neighboring code."""
 import ast
 from collections import Counter
 from hashlib import sha256
@@ -30,7 +30,7 @@ def _field(node):
 
 
 def features(nodes):
-    """Indexa identificadores e linhas, nunca mensagens, consultas ou corpos."""
+    """Index identifiers and lines, never messages, queries, or bodies."""
     terms, calls, tables, writes = set(), set(), set(), set()
     guards = {}
     signatures = {}
@@ -49,7 +49,7 @@ def features(nodes):
         for key in keys:
             guards.setdefault(key, stmt.lineno)
             if signatures.setdefault(key, digest) != digest:
-                signatures[key] = None  # Vários predicados para o mesmo campo.
+                signatures[key] = None  # Multiple predicates for the same field.
 
     for node in nodes:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -73,7 +73,7 @@ def features(nodes):
             if not verb.endswith(("Error", "Exception")) and verb not in {"print", "log", "info", "debug"}:
                 identifiers(node.args)
             if verb in {"insert", "update", "delete", "upsert"}:
-                # Formas usuais de adaptadores: insert(tabela, ...) e insert(db, tabela, ...).
+                # Common adapter forms: insert(table, ...) and insert(db, table, ...).
                 label = next((literal(a) for a in node.args[:2] if literal(a)), "")
                 if _IDENT.fullmatch(label.lower()):
                     tables.add(label.lower())
@@ -85,7 +85,7 @@ def features(nodes):
         elif isinstance(node, ast.Assert) or (
             isinstance(node, ast.If) and isinstance(node.body[0], ast.Raise)
         ):
-            # Mesmo campo com predicados diferentes não estabelece consenso.
+            # The same field with different predicates does not establish consensus.
             parts = list(ast.walk(node.test))
             methods = {expr.func for expr in parts if isinstance(expr, ast.Call)}
             keys = []
@@ -135,7 +135,7 @@ def _matches(op, operations):
                     and op["scope"] == other["scope"] and op["path"] == other["path"])
         if not (len(shared) >= 2 and (funcs or data or siblings) or len(funcs) >= 2 and (shared or data)):
             continue
-        # Uma escrita em comum é mais específica que ler a mesma tabela.
+        # A shared write is more specific than reading the same table.
         overlap = len(shared) / max(1, len(words.union(other["terms"]) - _COMMON))
         rank = (bool(changes), len(data), overlap, len(shared) + len(funcs))
         evidence = sorted(data) + sorted(shared - data) + sorted(funcs)
@@ -144,7 +144,7 @@ def _matches(op, operations):
 
 
 def similar(man, index, op, limit=3):
-    """Uma linha por vizinho, com prioridade para uma verificação diferente."""
+    """One line per neighbor, prioritizing a different check."""
     matches = _matches(op, _operations(index, op["path"]))
     refs, sources, known = [], {}, _guards(op)
     for _, other, evidence, _ in sorted(matches, key=lambda m: m[0], reverse=True):
@@ -178,7 +178,7 @@ def missing_guard(man, index, path, old_ops):
 
 
 def missing_guards(man, index, path, old_ops):
-    """Mesma escrita, duas operações distintas e ao menos 90% de consenso."""
+    """The same write, two distinct operations, and at least 90% consensus."""
     if path not in index:
         return None
     previous = {_identity(op): op for op in old_ops}
@@ -203,7 +203,7 @@ def missing_guards(man, index, path, old_ops):
             continue
         if not set(op["writes"]).intersection(*(peer["writes"] for peer in peers)):
             continue
-        # A delegação para outro validador não prova perda de proteção.
+        # Delegation to another validator does not prove loss of protection.
         if any(set(op["calls"]) - set(peer["calls"]) for peer in peers):
             continue
         counts = Counter(k for peer in peers for k in peer["signatures"])

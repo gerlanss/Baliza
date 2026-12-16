@@ -1,4 +1,4 @@
-"""Modo portátil opt-in. Uma referência estática não certifica a arquitetura."""
+"""Opt-in portable mode. A static reference does not certify architecture."""
 from hashlib import sha256
 import json
 import os
@@ -9,12 +9,12 @@ from .portable import Project, _aliases, _resolve, imports
 from .evidence import EVIDENCE
 
 
-NOTICE = "Análise estática parcial. Sem validação das fronteiras Python ou medição de cobertura."
-GROUPS = dict(symbols="Símbolos", contracts="Contratos relacionados", consumers="Consumidores",
-              dependencies="Dependências", tests="Referências em arquivos de teste", imports="Imports locais",
-              routes="Rotas", missing="Imports locais a conferir", changed="Alterações",
-              limits="Arquivos no aviso ou acima do teto de linhas", organization="Organização",
-              sources="Pontos de reuso", scenarios="Cenários de teste")
+NOTICE = "Partial static analysis. Python boundaries and test coverage are not validated."
+GROUPS = dict(symbols="Symbols", contracts="Related contracts", consumers="Consumers",
+              dependencies="Dependencies", tests="References in test files", imports="Local imports",
+              routes="Routes", missing="Local imports to check", changed="Changes",
+              limits="Files at warning or above line limit", organization="Organization",
+              sources="Reuse points", scenarios="Test scenarios")
 
 
 def _fingerprint(files):
@@ -26,7 +26,7 @@ def _fingerprint(files):
 
 def _command(root, args):
     if len(args.command)<2 or args.command[0]!="--":
-        raise ValueError("informe test --run -- <executável> <argumentos> para um projeto confiável")
+        raise ValueError("provide test --run -- <executable> <arguments> for a trusted project")
     command=args.command[1:]
     from .note_sync import automatic
     automatic(root)
@@ -49,21 +49,21 @@ def _command(root, args):
 
 def _changes(project, base):
     if not (project.root/".git").exists():
-        raise ValueError("a comparação exige uma raiz Git própria. Sem Git, use maintain ou --portable check --all")
+        raise ValueError("comparison requires a separate Git root. Without Git, use maintain or --portable check --all")
     changed, ref = scope(project.root, base, False)
     return set(project.records).intersection(changed), ref
 
 
 def _check(project, args):
     if args.performance or args.protections or args.concentration:
-        raise ValueError("os diagnósticos especializados de Python exigem o modo de contratos")
+        raise ValueError("specialized Python diagnostics require contract mode")
     paths, ref = (set(project.records), None) if args.all else _changes(project, args.base)
     touched = paths.copy()
     pressure = limits.audit(project, paths=paths)
     missing = project.missing
     wanted = {row["path"] for row in pressure}
     if ref and missing:
-        # Um arquivo não editado também perde um import quando seu destino é movido.
+        # An unedited file also loses an import when its target is moved.
         old_paths = {os.fsdecode(p) for p in git(project.root,"ls-tree","-rz","--name-only",ref).split(b"\0") if p}
         configs = {"tsconfig.json","jsconfig.json"}
         wanted.update(({r["path"] for r in missing} | configs) & old_paths)
@@ -81,10 +81,10 @@ def _check(project, args):
                 continue
         paths.add(path)
         rows.append(dict(severity="aviso",rule="import_local",path=path,
-                         note=f"Linha {row['line']}: confira o destino de {row['name']}."))
+                         note=f"Line {row['line']}: check the destination of {row['name']}."))
     if args.require_boundaries:
         rows.append(dict(severity="erro",rule="fronteiras_nao_declaradas",path="architecture.json",
-                         note="O modo portátil não certifica fronteiras entre módulos."))
+                         note="Portable mode does not certify module boundaries."))
     partial = False
     if not args.test_status:
         if args.all:
@@ -100,7 +100,7 @@ def _check(project, args):
     data = dict(ok=ok, checker_version=__version__, status="sem_fronteiras" if ok else "violacao",
                 coverage=coverage, note=NOTICE, findings=rows)
     if args.test_status:
-        # O processo explícito pode ter sido só um typecheck. Nunca promova isso a suíte comprovada.
+        # An explicit process may be only a typecheck. Never promote it to verified tests.
         data["command"] = evidence.last_command(project)
         data["tests"] = evidence.status(project)
         if ok and ref and data["tests"]["status"]=="aprovado":
@@ -108,14 +108,14 @@ def _check(project, args):
     if args.format=="text":
         print(NOTICE)
         if project.skipped:
-            print(f"Arquivos omitidos · {len(project.skipped)}")
+            print(f"Skipped files · {len(project.skipped)}")
         if partial:
-            print("Comparação de organização incompleta. Consulte review.")
+            print("Organization comparison is incomplete. See review.")
         for row in rows:
             print(row["severity"], row["path"], row["note"])
         if args.test_status:
-            print("Último comando explícito ·", data["command"]["status"])
-            print("Testes ·", data["tests"]["status"])
+            print("Last explicit command ·", data["command"]["status"])
+            print("Tests ·", data["tests"]["status"])
     else:
         print(json.dumps(data, ensure_ascii=True))
     return 0 if ok else 1
@@ -124,10 +124,10 @@ def _check(project, args):
 def _render(data):
     lines = []
     if "languages" in data:
-        lines.append(f"{data['files']} arquivos · {data['symbols']} símbolos · {data['contracts']} vínculos .sema")
+        lines.append(f"{data['files']} files · {data['symbols']} symbols · {data['contracts']} .sema links")
         lines.append(", ".join(f"{name} ({n})" for name,n in data["languages"].items()))
         if data["frameworks"]:
-            lines.append("Tecnologias · " + ", ".join(f["name"] for f in data["frameworks"]))
+            lines.append("Technologies · " + ", ".join(f["name"] for f in data["frameworks"]))
     else:
         target = data["target"]
         label = f":{target['line']} · {target['name']}" if target else ""
@@ -139,7 +139,7 @@ def _render(data):
     for key, title in GROUPS.items():
         if key not in data["totals"] or not data[key]:
             continue
-        lines.append(f"{title} · {len(data[key])} de {data['totals'][key]}")
+        lines.append(f"{title} · {len(data[key])} of {data['totals'][key]}")
         for item in data[key]:
             if key == "limits":
                 lines.append(f"  {item['path']} · {limits.describe(item)}")
@@ -151,9 +151,9 @@ def _render(data):
             name = item.get("name") or f"{item.get('method','')} {item.get('route','')}"
             lines.append(f"  {location}:{item['line']} · {name}")
     if data["skipped"]:
-        lines.append(f"Arquivos omitidos · {len(data['skipped'])}")
+        lines.append(f"Skipped files · {len(data['skipped'])}")
     if data.get("organization_partial"):
-        lines.append("Comparação de organização incompleta. Consulte review.")
+        lines.append("Organization comparison is incomplete. See review.")
     lines.append(data["note"])
     return "\n".join(lines)
 
@@ -163,10 +163,10 @@ def run(args):
     if args.cmd=="test":
         return _command(root, args)
     if args.cmd not in {"scan","explain","impact","health","check"}:
-        raise ValueError("comando exclusivo do modo de contratos Python")
+        raise ValueError("command available only in Python contract mode")
     limit = getattr(args,"limit",5)
     if limit<1:
-        raise ValueError("o limite precisa ser positivo")
+        raise ValueError("limit must be positive")
     project = Project(root, persist=args.cmd!="check" or args.editing and not args.test_status)
     if args.cmd=="check":
         return _check(project,args)

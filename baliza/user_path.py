@@ -16,10 +16,10 @@ def add(value, folder):
         return value
     text, kind = value or ("", 2)  # REG_EXPAND_SZ
     if any(c in str(folder) for c in ';"\r\n'):
-        raise ValueError("pasta incompatível com o PATH do Windows")
+        raise ValueError("folder is incompatible with Windows PATH")
     result = text + (";" if text else "") + str(folder)
     if len(result.encode("utf-16-le")) // 2 >= 32767:
-        raise ValueError("PATH do usuário excederia o limite do Windows")
+        raise ValueError("user PATH would exceed the Windows limit")
     return result, kind
 
 
@@ -49,7 +49,7 @@ class UserPath:
         except FileNotFoundError:
             return None
         if kind not in (self.reg.REG_SZ, self.reg.REG_EXPAND_SZ) or "\0" in text:
-            raise ValueError("formato inesperado no PATH do usuário")
+            raise ValueError("unexpected format in user PATH")
         return text, kind
 
     def read(self):
@@ -61,7 +61,7 @@ class UserPath:
         with reg.OpenKey(reg.HKEY_CURRENT_USER, "Environment", 0,
                          reg.KEY_QUERY_VALUE | reg.KEY_SET_VALUE) as key:
             if self._read(key) != before:
-                raise ValueError("PATH do usuário mudou durante a instalação. Repita a prévia.")
+                raise ValueError("user PATH changed during installation. Repeat the preview.")
             if after is None:
                 reg.DeleteValue(key, "Path")
             else:

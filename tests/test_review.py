@@ -1,4 +1,4 @@
-"""O relatório é consultável. O gancho só destaca novidade de alta confiança."""
+"""The report is queryable. The hook highlights only high-confidence new findings."""
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -75,7 +75,7 @@ class Review(TestCase):
         self.assertTrue(report["ok"])
         self.assertEqual(len(report["findings"]), 2)
         msg = self.event()["hookSpecificOutput"]["additionalContext"]
-        self.assertEqual(msg.count("Aviso"), 1)
+        self.assertEqual(msg.count("Warning"), 1)
         self.assertLessEqual(len(msg.encode()), 300)
         self.pos.write_bytes(b"\n\n"+COPY)
         self.assertEqual(self.event(), {})

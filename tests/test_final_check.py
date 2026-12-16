@@ -37,7 +37,7 @@ class StopUnit(unittest.TestCase):
 
     def test_partial_coverage_is_never_recorded_as_green(self):
         with patch("baliza.hook_runtime.report",return_value=([], "aprovado_parcial",GREEN)):
-            self.assertIn("cobertura parcial",self.stop()["systemMessage"])
+            self.assertIn("partial coverage",self.stop()["systemMessage"])
             self.assertEqual(self.evidence()["status"],"aprovado_parcial")
             self.assertFalse(self.evidence()["blocked"])
 
@@ -58,12 +58,12 @@ class StopUnit(unittest.TestCase):
                 with patch("baliza.hook_runtime.report",side_effect=[value,value]):
                     self.assertEqual(self.stop()["decision"],"block")
                     self.assertEqual(self.evidence()["reason"],reason)
-                    self.assertIn("não verificado",self.stop(stop_hook_active=True)["systemMessage"])
+                    self.assertIn("not verified",self.stop(stop_hook_active=True)["systemMessage"])
                     self.assertEqual(self.evidence()["status"],"nao_verificado")
 
     def test_wrong_root_is_not_silently_green(self):
         with patch("baliza.hook_runtime.report") as run:
-            self.assertIn("não verificado",self.stop(cwd=str(self.root.parent))["systemMessage"])
+            self.assertIn("not verified",self.stop(cwd=str(self.root.parent))["systemMessage"])
             self.assertFalse((self.root/AUDIT).exists())
             run.assert_not_called()
 

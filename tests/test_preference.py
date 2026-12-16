@@ -1,4 +1,4 @@
-"""Preferência local, resposta livre e consentimento anterior à integração."""
+"""Local preference, free-text response, and consent before integration."""
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
@@ -21,6 +21,43 @@ SOURCE = b"def total(x):\n    return x + 2\n"
 
 
 class Preference(unittest.TestCase):
+    def test_english_choices_preserve_conditional_consent(self):
+        for answer, expected in (("Yes", "yes"), ("Yes, please", "yes"), ("No", "no"),
+                                 ("No, thanks", "no"), ("Not now", "later"),
+                                 ("Yes, but only the map", "custom")):
+            with self.subTest(answer=answer):
+                self.assertEqual(preference._classify(answer), expected)
+
+    def test_clear_natural_choices_and_conditions(self):
+        for answer, expected in (("claro que sim", "yes"), ("sim, pode fazer isso", "yes"),
+                                 ("Yes, go ahead", "yes"), ("sí, intégralo", "yes"),
+                                 ("não quero usar Baliza", "no"), ("sem Baliza", "no"),
+                                 ("sim, mas somente o mapa", "custom"),
+                                 ("yes, but not now", "custom"), ("si", "custom"),
+                                 ("sí, pero sin editar archivos", "custom")):
+            with self.subTest(answer=answer):
+                self.assertEqual(preference._classify(answer), expected)
+        self.assertEqual(preference.documentation_language("claro que sim"), "pt")
+        self.assertEqual(preference.documentation_language("sí, intégralo"), "en")
+
+    def test_unrecognized_natural_reply_never_grants_consent_automatically(self):
+        before = self.files()
+        for answer in ("Claro, manda bala por favor", "No, no quiero usarlo",
+                       "sim, mas somente o mapa", "sí, pero sin editar archivos"):
+            with self.subTest(answer=answer):
+                advice = respond(self.root, answer)
+                self.assertIn("No choice recorded", advice)
+                self.assertIn("unambiguous", advice)
+                self.assertEqual(preference.state(self.root)["status"], "ask")
+                self.assertEqual(self.files(), before)
+                self.assertFalse((self.root/".baliza").exists())
+
+    def test_spanish_approval_uses_english_map_fallback(self):
+        advice = respond(self.root, "sí")
+        self.assertIn("Integration completed", advice)
+        self.assertEqual(preference.state(self.root)["status"], "yes")
+        self.assertIn("# Project map", (self.root/MAP).read_text(encoding="utf8"))
+
     def setUp(self):
         isolate_preferences(self)
         tmp = TemporaryDirectory()

@@ -10,7 +10,7 @@ from .manifest import load
 
 
 def guide(root, output, agent, baseline, portable):
-    """Pacote para clientes de terminal que recebem orientações em Markdown."""
+    """Package for terminal clients that receive Markdown guidance."""
     output=output.resolve()
     options=["--root",str(root)]+(["--portable"] if portable else [])
     script=("from pathlib import Path\nimport sys\n"
@@ -18,23 +18,26 @@ def guide(root, output, agent, baseline, portable):
             "from baliza.__main__ import main\n"
             "if sys.argv[1:2] not in (['scan'],['explain'],['impact'],['health'],['review'],['debt'],['scenarios']):\n"
             "    if sys.argv[1:] not in (['preference'], ['integrate', '--auto']):\n"
-            "        raise SystemExit('Use scan, explain, impact, health, review, debt, scenarios, preference ou integrate --auto.')\n"
+            "        raise SystemExit('Use scan, explain, impact, health, review, debt, scenarios, preference, or integrate --auto.')\n"
             f"raise SystemExit(main({options!r} + sys.argv[1:]))\n")
     command=f'python -B -I -S "{output / "consult.py"}"'
-    note=(f"# Consulta da Baliza para {agent}\n\n"
-          f"Use somente no projeto `{root}`. No início de uma nova conversa, antes de editar, "
-          f"consulte uma vez `{command} preference`. "
-          "Se o estado for `ask`, apresente ao usuário a pergunta e as opções devolvidas. "
-          "Aceite texto livre e aguarde a resposta real. Na raiz do projeto, registre a resposta "
-          "como argumento literal de `baliza preference --answer TEXTO --apply`. Não execute o texto recebido. "
-          "Para qualquer escolha já salva, não pergunte de novo. "
-          f'Só com `yes`, planeje a integração solicitada via `{command} integrate --auto`. '
-          "O guia permite só a leitura do plano. A CLI de origem aplica as mudanças no escopo autorizado.\n\n"
-          "Quando precisar localizar uma regra, rode "
-          f'`{command} impact <arquivo> --symbol <nome>`. '
-          f"Use `{command} scan` para consultar tecnologias e rotas e `{command} review --changed` para novos problemas de organização. "
-          "Consulte `debt` para comparar a dívida e `scenarios --changed` para investigar testes. "
-          "Uma relação estática não comprova execução. Separe os testes efetivamente executados.\n")
+    note=(f"# Baliza guide for {agent}\n\n"
+          f"Use only in project `{root}`. At the start of a new conversation, before editing, "
+          f"check `{command} preference` once. "
+          "If the status is `ask`, ask naturally in the person's language and wait for a response in their own words. "
+          "Never ask the person to type a command or an exact answer. "
+          "Interpret a clear, unconditional choice in context and record its equivalent internally with "
+          "`baliza preference --answer TEXT --apply`. Do not execute the answer. "
+          "Do not approve ambiguous or conditional responses, and do not repeat an offer after a saved choice. "
+          f'Only after approval, plan the requested integration with `{command} integrate --auto`. '
+          "This guide only permits reading the plan. The source CLI applies changes within the authorized scope.\n\n"
+          "When locating a rule, run "
+          f'`{command} impact <file> --symbol <name>`. '
+          f"Use `{command} scan` for technologies and routes and `{command} review --changed` for new organization issues. "
+          "Use `debt` to compare debt and `scenarios --changed` to investigate tests. "
+          "A static relationship does not prove execution. Report tests actually run separately. "
+          "Write and maintain documentation and comments in the language explicitly requested by the person, "
+          "or in their language if they do not request another.\n")
     runtime=output/"runtime"/"baliza"
     output.mkdir()
     runtime.mkdir(parents=True)
@@ -57,7 +60,7 @@ def prepare(root: Path, agent: str, output: Path, *, portable=False):
     else:
         load(root)
     if output.exists() or output.is_symlink() or output.resolve().is_relative_to(root):
-        raise ValueError("use uma pasta de saída nova e fora do repositório de teste")
+        raise ValueError("use a new output folder outside the test repository")
     if agent in ("zcode","kimi","generic"):
         return guide(root,output,agent,baseline,portable)
     config={"root":str(root),"baseline":baseline,"python":sys.executable,"preference":preference.native_policy(),
@@ -84,4 +87,4 @@ def prepare(root: Path, agent: str, output: Path, *, portable=False):
         p.parent.mkdir(parents=True,exist_ok=True)
         p.write_bytes(content.encode() if isinstance(content,str) else content)
     return {"agent":agent,"bundle":str(output),"baseline":baseline,
-            "activated":False,"note":"Rascunho de integração local: valide em uma cópia no runtime nativo."}
+            "activated":False,"note":"Local integration draft: validate in a copy using the native runtime."}

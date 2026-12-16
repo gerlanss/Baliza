@@ -34,10 +34,10 @@ def append_module(blob, row):
             result = before + ("," if value else "") + addition + newline + indent + text[end-1:]
             data["modules"].append(row)
             if parse(result) != data:
-                raise ValueError("não foi possível preservar o manifesto")
+                raise ValueError("could not preserve the manifest")
             return result.encode("utf-8")
         pos = end
-    raise ValueError("modules ausente")
+    raise ValueError("missing modules")
 
 
 def mapped_entry(original, header, path, previous=None):
@@ -47,19 +47,19 @@ def mapped_entry(original, header, path, previous=None):
     if START in text:
         old_map = text[text.index(START):text.find(END) + len(END)].replace("\r\n", "\n")
         if old_map not in (header, previous):
-            raise ValueError(f"mapa divergente em {path}, revise a área gerada antes de criar o módulo")
+            raise ValueError(f"map differs in {path}; review the generated section before creating the module")
     updated = with_header(text, header.replace("\n", newline))
     if newline == "\r\n":
         updated = updated.replace("\r\n", "\n").replace("\n", "\r\n")
     normalized = updated.replace("\r\n", "\n")
     if with_header(normalized, header) != normalized:
-        raise ValueError(f"mapa inválido em {path}")
+        raise ValueError(f"invalid map in {path}")
     try:
         tree = ast.parse(text, filename=path)
         if ast.dump(tree) != ast.dump(ast.parse(updated, filename=path)):
-            raise ValueError(f"mapa conflitante com o código de {path}")
+            raise ValueError(f"map conflicts with code in {path}")
     except SyntaxError as exc:
-        raise ValueError(f"entrada Python inválida em {path}:{exc.lineno}") from exc
+        raise ValueError(f"invalid Python entry in {path}:{exc.lineno}") from exc
     codec = "utf-8-sig" if original.startswith(b"\xef\xbb\xbf") else "utf-8"
     return updated.encode(codec), exports_defined(tree)
 
@@ -67,15 +67,15 @@ def mapped_entry(original, header, path, previous=None):
 def create(man, name, *, responsibility, public, tests, depends=(), caveat="", apply=False):
     if (not VALID_ID.fullmatch(name) or keyword.iskeyword(name)
             or PureWindowsPath(name).is_reserved() or name in man.modules):
-        raise ValueError(f"nome de módulo inválido ou já declarado: {name}")
+        raise ValueError(f"invalid or already declared module name: {name}")
     if any(m.root.split("/")[0].casefold() == name for m in man.modules.values()):
-        raise ValueError("o diretório já pertence a um módulo")
+        raise ValueError("the directory already belongs to a module")
     if not public or not all(VALID_ID.fullmatch(s) and not keyword.iskeyword(s) for s in public):
-        raise ValueError("informe os nomes públicos da entrada")
+        raise ValueError("provide the entry's public names")
     if not tests or not all(man.path(p).exists() for p in tests):
-        raise ValueError("indique testes existentes com --tests")
+        raise ValueError("specify existing tests with --tests")
     if len(set(depends)) != len(depends) or not set(depends).issubset(man.modules):
-        raise ValueError("dependência repetida ou não declarada")
+        raise ValueError("duplicate or undeclared dependency")
     entry = f"{name}/__init__.py"
     mod = Module(name, name, entry, frozenset(public), tuple(depends), tuple(tests),
                  line(responsibility), line(caveat) if caveat else "")
@@ -83,7 +83,7 @@ def create(man, name, *, responsibility, public, tests, depends=(), caveat="", a
     manifest_path = "architecture.json"
     manifest_blob = man.path(manifest_path).read_bytes()
     if sha256(manifest_blob).hexdigest() != man.sha256:
-        raise ValueError("o manifesto mudou durante a preparação")
+        raise ValueError("the manifest changed during preparation")
     row = dict(name=name, root=name, entry=entry, public=sorted(mod.public),
                depends=list(depends), tests=list(tests),
                responsibility=mod.responsibility, caveat=mod.caveat)
@@ -94,7 +94,7 @@ def create(man, name, *, responsibility, public, tests, depends=(), caveat="", a
         path = safe(man.workspace, current.entry)
         original = path.read_bytes() if path.exists() else None
         if key != name and original is None:
-            raise ValueError(f"entrada ausente: {current.entry}")
+            raise ValueError(f"missing entry: {current.entry}")
         previous = man.header(current) if key != name else None
         after, defined = mapped_entry(original or b"", candidate.header(current), current.entry, previous)
         if key == name:
@@ -113,7 +113,7 @@ def create(man, name, *, responsibility, public, tests, depends=(), caveat="", a
         for p, old in before.items():
             path = safe(man.workspace, p)
             if (path.read_bytes() if path.exists() else None) != old:
-                raise ValueError(f"{p} mudou durante a preparação, refaça a prévia")
+                raise ValueError(f"{p} changed during preparation; create a new preview")
         folder = man.path(name)
         existed = folder.exists()
         try:

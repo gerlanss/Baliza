@@ -1,4 +1,4 @@
-"""Sincronização silenciosa, atualização seletiva e preservação do undo."""
+"""Quiet synchronization, selective updates, and preservation of undo."""
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 import json
@@ -243,7 +243,7 @@ class MapSync(unittest.TestCase):
         self.lock.touch()
         self.check("busy")
         self.lock.unlink()
-        # Uma nova alteração posterior à captura do índice impede a gravação.
+        # A new change after the index snapshot prevents writing.
         stale = Project(self.root, persist=False)
         (self.root/"changed.py").write_bytes(b"print(2)\n")
         self.check("conflict", project=stale)

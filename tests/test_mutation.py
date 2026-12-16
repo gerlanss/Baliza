@@ -1,4 +1,4 @@
-"""O controle precisa passar antes de qualquer mutação. Só os testes relacionados executam."""
+"""The control must pass before any mutation. Only related tests run."""
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json

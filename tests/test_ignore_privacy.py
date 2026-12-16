@@ -64,7 +64,7 @@ class IgnoreInventory(unittest.TestCase):
         self.put(".gitignore", "private/\n")
         self.put("private/item.js")
         with patch("baliza.ignore.subprocess.run", side_effect=FileNotFoundError):
-            with self.assertRaisesRegex(ValueError, "regras de exclusão"):
+            with self.assertRaisesRegex(ValueError, "Git exclusion rules"):
                 self.names()
 
     def test_new_ignore_rule_invalidates_unapplied_plan(self):

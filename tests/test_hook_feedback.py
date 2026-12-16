@@ -41,13 +41,13 @@ class Feedback(unittest.TestCase):
             with self.subTest(count=count):
                 path.write_text(json.dumps({"schema":1,"modules":[{}]*count}),encoding="utf-8")
                 context=self.event("SessionStart")["hookSpecificOutput"]["additionalContext"]
-                self.assertEqual("não há fronteiras" in context,count<2)
+                self.assertEqual("no boundaries are declared yet" in context,count<2)
                 self.assertIn("--line",context)
                 self.assertIn("--symbol",context)
                 if count>=2:
                     self.assertLessEqual(len(context.encode()),120)
         path.write_bytes(b"invalid")
-        self.assertIn("Confira o manifesto",self.event("SessionStart")["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("Check the manifest",self.event("SessionStart")["hookSpecificOutput"]["additionalContext"])
 
     def test_offer_only_on_fresh_start_until_answered(self):
         (self.root/"architecture.json").write_text('{"schema":1,"modules":[{},{}]}', encoding="utf8")
@@ -58,8 +58,8 @@ class Feedback(unittest.TestCase):
                     "session_id":"context"},portable=portable)
                 return result["hookSpecificOutput"]["additionalContext"]
             first=context("startup")
-            self.assertIn("Quer integrar a Baliza neste projeto?",first)
-            self.assertIn("texto livre",first)
+            self.assertIn("Would you like to integrate Baliza into this project?",first)
+            self.assertIn("free text",first)
             self.assertLessEqual(len(first.encode()),hooks.MAX_BYTES)
             self.assertIn("baliza preference",first)
             self.assertIn("--answer",first)
@@ -159,7 +159,7 @@ class Feedback(unittest.TestCase):
             result=self.event("Stop")
         self.assertEqual(result["decision"],"block")
         self.assertEqual(result["reason"].count("interface_privada"),2)
-        self.assertIn("Testes não verificados",result["reason"])
+        self.assertIn("Tests not verified",result["reason"])
         self.assertLessEqual(len(result["reason"].encode()),300)
         self.assertEqual(json.loads((self.root/hooks.AUDIT).read_bytes())["issues"],len(errors))
 
@@ -181,7 +181,7 @@ class Feedback(unittest.TestCase):
     def test_transient_failure_is_reported_once_without_forgetting_errors(self):
         self.assertTrue(self.edit(issue()))
         with patch.object(hooks,"report",return_value=None):
-            self.assertIn("não verificado",self.event()["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("not verified",self.event()["hookSpecificOutput"]["additionalContext"])
             self.assertFalse(self.event())
             self.assertEqual(self.event("Stop")["decision"],"block")
         self.assertFalse(self.edit(issue()))

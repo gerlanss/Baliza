@@ -18,9 +18,10 @@ const setChoice = (...args) => JSON.parse(execFileSync(python, [
 ], {cwd:source, encoding:"utf8"}));
 const prompt = await integrationPrompt(root);
 assert.ok(prompt.includes("Quer integrar a Baliza neste projeto?"));
-assert.ok(prompt.includes("O plugin registra"));
-assert.ok(!prompt.includes("--answer"));
-assert.ok(Buffer.byteLength(prompt) <= 300);
+assert.ok(prompt.includes("clear, unconditional reply"));
+assert.ok(prompt.includes("Would you like to integrate Baliza"));
+assert.ok(prompt.includes("internally record canonical Yes, No or Later"));
+assert.ok(Buffer.byteLength(prompt, "utf8") <= 500);
 assert.equal(await integrationPrompt(outside), "");
 
 const oc = await Baliza({directory:subdir});

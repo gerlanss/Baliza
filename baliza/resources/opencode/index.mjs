@@ -1,5 +1,5 @@
-import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, missingCli,
-  offer, plainText, submitChoice, toolsEnabled } from "./bridge.mjs";
+import { asked, cliFallback, declines, inProject, inspect, integrationPrompt, interpretationGuidance, missingCli,
+  offer, plainText, possibleQuestion, submitChoice, toolsEnabled } from "./bridge.mjs";
 import { listingProbe, missed, notice, probe, SearchLoop, terminalProbe, terminalNotice, TerminalLoop } from "./search-loop.mjs";
 
 const mutations = new Set(["bash", "edit", "write", "apply_patch"]);
@@ -14,8 +14,11 @@ function reply(messages, id) {
   if (assistant?.info?.role !== "assistant" || assistant.info.sessionID !== id ||
       assistant.info.error || !Array.isArray(assistant.parts)) return "";
   const visible = assistant.parts.filter(p => !["reasoning","step-start","step-finish"].includes(p?.type));
-  if (messages.length === 3 && asked(plainText(visible)) && human(messages[2]) &&
-      messages[2].info.sessionID === id) return plainText(messages[2].parts);
+  if (messages.length === 3 && human(messages[2]) && messages[2].info.sessionID === id) {
+    const question = plainText(visible), answer = plainText(messages[2].parts);
+    if (answer && asked(question)) return {answer, exact:true};
+    if (answer && possibleQuestion(question)) return {answer, exact:false};
+  }
   // Only structured answers from the native question tool. Never parse its output text.
   const [part] = visible;
   const state = part?.state;
@@ -23,9 +26,12 @@ function reply(messages, id) {
   const answers = state?.metadata?.answers;
   if (messages.length !== 2 || visible.length !== 1 || part?.type !== "tool" || part.tool !== "question" ||
       state?.status !== "completed" || !Array.isArray(questions) || questions.length !== 1 ||
-      !asked(questions[0]?.question) || !Array.isArray(answers) || answers.length !== 1 ||
+      !Array.isArray(answers) || answers.length !== 1 ||
       !Array.isArray(answers[0]) || answers[0].length !== 1 || typeof answers[0][0] !== "string") return "";
-  return answers[0][0].trim();
+  const answer = answers[0][0].trim(), question = questions[0]?.question;
+  if (answer && asked(question)) return {answer, exact:true};
+  if (answer && possibleQuestion(question)) return {answer, exact:false};
+  return "";
 }
 
 async function server({directory} = {}) {
@@ -66,8 +72,11 @@ async function server({directory} = {}) {
       const id = messages[0].info.sessionID;
       if (typeof id !== "string" || !id) return;
       const fresh = !starts.has(id);
+      const previous = starts.get(id);
+      const answer = !fresh && previous?.waiting && previous.initial === messages[0].info.id
+        ? reply(messages, id) : "";
       const optedOut = m => human(m) && m.info.sessionID === id && declines(m.parts);
-      if (fresh ? messages.some(optedOut) : optedOut(messages.at(-1))) {
+      if (fresh ? messages.some(optedOut) : !answer && optedOut(messages.at(-1))) {
         remember(id, {muted:true});
         sessions.delete(id);
         cliNotified.delete(id);
@@ -75,17 +84,16 @@ async function server({directory} = {}) {
       }
       const first = messages.length === 1 && fresh;
       if (fresh && !first) return remember(id);
-      const previous = starts.get(id);
       if (!first && (!previous?.waiting || messages.length < 2)) return;
       if (!inProject(directory)) return;
       const initial = messages[0].info.id;
-      const answer = !first && previous.initial === initial ? reply(messages, id) : "";
       if (!first && !answer) return remember(id);
       const request = {pending: true, first, initial};
       remember(id, request);
       // Keep only the local reference while awaiting. A child-session event,
       // deletion or cancellation can invalidate this entry in the meantime.
-      request.prompt = await (first ? integrationPrompt(directory) : submitChoice(directory, answer));
+      request.prompt = first ? await integrationPrompt(directory)
+        : answer.exact ? await submitChoice(directory, answer.answer) : interpretationGuidance;
     },
     "experimental.chat.system.transform": async (input, output) => {
       const id = input?.sessionID;
@@ -101,7 +109,7 @@ async function server({directory} = {}) {
       if (!blocked || !active(input.sessionID)) return;
       const action = terminalProbe(input.tool, output?.args) ?? probe(input.tool, output?.args);
       if (action?.hash && blocked.has(action.hash)) {
-        throw new Error("Baliza · Listagem repetida. Use o resultado anterior ou peça o caminho ao usuário.");
+        throw new Error("Baliza · Repeated listing. Use the previous result or ask the user for the path.");
       }
     },
     "tool.execute.after": async (input, output) => {

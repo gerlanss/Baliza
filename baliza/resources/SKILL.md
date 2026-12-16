@@ -1,25 +1,25 @@
 ---
 name: baliza
-description: Use a Baliza para integrar projetos com autorização, localizar código e testes, orientar manutenção e verificar organização em várias linguagens.
+description: Use Baliza to integrate projects with authorization, find code and tests, support maintenance, and check organization across languages.
 ---
 
 # Baliza
 
-Use a CLI instalada `baliza` na raiz do projeto. Se ela não estiver no PATH do PowerShell no Windows, tente `& "$env:LOCALAPPDATA\Programs\Baliza\bin\baliza.cmd"`. Não procure o repositório-fonte da Baliza em outras pastas. Para uma instalação local do projeto, use a CLI em `.baliza/runtime` com a raiz correta.
+Use the installed `baliza` CLI from the project root. If PowerShell cannot find it on Windows, try `& "$env:LOCALAPPDATA\Programs\Baliza\bin\baliza.cmd"`. Do not search other folders for Baliza's source repository. For a project-local installation, use the CLI in `.baliza/runtime` with the correct project root.
 
-## Escolha de integração
+## Integration choice
 
-- Respeite uma instrução do usuário para trabalhar sem a Baliza. Se o plugin já tratou a escolha, não repita a pergunta.
-- Caso precise da escolha, consulte uma vez `baliza preference`. Se o estado for `ask`, apresente a pergunta e aceite uma resposta livre. Aguarde a resposta do usuário. Para uma decisão inequívoca, registre o texto literal com `baliza preference --answer TEXTO --apply`, passando-o como argumento, sem executá-lo. Respostas condicionais ou ambíguas não devem ser registradas automaticamente.
-- Se a resposta for `no`, `later` ou condicional, respeite-a e prossiga com a tarefa sem integrar. Não recrie arquivos da Baliza no projeto. Não interprete uma resposta ambígua como autorização.
-- Com aceite inequívoco, a integração inicial pode criar o mapa. `baliza integrate --auto` fornece um plano. A aplicação de um plano e a execução de testes precisam estar autorizadas no escopo da tarefa. Siga os argumentos de `next` e verifique o resultado. Não sobrescreva documentos ou alterações existentes em conflito.
+- Respect a user's instruction to work without Baliza. If the plugin has already handled the choice, do not repeat the question.
+- When a choice is needed, ask naturally in the user's language and accept a response in their own words. Never ask the person to type a command or an exact answer. Wait for a clear decision. If the plugin did not record an unambiguous, unconditional answer, interpret it in context and internally record the equivalent `Yes`, `No`, or `Later` with `baliza preference --answer TEXT --apply`. Handle the CLI call yourself. Do not automatically approve conditional or ambiguous answers.
+- Respect a `no`, `later`, or conditional answer and continue the task without integrating. Do not recreate Baliza files in the project. Do not interpret ambiguity as authorization.
+- With unambiguous consent, the initial integration may create the project map. `baliza integrate --auto` provides a plan. For generated maps and comments, select the person's language explicitly with `--language en` or `--language pt` when supported. For other languages, write and update documentation and comments yourself in the person's language rather than promising automatic generation in that language. Applying a plan and running tests require authorization within the task's scope. Follow the arguments in `next` and inspect the result. Preserve existing documents or changes that conflict with the plan.
 
-## Durante o trabalho
+## During the work
 
-- Use a Baliza quando ajudar na tarefa, sem consultas repetitivas. `baliza scan` identifica tecnologias. `baliza impact ARQUIVO --symbol SIMBOLO` ajuda a encontrar relações e testes. `baliza review` examina organização. Escolha a consulta necessária e prossiga com a implementação.
-- Respeite as exclusões do projeto. O inventário considera as regras do Git, mas isso não garante que um mapa seja adequado para compartilhar. Revise informações sensíveis e artefatos gerados por versões anteriores.
-- Projetos de várias linguagens podem ser analisados sem manifesto Python. Quando precisar de `check` ou `health` sem `architecture.json`, use `baliza --portable`. A análise estática pode ser parcial e não comprova execução nem cobertura.
-- Organize por responsabilidades, inclusive em pastas e subpastas quando fizer sentido para o projeto. `baliza organize` apresenta propostas. `organize --apply` pode mover grupos reconhecidos após verificações de imports e testes, com reversão quando a validação falhar. Revise o resultado e preserve alterações concorrentes. Não prometa que todos os frameworks ou vínculos dinâmicos serão reconhecidos.
-- Documente decisões, regras e relações úteis à manutenção nos arquivos adequados. Atualize os comentários quando o código ou os caminhos mudarem. Evite comentários redundantes e referências que não tenham sido verificadas.
-- Execute os testes adequados quando autorizado. Relate somente os testes executados e os resultados observados. Em projetos sem Git, não insista em opções `--changed` que exigem uma base Git. Em projetos Python com `architecture.json`, use também as verificações de contratos aplicáveis.
-- Trate avisos como pistas, confira a evidência e corrija problemas reais. Não contorne contratos com imports privados ou atalhos. Preserve o silêncio quando não houver ação útil.
+- Use Baliza when it helps with the task and avoid repeated queries. `baliza scan` identifies technologies. `baliza impact FILE --symbol SYMBOL` helps find relationships and tests. `baliza review` examines organization. Choose the relevant query and proceed with implementation.
+- Respect the project's exclusions. The inventory considers Git ignore rules, but this does not guarantee that a map is suitable for sharing. Review sensitive information and artifacts produced by earlier versions.
+- Projects in several languages can be analyzed without a Python manifest. When running `check` or `health` without `architecture.json`, use `baliza --portable`. Static analysis may be partial and does not establish execution or coverage.
+- Organize by responsibility, including folders and nested subfolders where they fit the project. `baliza organize` presents proposals. `organize --apply` can move recognized groups after import checks and tests, with rollback if validation fails. Review the result and preserve concurrent changes. Do not promise that every framework or dynamic link will be recognized.
+- Document decisions, rules, and relationships that help maintenance in the appropriate files. Write documentation and comments in the language the user explicitly requests, or in the language they use when no language is specified. Follow applicable project conventions for structure and formatting. Update relevant comments when code or paths change. Do not translate unrelated existing content unless requested. Avoid redundant comments and unverified references.
+- Run appropriate tests when authorized. Report only tests actually run and observed results. In projects without Git, do not insist on `--changed` options that require a Git baseline. In Python projects with `architecture.json`, also use the applicable contract checks.
+- Treat warnings as leads, check the evidence, and fix real problems. Do not bypass contracts with private imports or shortcuts. Stay silent when there is no useful action.

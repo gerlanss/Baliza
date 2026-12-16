@@ -1,4 +1,4 @@
-"""O pacote de servidor requer uma aplicação web plana e uma suíte verificável."""
+"""The server package requires a flat web application and a verifiable test suite."""
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json

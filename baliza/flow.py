@@ -1,4 +1,4 @@
-"""Preparo repetido em chamadas diretas e origens reutilizáveis no grafo local."""
+"""Repeated preparation in direct calls and reusable origins in the local graph."""
 import ast
 from collections import defaultdict
 from pathlib import PurePosixPath
@@ -24,7 +24,7 @@ _LIMIT = 64
 
 
 def _directive(text):
-    # Avance sem reexaminar espaços e CRLF já consumidos por comentários anteriores.
+    # Advance without rescanning spaces and CRLF consumed by earlier comments.
     prefix = text[:4096]
     if "use " not in prefix:
         return None
@@ -39,7 +39,7 @@ def _operation(source, steps, line, output):
 
 
 def _expression(rows, name, args, line, output):
-    """Materialize os argumentos preparados na própria chamada com nomes internos."""
+    """Materialize prepared arguments in the call itself using internal names."""
     if not args or len(args) > 16:
         return
     names = []
@@ -54,7 +54,7 @@ def _expression(rows, name, args, line, output):
 
 
 def _split(words, pairs, start, stop, *, params=False):
-    """Intervalos entre vírgulas, sem entrar em argumentos ou tipos aninhados."""
+    """Ranges between commas, without entering nested arguments or types."""
     i = start
     while i < stop:
         if words[i] == ",":
@@ -69,7 +69,7 @@ def _split(words, pairs, start, stop, *, params=False):
 
 
 def _callback(tokens):
-    """Ignore apenas renomeação de parâmetros simples, mantendo campos e literais."""
+    """Ignore only simple parameter renaming while retaining fields and literals."""
     if tokens[-1:] == [","]:
         tokens = tokens[:-1]
     if "=>" not in tokens:
@@ -85,7 +85,7 @@ def _callback(tokens):
         if word not in names or i and body[i-1] in {".", "?."} or body[i+1:i+2] == [":"]:
             continue
         if i and body[i-1] in {"{", ","} and body[i+1:i+2] in ([","], ["}"]):
-            continue  # A propriedade abreviada também é o nome do campo.
+            continue  # A shorthand property is also the field name.
         body[i] = names.index(word)
     return _digest(len(names), body)
 
@@ -141,7 +141,7 @@ def _js_rows(words, lines, pairs, start, stop, params, arrow):
             i += 1
         elif not arrow and (words[i] in {"if", "switch", "for", "while", "try"}
                             or not (_name(words[i]) and words[i+1] in {"(", "."})):
-            break  # Não vincule dados através de uma reatribuição ou de um desvio.
+            break  # Do not link data across a reassignment or branch.
         if i < end and words[i] == "await":
             i += 1
         if i < end and _name(words[i]) and words[i+1] == "(" and pairs.get(i+1) == end-1:
@@ -219,7 +219,7 @@ def _rename(expression, name):
 
 
 def _py_value(node, output=None):
-    """Compreensão simples ou cadeia de operações com um único iterável."""
+    """Simple comprehension or operation chain with a single iterable."""
     steps, line = [], node.lineno
     while isinstance(node, ast.Call) and len(steps) < 6:
         f = node.func
@@ -300,7 +300,7 @@ def _python(tree):
 
 
 def facts(path, text):
-    """Somente nomes, linhas e resumos das operações. Literais ficam fora do cache."""
+    """Only names, lines and operation summaries. Literals stay outside the cache."""
     ext = PurePosixPath(path).suffix.lower()
     if (ext not in _JS | {".py"} or len(text) > _MAX_CHARS or _GENERATED.search(text[:1024])
             or path.endswith((".d.ts", ".d.cts", ".d.mts")) or _TEST.search(path) or _SKIP.search(path)):
@@ -329,7 +329,7 @@ def facts(path, text):
 
 
 class _Links:
-    """Resolva nomes no instantâneo atual. Uma coincidência global não prova uma chamada."""
+    """Resolve names in the current snapshot. A global match does not prove a call."""
     def __init__(self, project):
         self.defs, self.aliases, self.modules = {}, {}, {}
         self.client, self.server = set(), set()
@@ -408,8 +408,8 @@ def _repetition(caller, callee, index, call, before, inside):
     dest, target = callee
     arg = call["args"][index]
     passed = before["output"] == arg
-    # Ao receber o resultado do helper, só aponte repetição se o corpo do helper
-    # realmente devolver uma operação reconhecida sobre o próprio parâmetro.
+    # When receiving the helper's result, report repetition only if its body
+    # actually returns a recognized operation on its own parameter.
     if passed and before.get("helper") and not before["direct"]:
         return
     common = []
@@ -435,10 +435,10 @@ def _repetition(caller, callee, index, call, before, inside):
 
 
 def audit(project):
-    """Compare só operações na mesma entrada ou no resultado enviado ao parâmetro."""
+    """Compare only operations on the same input or on the result sent to the parameter."""
     graph = _links(project)
-    # Uma única referência por primeira operação. Evita um produto cartesiano
-    # quando várias linhas preparam e encaminham a mesma entrada.
+    # One reference per first operation avoids a Cartesian product
+    # when several lines prepare and forward the same input.
     preparations = {}
     for ref, fn in graph.defs.items():
         for row in fn["rows"]:
@@ -464,7 +464,7 @@ def audit(project):
 
 
 def _scope(project, findings, path, target):
-    """Inclua consumidores e telas ligadas à regra, mesmo sem import direto da tela."""
+    """Include consumers and screens linked to the rule, even without a direct screen import."""
     focus, direct = {path}, set()
     for row in project.incoming.get(path, ()):
         if row["path"] == path or _TEST.search(row["path"]) or target and row["target"] != target:
@@ -483,7 +483,7 @@ def _scope(project, findings, path, target):
 
 
 def _safe(graph, source, consumer):
-    """Não encaminhe o domínio para uma tela nem introduza um retorno ao consumidor."""
+    """Do not direct the domain to a screen or introduce a return to the consumer."""
     if (source == consumer or source in graph.client and consumer not in graph.client
             or source in graph.server and consumer in graph.client):
         return False
@@ -505,7 +505,7 @@ def _evidence(graph, project, path, name):
 
 
 def _origin(project, graph, row):
-    """Desempate cópias públicas por referências. Sem evidência, não escolha pela ordem."""
+    """Disambiguate public copies by references. Without evidence, do not choose by order."""
     refs = [row, *row["related"]]
     kind = {"lista_duplicada": "list", "tipo_duplicado": "type"}.get(row["rule"])
     if not kind:
@@ -533,7 +533,7 @@ def _origin(project, graph, row):
 
 
 def sources(project, findings, path=None, target=None):
-    """A origem pertence à declaração. for_paths identifica onde o reuso faz sentido."""
+    """The origin belongs to the declaration. for_paths identifies where reuse makes sense."""
     graph = _links(project)
     findings = list(findings)
     if isinstance(target, str):

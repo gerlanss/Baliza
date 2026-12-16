@@ -1,4 +1,4 @@
-"""Relações estáticas para consultas locais. Nenhuma inferência comprova execução."""
+"""Static relationships for local queries. No inference proves execution."""
 from collections import defaultdict, deque
 
 from .rules import dotted
@@ -30,7 +30,7 @@ class Links:
 
 
 class _Names:
-    """Definições e reexportações. Não associe um atributo pelo nome final isolado."""
+    """Definitions and re-exports. Do not associate an attribute solely by its final name."""
     def __init__(self, index):
         self.definitions = {}
         self.aliases = {}
@@ -113,7 +113,7 @@ def _calls(record, names, links):
                 gate = (branch["selector"], (token(branch["symbol"]),))
                 links.calls[source].append((target, branch["line"], None, [gate]))
         for i, (line, name, _) in enumerate(op.get("call_sites", ())):
-            # O mesmo local aparece no escopo da função e na ação mais específica.
+            # The same location appears in the function scope and the more specific action.
             if any(b["line"] <= line <= b["end"] for b in local):
                 continue
             target = names.call(op["path"], record, op, name)
@@ -133,7 +133,7 @@ def _step(bound, params, gates, *, allow_unknown):
             continue
         if bound.get(field) not in values:
             return None
-    if params is None:  # A ação continua no escopo do despachante.
+    if params is None:  # The action remains within the dispatcher scope.
         return bound
     passed = {}
     for arg, expr in params.items():
@@ -144,8 +144,8 @@ def _step(bound, params, gates, *, allow_unknown):
 
 
 def _link_test(links, test):
-    # Transporte os hashes por parâmetro para distinguir ação de outros literais
-    # e preserve a primeira linha no teste, inclusive quando ele usa um auxiliar.
+    # Pass hashes by parameter to distinguish actions from other literals
+    # and preserve the first test line, even when it uses a helper.
     todo = deque([(test, {}, 0, 0)])
     seen = set()
     while todo:
@@ -164,7 +164,7 @@ def _link_test(links, test):
 
 
 def build_links(man, index):
-    """Ligue somente os registros da versão atual, sem reler nem executar fontes."""
+    """Link only current-version records, without rereading or running sources."""
     links = Links()
     names = _Names(index)
     roots = []
@@ -197,7 +197,7 @@ def build_links(man, index):
 
 def _select(links, path, line, symbol):
     if line is not None and symbol is not None:
-        raise ValueError("informe apenas --line ou --symbol")
+        raise ValueError("provide only --line or --symbol")
     local = {k for k in links.ops if k[0] == path}
     exports = {k for k, names in links.public.items()
                if any(n.rpartition(".")[0] == dotted(path) for n in names)}
@@ -206,18 +206,18 @@ def _select(links, path, line, symbol):
     if line is not None:
         matches = [k for k in local if k[1] <= line <= links.ops[k]["end"]]
         if not matches:
-            raise ValueError(f"linha fora de uma operação em {path}: {line}")
+            raise ValueError(f"line outside an operation in {path}: {line}")
         target = max(matches, key=lambda k: k[1])
     else:
         matches = {k for k in local if k[3] == symbol or
                    (not links.ops[k]["selector"] and k[2] == symbol)}
         matches.update(k for k in exports if f"{dotted(path)}.{symbol}" in links.public[k])
         if len(matches) != 1:
-            reason = "ambíguo, informe --line" if matches else "não encontrado"
-            raise ValueError(f"símbolo {symbol!r} {reason}")
+            reason = "ambiguous; provide --line" if matches else "not found"
+            raise ValueError(f"symbol {symbol!r} {reason}")
         target = matches.pop()
-    # Uma classe inclui seus métodos. Uma função inclui suas ações, mas a
-    # consulta por ação não herda as demais alternativas do despachante.
+    # A class includes its methods. A function includes its actions, but an
+    # action query does not inherit the dispatcher's other alternatives.
     selected = {target}
     parent = links.ops[target]
     for k, op in links.ops.items():
@@ -229,7 +229,7 @@ def _select(links, path, line, symbol):
 
 
 def _possible(links, path, bound):
-    """Uma porta genérica pode encaminhar a ação, uma chamada literal oposta não."""
+    """A generic port can forward the action; an opposite literal call cannot."""
     if len(path) == 1:
         return True
     for dest, _, params, gates in links.calls.get(path[0], ()):
@@ -241,7 +241,7 @@ def _possible(links, path, bound):
 
 
 def _neighbors(index, links, selected, reverse=False):
-    """Priorize chamadas diretas e mostre portas públicas alcançadas por auxiliares."""
+    """Prioritize direct calls and show public ports reached through helpers."""
     graph = links.incoming if reverse else links.outgoing
     seen = set(selected)
     todo = deque((k,) for k in sorted(selected))
@@ -284,7 +284,7 @@ def _rank(index, links, neighbors):
     for key in sorted(neighbors, key=lambda k: (neighbors[k]["depth"], k not in links.public, k)):
         row = _location(index, links, key)
         row.update(neighbors[key])
-        # Dê espaço a cada módulo antes de repetir símbolos da mesma interface.
+        # Give each module space before repeating symbols from the same interface.
         rows.append(((row["depth"], row["module"] in modules), row))
         modules.add(row["module"])
     return [row for _, row in sorted(rows, key=lambda pair: pair[0])]
@@ -305,8 +305,8 @@ def _tests(index, links, selected):
 
 
 def _decisions(man, index, links, tests, dependencies):
-    # Algumas decisões são exercitadas diretamente na API usada pelo alvo.
-    # Evidencie esse vínculo indireto sem atribuir cobertura ao teste vizinho.
+    # Some decisions are exercised directly through the target's API.
+    # Show this indirect link without attributing coverage to a neighboring test.
     via = {test: None for test in tests if "annotation" in links.ops[test]}
     for dep in dependencies:
         for test in sorted(links.incoming.get(dep, ())):
@@ -335,7 +335,7 @@ def _tables(links, selected):
     own = scopes(selected)
     for name in sorted(used):
         writes = links.writers.get(name, set())
-        # Não contar o corpo de um if e sua função externa como dois acessos.
+        # Do not count an if body and its enclosing function as two accesses.
         others = scopes(links.tables[name]) - own
         writers = scopes(writes) - own
         yield dict(name=name, access="write" if writes & selected else "read",
@@ -344,9 +344,9 @@ def _tables(links, selected):
 
 def impact(man, index, file, *, symbol=None, line=None, limit=5):
     if limit < 1:
-        raise ValueError("o limite deve ser positivo")
+        raise ValueError("limit must be positive")
     if not man.path(file).is_file() or file not in index or index[file]["error"]:
-        raise ValueError(f"arquivo ausente, inválido ou fora do índice: {file}")
+        raise ValueError(f"file missing, invalid or outside the index: {file}")
     links = build_links(man, index)
     selected, target = _select(links, file, line, symbol)
     dependencies = _neighbors(index, links, selected)
@@ -358,7 +358,7 @@ def impact(man, index, file, *, symbol=None, line=None, limit=5):
                   decisions=list(_decisions(man, index, links, tests, dependencies)))
     return dict(path=file, module=index[file]["module"], limit=limit,
                 target=_location(index, links, target) if target else None,
-                note="Vínculos estáticos. A cobertura dos testes precisa de verificação.",
+                note="Static links. Test coverage must be verified.",
                 skipped=sum(bool(record["error"]) for record in index.values()),
                 totals={k: len(v) for k, v in groups.items()},
                 **{k: v[:limit] for k, v in groups.items()})
@@ -373,35 +373,35 @@ def _label(row):
 
 
 def render(data):
-    title = f"Impacto possível · {data['path']}"
+    title = f"Possible impact · {data['path']}"
     if data["target"]:
         title += " · " + _label(data["target"])
     lines = [title, data["note"]]
-    labels = dict(dependencies="Dependências", consumers="Consumidores", tests="Testes candidatos",
-                  decisions="Anotações nos testes", tables="Tabelas")
+    labels = dict(dependencies="Dependencies", consumers="Consumers", tests="Candidate tests",
+                  decisions="Test annotations", tables="Tables")
     for key, label in labels.items():
         rows = data[key]
         if not rows:
             continue
-        lines.append(f"{label} · {len(rows)} de {data['totals'][key]}")
+        lines.append(f"{label} · {len(rows)} of {data['totals'][key]}")
         for row in rows:
             if key == "tables":
-                access = "escrita" if row["access"] == "write" else "leitura"
-                lines.append(f"  {row['name']} · {access} · outras funções com escrita "
-                             f"{row['other_writers']}, só leitura {row['other_readers']}")
+                access = "write" if row["access"] == "write" else "read"
+                lines.append(f"  {row['name']} · {access} · other functions writing "
+                             f"{row['other_writers']}, read-only {row['other_readers']}")
                 continue
             text = f"  {row['path']}:{row['line']} · "
             if key == "decisions":
-                text += row.get("decision") or "Pendente · " + " | ".join(row["pending"])
+                text += row.get("decision") or "Pending · " + " | ".join(row["pending"])
                 if "via" in row:
                     text += " · via " + _label(row["via"])
             else:
                 text += _label(row)
                 if row.get("depth", 0) > 1:
-                    text += " (indireto)"
+                    text += " (indirect)"
             lines.append(text)
     if not any(data["totals"].values()):
-        lines.append("Nenhum vínculo estático identificado.")
+        lines.append("No static links identified.")
     if data["skipped"]:
-        lines.append(f"Análise parcial · {data['skipped']} arquivo(s) não analisados.")
+        lines.append(f"Partial analysis · {data['skipped']} file(s) not analyzed.")
     return "\n".join(lines)

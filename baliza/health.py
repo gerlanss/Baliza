@@ -1,4 +1,4 @@
-"""Diagnóstico estático sob demanda. Não faz parte dos critérios de aprovação."""
+"""On-demand static diagnosis. It is not an approval criterion."""
 from collections import defaultdict
 import ast
 import os
@@ -9,12 +9,12 @@ from .rules import dotted
 
 
 def _changes(root, base):
-    # Não atribua ao projeto alterações do repositório que contém um exemplo.
+    # Do not attribute changes in an example's containing repository to the project.
     if not base or not (root / ".git").exists():
         return {}, None
     try:
         ref = git(root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}").decode().strip()
-        # A remoção também afeta os consumidores. Renomear não prova continuidade.
+        # Removal also affects consumers. Renaming does not prove continuity.
         diff = git(root, "diff", "--no-renames", "--name-status", "-z", ref, "--")
         fields = diff.split(b"\0")
         changed = {os.fsdecode(p): status for status, p in zip(fields[::2], fields[1::2])
@@ -27,7 +27,7 @@ def _changes(root, base):
 
 
 def _unique_functions(ops):
-    """Uma redefinição torna a correspondência pelo nome ambígua."""
+    """A redefinition makes name matching ambiguous."""
     found = {}
     for op in ops:
         if op["kind"] == "function":
@@ -64,10 +64,10 @@ def _functions(man, index, previous, groups):
             if op["kind"] == "class":
                 continue
             name = op["scope"]
-            # O mesmo if pode aparecer no corpo da função e no ramo de uma ação.
-            # Atribua cada ocorrência à operação mais específica.
+            # The same if can appear in the function body and an action branch.
+            # Attribute each occurrence to the most specific operation.
             for guard in op["guards"]:
-                # Chamar o mesmo validador reutiliza a regra. Compare só predicados.
+                # Calling the same validator reuses its rule. Compare predicates only.
                 signature = op.get("signatures", {}).get(guard["key"])
                 if not signature or not guard["key"].startswith("field:"):
                     continue
@@ -155,15 +155,15 @@ def _modules(man, index, changed, groups, limit):
 
 
 LABELS = {
-    "growth": "Crescimento de funções (públicas primeiro)",
-    "impact": "Alcance possível das mudanças por imports diretos e indiretos",
-    "concentration": "Funções com mais decisões",
-    "coupling": "Dependências entre módulos",
-    "repeated_guards": "Possíveis validações repetidas com condição idêntica",
-    "private_tests": "Testes que importam detalhes internos",
-    "performance": "Consultas a revisar",
-    "test_gaps": "Possíveis lacunas de testes",
-    "skipped": "Análise parcial",
+    "growth": "Function growth (public functions first)",
+    "impact": "Possible impact of changes through direct and indirect imports",
+    "concentration": "Functions with the most decisions",
+    "coupling": "Module dependencies",
+    "repeated_guards": "Possible repeated validations with identical conditions",
+    "private_tests": "Tests importing internal details",
+    "performance": "Queries to review",
+    "test_gaps": "Possible test gaps",
+    "skipped": "Partial analysis",
 }
 
 
@@ -200,7 +200,7 @@ def _comparison(man, index, changed, ref, skipped, *, bodies=False):
 
 def health(man, index, *, base="HEAD", limit=10, tests=False, changed_only=False):
     if limit < 1:
-        raise ValueError("o limite deve ser positivo")
+        raise ValueError("limit must be positive")
     changed, ref = _changes(man.workspace, base)
     groups = {key: [] for key in LABELS if key != "test_gaps"}
     if tests:
@@ -225,16 +225,16 @@ def health(man, index, *, base="HEAD", limit=10, tests=False, changed_only=False
     else:
         from .performance import analyze
         groups["performance"] = analyze(man, index, previous=previous)
-    note = "Análise estática. Semelhança e imports são indícios, sem comprovação de execução."
+    note = "Static analysis. Similarity and imports are hints, not proof of execution."
     if tests:
-        note = "Indícios estáticos de cenários a conferir. Nenhum teste foi executado e a cobertura não foi medida."
+        note = "Static scenario hints to review. No tests were executed and coverage was not measured."
         if not groups["test_gaps"] and (ref or not changed_only):
-            note += " Nenhum candidato encontrado."
+            note += " No candidates found."
     if changed_only and not ref:
-        note = "Comparação Git indisponível. Não foi possível avaliar as alterações."
+        note = "Git comparison unavailable. Changes could not be evaluated."
     elif not ref and not tests:
-        reason = "indisponível" if base else "desativada"
-        note += f" Comparação Git {reason}. Crescimento e alcance das mudanças sem avaliação."
+        reason = "unavailable" if base else "disabled"
+        note += f" Git comparison {reason}. Growth and change impact were not evaluated."
     return dict(base=base, revision=ref, limit=limit, note=note,
                 totals={k: len(rows) for k, rows in groups.items()},
                 **{k: rows[:limit] for k, rows in groups.items()})
@@ -248,32 +248,34 @@ def _describe(key, row):
     if key == "performance":
         return f"{_location(row)} · {row['note']}"
     if key in ("concentration", "growth"):
-        desc = _location(row) + (" (pública)" if row["public"] else "")
+        desc = _location(row) + (" (public)" if row["public"] else "")
         if key == "growth":
-            return f"{desc} · decisões {row['delta_decisions']:+d} · linhas {row['delta_lines']:+d}"
-        return f"{desc} · decisões {row['decisions']} · linhas {row['lines']}"
+            return f"{desc} · decisions {row['delta_decisions']:+d} · lines {row['delta_lines']:+d}"
+        return f"{desc} · decisions {row['decisions']} · lines {row['lines']}"
     if key == "impact":
-        return (f"{row['module']} · arquivos {row['files']} ({', '.join(row['changes'])}) · "
-                f"dependentes {row['count']} ({', '.join(row['dependents']) or '—'})")
+        return (f"{row['module']} · files {row['files']} ({', '.join(row['changes'])}) · "
+                f"dependents {row['count']} ({', '.join(row['dependents']) or '—'})")
     if key == "coupling":
         deps = " (" + ", ".join(row["imports"]) + ")" if row["imports"] else ""
-        return (f"{row['module']} ({row['path']}) · dependências observadas {row['outgoing']}{deps} · "
-                f"permitidas {row['declared']} · dependentes diretos {row['incoming']}")
+        return (f"{row['module']} ({row['path']}) · observed dependencies {row['outgoing']}{deps} · "
+                f"allowed {row['declared']} · direct dependents {row['incoming']}")
     if key == "repeated_guards":
         locations = " / ".join(map(_location, row["examples"]))
-        return f"{', '.join(row['fields'])} · {row['count']} operações · {locations}"
+        return f"{', '.join(row['fields'])} · {row['count']} operations · {locations}"
     if key == "private_tests":
         return f"{row['path']} · {row['imported']} ({row['module']})"
-    return f"{row['path']} · {row['reason']}"
+    reason = {"arquivo não analisável": "source cannot be analyzed",
+              "base não analisável": "baseline cannot be analyzed"}.get(row["reason"], row["reason"])
+    return f"{row['path']} · {reason}"
 
 
 def render(data):
     lines = [data["note"]]
     if data["revision"]:
-        lines.append(f"Base Git · {data['base']} ({data['revision'][:12]})")
+        lines.append(f"Git baseline · {data['base']} ({data['revision'][:12]})")
     for key, label in LABELS.items():
         if rows := data.get(key):
-            lines.append(f"{label} · {len(rows)} de {data['totals'][key]}")
+            lines.append(f"{label} · {len(rows)} of {data['totals'][key]}")
             if key == "test_gaps":
                 from .gaps import render as render_gaps
                 lines.append(render_gaps(rows))
