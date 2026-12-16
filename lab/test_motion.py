@@ -5,24 +5,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from . import motion_captions, pawline_script, watch
+from . import motion_captions, watch
 
 
 class CaptionTests(unittest.TestCase):
     def test_both_languages_keep_script_text_and_stay_inside_scene(self):
-        for key, _, english, portuguese in pawline_script.SCENES:
-            for script in (english, portuguese):
-                with self.subTest(scene=key, text=script):
-                    cues = motion_captions.cues(script, [], 3.25, 10., 11.)
-                    self.assertEqual(" ".join(" ".join(c.split()) for _, _, c in cues),script)
-                    at = 3.25
-                    for start, end, block in cues:
-                        self.assertAlmostEqual(start,at)
-                        self.assertLess(start,end)
-                        self.assertLessEqual(len(block.splitlines()), 2)
-                        self.assertTrue(all(len(line)<=42 for line in block.splitlines()))
-                        at = end
-                    self.assertAlmostEqual(at,13.25)
+        for script in ("A short English caption.", "Uma legenda curta em português."):
+            with self.subTest(text=script):
+                cues = motion_captions.cues(script, [], 3.25, 10., 11.)
+                self.assertEqual(" ".join(" ".join(c.split()) for _, _, c in cues),script)
+                at = 3.25
+                for start, end, block in cues:
+                    self.assertAlmostEqual(start,at)
+                    self.assertLess(start,end)
+                    self.assertLessEqual(len(block.splitlines()), 2)
+                    self.assertTrue(all(len(line)<=42 for line in block.splitlines()))
+                    at = end
+                self.assertAlmostEqual(at,13.25)
 
     def test_misheard_names_supply_timing_only(self):
         script="The agent used Baliza. The test caught both."

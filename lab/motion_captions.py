@@ -1,6 +1,5 @@
 """Time the written script against local speech. Recognition only supplies timestamps."""
 import difflib
-import json
 import re
 from functools import lru_cache
 
@@ -91,32 +90,3 @@ def cues(text, words, start, duration, original):
         result[i] = (first,point,left)
         result[i+1] = (point,end,right)
     return result
-
-
-def measure(lang, indices=None):
-    """Measure only the final selected takes, offline. Keep the written script authoritative."""
-    from faster_whisper import WhisperModel
-    from scipy.signal import resample_poly
-    if __package__:
-        from . import motion
-    else:
-        import motion
-
-    model = WhisperModel("small",local_files_only=True,device="cpu",compute_type="int8",cpu_threads=5)
-    target = motion.HOME / f"{lang}-sync.json"
-    data = json.loads(target.read_bytes()) if indices and target.exists() else {}
-    for i,(scene,pcm) in enumerate(zip(motion.SCENES,motion.voices(lang),strict=True)):
-        if indices and i not in indices:
-            continue
-        runs,_ = model.transcribe(resample_poly(pcm,1,3),word_timestamps=True,language=lang,
-                                  beam_size=3,condition_on_previous_text=False)
-        words = [(w.word.strip(),round(float(w.start),2),round(float(w.end),2))
-                 for line in runs for w in line.words]
-        data[scene[0]] = words
-        print(i,scene[0],round(len(pcm)/48000,2)," ".join(w[0] for w in words),flush=True)
-        target.write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
-
-
-if __name__ == "__main__":
-    import sys
-    measure(sys.argv[1], [int(v) for v in sys.argv[2:]])

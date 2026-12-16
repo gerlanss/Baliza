@@ -38,7 +38,7 @@ Para testar opcionalmente em um projeto descartável no Windows, use `baliza dem
 
 [Assistir ao comparativo no YouTube · 3min55s](https://youtu.be/8z4yoMhl8CY)
 
-Dois agentes receberam o mesmo pedido para criar um sistema de gestão veterinária. Na versão final, a suíte do agente sem Baliza tinha 22 testes e detectou um dos três defeitos simulados. A do agente com Baliza tinha 17 testes e detectou os três. Essa comparação descreve uma rodada. O [protocolo do laboratório](lab/README.md) e o [roteiro do vídeo](lab/youtube/Pawline-Script.md) mostram como avaliamos os dois projetos.
+Dois agentes receberam o mesmo pedido para criar um sistema de gestão veterinária. Na versão final, a suíte do agente sem Baliza tinha 22 testes e detectou um dos três defeitos simulados. A do agente com Baliza tinha 17 testes e detectou os três. Essa comparação descreve uma rodada. O [protocolo do laboratório](lab/README.md) mostra como avaliamos os dois projetos.
 
 ### Alertas durante a edição
 

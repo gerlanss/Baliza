@@ -10,22 +10,6 @@ The English broadcast displays the current file tree, saved excerpts, detected i
 
 [Watch on YouTube · Two AI Agents Built the Same SaaS. Then We Planted 3 Bugs (3:55)](https://youtu.be/8z4yoMhl8CY)
 
-The [YouTube materials](youtube/) include the English and Brazilian Portuguese thumbnails, titles, descriptions and captions. The [English script](youtube/Pawline-Script.md) follows the 21 scenes of the edited video. Each language text file starts with the title, followed by the description and chapter markers.
-
-Open **Pawline-Watch.html** alongside the videos. Switching audio preserves the current chapter, timestamp and playback speed. Choose captions independently using the CC menu. **Pawline-Comparison.mp4** plays English by default. **Pawline-English.mp4** and **Pawline-Portuguese.mp4** work in players that cannot select audio tracks. The real-time and 12× recordings preserve the original frame sequence without narration. **Pawline-Report.html** separates fresh installation checks, upgrades and the developer suites.
-
-## Rebuilding the recorded edition
-
-The script and graphics describe this archived trial. Check the numbers against the report before adapting either for another trial. The build uses local speech synthesis with VoxCPM2 2B, HyperFrames, GSAP, FFmpeg and FFprobe.
-
-For a local render, set `PAWLINE_GSAP` to the path of gsap.min.js and `PAWLINE_STUDIO_CLIENT` to the local Studio mcp_client.js path. Set `PAWLINE_VOICE_EN` and `PAWLINE_VOICE_PT` to the approved voice profile IDs on that workstation. You can also supply these four strings in a JSON object in `build/pawline-studio.local.json`. Environment variables take precedence. These settings are only needed for rendering and narration.
-
-1. Review the English script in **pawline_script.py**. Record the English voice with the local Studio. **voice_studio.py** saves each request and its receipt, including any retakes. Keep the approved opening, main narration and retakes together in **edit/studio**.
-2. Run **python -B lab/motion.py** with the approved English takes. This verifies key results, measures the voice and assembles the composition. Render **edit/studio/composition** in HyperFrames at 1920 × 1080, 24 fps. Save the resulting video as **edit/studio/video.mp4**.
-3. Use **python -B lab/motion_captions.py en** with a locally cached Whisper small model for word timing. The written script supplies all caption text. Run **python -B lab/motion_sound.py en** followed by **python -B lab/motion_sound.py preview**. Review **edit/studio/ready/Pawline-English.mp4**. Once approved, copy **english-timing.json** to **picture-lock.json** inside **edit/studio**.
-4. Adapt the Brazilian Portuguese lines to those scene lengths. Record the approved dub, then repeat caption timing and mixing with **pt**. Revise overlong lines and remeasure the affected takes. Keep the English timeline fixed.
-5. Run **python -B lab/motion_sound.py package**. Check the three masters in **edit/studio/ready** before promoting them to the recording directory. Keep a backup of any previous edition. Run **python -B lab/deliver.py** to validate the tracks, build the offline player and check the public ZIP. The package includes the script and voice credits.
-
 ## Neutral brief
 
 Both arms receive the same product and protocol messages. Neither message asks the agent to organize files, add comments, document decisions, create tests or run a suite. Each participant can submit without a local run. The evaluator separately checks both releases against the same acceptance criteria. The integrated arm alone receives its installed startup context. The model can use the local interface voluntarily. Project file counts and test discovery are measured after each save.

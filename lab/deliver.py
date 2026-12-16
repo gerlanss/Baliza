@@ -69,7 +69,7 @@ def deliver(home):
     assets={player.name:player}
     for file in ("Pawline-Comparison.mp4","Pawline-English.mp4","Pawline-Portuguese.mp4",
                  "Pawline-Real-Time.mp4","Pawline-12x.mp4","Pawline-Replay.html",
-                 "Pawline-Report.html","Pawline-Script.md","Pawline-Voice-Credits.txt"):
+                 "Pawline-Report.html","Pawline-Voice-Credits.txt"):
         assets[file]=home/file
     for lang in ("en","pt"):
         assets[f"Pawline-{lang}.srt"]=master/f"subtitles-{lang}.srt"
