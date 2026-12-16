@@ -156,6 +156,16 @@ class Portable(unittest.TestCase):
         self.assertEqual(remove(self.root,True)["action"],"removed")
         self.assertFalse(script.exists())
 
+    def test_portable_receipt_from_106_is_still_recognized(self):
+        self.repo()
+        install(self.root, True, portable=True)
+        receipt = self.root/".baliza/install.json"
+        state = json.loads(receipt.read_bytes())
+        state["version"] = "1.0.6"
+        receipt.write_text(json.dumps(state), encoding="utf8")
+        self.assertFalse(inspect(self.root, read_state(self.root))["hook_mismatch"])
+        self.assertEqual(remove(self.root, True)["action"], "removed")
+
     def test_portable_bundles_load_real_checker(self):
         self.repo()
         for agent in ("opencode","harness"):
@@ -165,7 +175,7 @@ class Portable(unittest.TestCase):
             self.assertFalse((out/"skills").exists())
             self.assertTrue(json.loads((out/"project.json").read_bytes())["portable"])
             self.put("src/bad.ts","import {x} from './missing';")
-            code = ("import {inspect} from './bridge.mjs';"
+            code = ("import './index.mjs'; import {inspect} from './bridge.mjs';"
                     "console.log(await inspect(process.argv[1],process.argv[2]));")
             proc = subprocess.run(["node","--input-type=module","-e",code,str(self.root),agent],
                                   cwd=out,capture_output=True,check=True)

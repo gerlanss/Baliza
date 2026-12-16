@@ -60,7 +60,8 @@ def prepare(root: Path, agent: str, output: Path, *, portable=False):
             "timeoutMs":(CHECK_TIMEOUT+5)*1000,"portable":portable}
     assets=SOURCES/"resources"
     files={"project.json":json.dumps(config,ensure_ascii=True),
-           "bridge.mjs":(assets/"bridge.mjs").read_bytes()}
+           "bridge.mjs":(assets/"bridge.mjs").read_bytes(),
+           "search-loop.mjs":(assets/"search-loop.mjs").read_bytes()}
     if not portable:
         files[f"runtime/baliza/resources/{SOURCE_SKILL.name}"]=SOURCE_SKILL.read_bytes()
         files["skills/baliza/SKILL.md"]=SOURCE_SKILL.read_bytes()

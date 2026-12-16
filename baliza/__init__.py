@@ -1,6 +1,6 @@
 """Local architecture verifier."""
 
-__version__ = "1.0.6"
+__version__ = "1.1.0"
 
 # Keep the installed runtime, bundles and the exact Git exemption in sync.
 RUNTIME_033 = ("__init__.py", "__main__.py", "git_scope.py", "manifest.py", "rules.py",
@@ -22,4 +22,5 @@ RUNTIME_102 = RUNTIME_101 + ("maintenance.py", "source_links.py", "web_notes.py"
 RUNTIME_103 = RUNTIME_102 + ("folders.py", "organize.py", "move_python.py", "move_web.py", "move_notes.py")
 RUNTIME_104 = RUNTIME_103 + ("placement.py",)
 RUNTIME_105 = RUNTIME_104
-RUNTIME_FILES = RUNTIME_105 + ("bounds.py",)
+RUNTIME_106 = RUNTIME_105 + ("bounds.py",)
+RUNTIME_FILES = RUNTIME_106

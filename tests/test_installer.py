@@ -124,6 +124,12 @@ class Installer(unittest.TestCase):
         self.assertEqual(demo["doctor"]["hook_mismatch"],[])
 
     @unittest.skipUnless(shutil.which("node"), "Node indisponível")
+    def test_search_loop_in_both_generated_adapters(self):
+        for agent in ("opencode","harness"):
+            self.cli("bundle","--agent",agent,"--output",str(self.root.parent/agent))
+        self.run_ok(["node",str(HOME/"tests/search_loop.mjs")],cwd=self.root,timeout=30)
+
+    @unittest.skipUnless(shutil.which("node"), "Node indisponível")
     def test_bundles_run_real_checker_through_simulated_hosts(self):
         output=Path(self.tmp.name)
         programs={

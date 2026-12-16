@@ -1,13 +1,58 @@
-# Testar o piloto no Codex para Windows
+# Instalar a Baliza no Windows
 
-## Projetos multilíngues
+## Disponibilizar o comando `baliza` no PATH
 
-A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.0.6`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+Abra o PowerShell na pasta da distribuição completa com Python 3.11 ou mais recente e Git disponíveis.
+
+```powershell
+python -B -m baliza install --user --dry-run
+python -B -m baliza install --user --apply
+```
+
+O instalador copia a CLI para `%LOCALAPPDATA%\Programs\Baliza` e inclui automaticamente a subpasta `bin` no PATH do usuário. Ele mantém as outras entradas e dispensa privilégios de administrador. A cópia inclui os recursos dos adaptadores e o projeto de exemplo. Mover a pasta de origem não afeta essa instalação.
+
+Abra um terminal novo para conferir. Se o terminal for integrado ao Codex ou a uma IDE que já estava aberta, pode ser necessário reiniciar o aplicativo que iniciou o terminal.
+
+```powershell
+baliza --version
+baliza doctor --user
+```
+
+O campo `in_user_path` indica se o diretório está no PATH salvo. `available_in_session` indica se o comando nesta sessão aponta para a cópia instalada. Para usar já na janela atual, invoque o caminho completo com `& "$env:LOCALAPPDATA\Programs\Baliza\bin\baliza.cmd" --version`.
+
+Para atualizar, repita o comando de instalação com a distribuição nova. Para remover, confira `baliza uninstall --user --dry-run` e aplique com `baliza uninstall --user --apply`. O instalador preserva entradas de PATH preexistentes e recusa sobrescrever arquivos gerenciados alterados.
+
+## Testar no Harness ou no OpenCode
+
+Com a CLI da Baliza e o cliente desejado disponíveis no PATH, escolha um dos comandos abaixo. Uma execução prepara uma pasta temporária nova com o projeto de exemplo, o plugin e um lançador. Nenhum cliente abre durante a preparação.
+
+```powershell
+$demo = baliza demo --agent harness | ConvertFrom-Json
+# Para usar OpenCode 1, escolha este comando no lugar do anterior
+# $demo = baliza demo --agent opencode | ConvertFrom-Json
+$demo.directory
+& $demo.launcher --check
+```
+
+Revise a configuração em `$demo.config`. Execute `& $demo.launcher` para abrir o cliente. O lançador verifica os arquivos essenciais e mostra a pasta correta. Confira se a nova conversa está em `$demo.directory`. Abrir uma conversa antiga em outra pasta deixa o plugin fora do seu escopo.
+
+- O Harness usa `dsh.cmd web` em loopback e um `DSH_HOME` separado. Pode ser necessário configurar o provedor nesse perfil.
+- O OpenCode usa `opencode.cmd` com configuração local da demonstração. Ela nega acesso a diretórios externos e a permissão `doom_loop`, e limita o agente `build` a 18 passos.
+
+O comando `--check` confere o exemplo sem chamar um modelo. A geração de respostas no cliente usa o provedor que você escolher. Guarde o projeto e o pacote nos locais originais enquanto estiver usando a demonstração.
+
+## Ativação em cada projeto
+
+A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks do Codex e a preferência de integração continuam locais a cada projeto. Sem `--user`, os comandos `install`, `doctor` e `uninstall` tratam apenas desses hooks e dos arquivos associados.
+
+### Projetos multilíngues
+
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.1.0`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
-python -B -m baliza --root $projeto scan --limit 8
-python -B -m baliza --root $projeto --portable install --dry-run
+baliza --root $projeto scan --limit 8
+baliza --root $projeto --portable install --dry-run
 ```
 
 Para instalar depois de revisar, repita o último comando com `--apply` no lugar de `--dry-run`. A instalação portátil usa ganchos locais e dispensa o manifesto Python. `doctor` e `uninstall` usam o registro da instalação. No fluxo de atualização abaixo, inclua `--portable` antes dos dois comandos `install` e de `check` para esse tipo de projeto. A [matriz de compatibilidade](COMPATIBILIDADE.md) descreve as integrações dos outros clientes.
@@ -33,7 +78,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Confira a versão `1.0.6` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4 e da 1.0.5. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+Confira a versão `1.1.0` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5 e da 1.0.6. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
 
 Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
 

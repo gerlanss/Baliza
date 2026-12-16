@@ -139,8 +139,10 @@ def main(argv=None):
     integrate.add_argument("--verify",nargs=argparse.REMAINDER,metavar="COMANDO",
                            help="por último, comando de validação após gravar. Reverte se falhar")
     output_options(integrate)
-    for cmd in ("install","uninstall","doctor"):
-        phase=s.add_parser(cmd)
+    for cmd,help_text in (("install","instalação"),("uninstall","remoção"),("doctor","diagnóstico")):
+        phase=s.add_parser(cmd,help=f"{help_text} local dos hooks ou da CLI do usuário no Windows")
+        phase.add_argument("--user",action="store_true",
+                           help="CLI e PATH do usuário do Windows, sem ativar hooks")
         phase.add_argument("--agent",choices=("codex",),default="codex")
         if cmd!="doctor":
             opt=phase.add_mutually_exclusive_group()
@@ -149,7 +151,8 @@ def main(argv=None):
     b=s.add_parser("bundle",help="prepara pacote local de integração sem ativá-lo")
     b.add_argument("--agent",choices=("harness","opencode","claude","zcode","kimi","generic"),required=True)
     b.add_argument("--output",type=Path,required=True)
-    s.add_parser("demo",help="cria e prepara um checkout descartável para testar")
+    demo=s.add_parser("demo",help="cria e prepara um checkout descartável para testar")
+    demo.add_argument("--agent",choices=("codex","harness","opencode"),default="codex")
     a=p.parse_args(argv)
     try:
         if a.cmd=="dismiss":
@@ -188,6 +191,17 @@ def main(argv=None):
             from .integration import run
             return run(a)
         if a.cmd in {"install","uninstall","doctor"}:
+            if a.user:
+                if a.portable or a.root!=Path("."):
+                    raise ValueError("use --user separadamente da configuração de um projeto")
+                if not Path(__file__).with_name("user_install.py").is_file():
+                    raise ValueError("execute --user a partir da distribuição completa da Baliza")
+                from .user_install import windows
+                result=windows(a.cmd,getattr(a,"apply",False))
+                print(json.dumps(result,ensure_ascii=True,indent=2))
+                if a.cmd=="doctor" and not result["ok"]:
+                    return 1
+                return 0
             from .install import install, inspect, read_state, remove
             root=a.root.resolve()
             if a.cmd=="doctor":
@@ -203,7 +217,7 @@ def main(argv=None):
             return 0
         if a.cmd=="demo":
             from .demo import create
-            print(json.dumps(create(),ensure_ascii=True,indent=2))
+            print(json.dumps(create(a.agent),ensure_ascii=True,indent=2))
             return 0
         if a.cmd=="scan" or a.portable or (a.cmd in {"explain","impact"} and not a.file.endswith(".py")):
             from .portable_cli import run

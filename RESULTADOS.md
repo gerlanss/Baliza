@@ -1,5 +1,18 @@
 # Estado do piloto
 
+## Baliza 1.1.0
+
+No Windows, 511 testes da Baliza passaram, incluindo a verificação adicional dos lançadores da CLI instalada. Dos 107 testes do laboratório, 105 passaram na execução padrão e os dois de prévia em contêiner passaram em uma execução separada com Docker. Em projetos descartáveis, o `doctor` reconheceu os hooks da 1.0.6 e conferiu os da 1.1.0 após reinstalação, tanto no modo portátil quanto no modo com manifesto.
+
+Testamos os clientes nativos com um provedor local que solicitou oito buscas vazias alternando `glob` e `grep`, seguidas por uma busca com resultado. O OpenCode também fez duas buscas úteis e uma leitura de pasta vazia antes dessa sequência.
+
+| Cliente | Avisos na 1.0.6 | Avisos na 1.1.0 | Entrega ao provedor |
+| --- | ---: | ---: | --- |
+| DeepSeek Harness 0.3.0-rc.2 | 0 | 1 | No quinto passo, após a quarta busca vazia |
+| OpenCode 1.14.30 | 0 | 1 | No retorno da quarta busca vazia alternada |
+
+O ensaio confirmou que o aviso chega ao contexto do agente. O provedor seguiu uma sequência fixa, portanto não medimos se um modelo mudaria de estratégia nem quanto tempo ou quantos tokens economizaria.
+
 ## Baliza 1.0.6
 
 Passaram **495 testes da Baliza** e **89 testes do laboratório**. A atualização da instalação portátil da 1.0.5 para a 1.0.6 também passou pelas verificações de integridade e leitura do índice local.
