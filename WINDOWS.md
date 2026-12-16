@@ -39,6 +39,8 @@ Os clientes do mesmo usuário compartilham a decisão por pasta. “Não” e �
 
 O campo `plugins` de `baliza doctor --user` mostra os registros encontrados. `registered` confirma a configuração em disco. A confiança, a versão compatível e a execução do hook são controladas pelo cliente. Configurações redirecionadas para diretórios personalizados podem usar outros arquivos. A CLI não modifica permissões, políticas nem as instruções globais do usuário.
 
+O instalador também disponibiliza a skill da Baliza em `~/.agents/skills/baliza/SKILL.md`, e nos diretórios pessoais de Claude Code e Copilot quando detectados. O arquivo orienta a IA a usar a CLI instalada e respeitar a decisão de cada projeto. O recibo identifica a versão instalada e preserva uma skill preexistente ou editada pelo usuário. Clientes com diretórios de skills personalizados podem precisar de configuração própria. A presença do arquivo não garante que um cliente ou modelo vá carregá-lo ou utilizá-lo em toda tarefa.
+
 A primeira oferta consulta apenas a preferência local e as configurações necessárias para evitar duplicação. Não exige Git, manifesto ou código existente. O Harness e o OpenCode 1 usam o Python registrado na instalação para gravar a resposta imediata à pergunta da Baliza. Isso funciona mesmo se o terminal do agente não encontrar `baliza.cmd`. Nos demais clientes, o agente usa `baliza preference --answer TEXTO --apply` após a decisão. Consulte [os efeitos de cada resposta](README.md#uma-escolha-por-projeto).
 
 Os plugins globais do Harness e OpenCode só emitem avisos de busca e dicas da CLI após uma resposta afirmativa. As verificações de edição também exigem uma integração local aplicada e uma base Git compatível. Escrever “sem Baliza” no pedido silencia o plugin nessa conversa sem gravar uma decisão. Se o Harness encerrar o turno por repetição de listagens, informe o caminho correto ou peça a criação do projeto em uma nova mensagem. No modo headless esse encerramento aparece como `blocked` com código de saída 1.
@@ -76,7 +78,7 @@ A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks locais adici
 
 ### Projetos multilíngues
 
-A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.3.3`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.3.4`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
@@ -107,7 +109,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Confira a versão `1.3.3` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0, da 1.1.1, da 1.2.0, da 1.3.0, da 1.3.1 e da 1.3.2. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+Confira a versão `1.3.4` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0, da 1.1.1, da 1.2.0, da 1.3.0, da 1.3.1, da 1.3.2 e da 1.3.3. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
 
 Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
 

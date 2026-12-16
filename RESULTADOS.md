@@ -1,5 +1,11 @@
 # Estado do piloto
 
+## Baliza 1.3.4
+
+A skill de integração e manutenção foi atualizada para projetos com diferentes tecnologias. A instalação global disponibiliza a skill nos diretórios pessoais compatíveis e preserva arquivos não gerenciados. Os testes cobriram prévia, atualização, conflitos, reversão e desinstalação.
+
+Em um perfil descartável do Harness headless, com um servidor local e respostas simuladas, o catálogo apresentado ao modelo incluiu a skill Baliza. Uma chamada simulada à ferramenta de skill carregou o conteúdo atualizado. Esse ensaio não valida o perfil desktop nem comprova que um modelo usará a skill em toda tarefa.
+
 ## Baliza 1.3.3
 
 A suíte passou nos 551 testes. Após ampliar o reconhecimento de recusas e ajustar a proteção contra respostas simultâneas, repetimos a validação com 22 testes de preferências, instalação e adaptadores. Todos passaram.

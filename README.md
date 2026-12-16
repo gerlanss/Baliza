@@ -1,12 +1,14 @@
 # Baliza
 
-## Baliza 1.3.3
+## Baliza 1.3.4
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
 ### Instalação no Windows
 
 Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na raiz desta distribuição. A CLI entra automaticamente no PATH do usuário. Abra um terminal novo e confira com `baliza --version` e `baliza doctor --user`. O instalador registra a Baliza nos [perfis de usuário compatíveis](WINDOWS.md#ativação-global). Reinicie os clientes abertos. No Codex, revise o novo gancho em `/hooks`.
+
+A instalação disponibiliza a skill nos diretórios globais compatíveis e preserva skills preexistentes. Ela orienta a IA a usar a CLI instalada e respeitar a decisão de integração de cada projeto. A descoberta e o uso dependem do cliente e da configuração de skills.
 
 ### Pergunta de integração no primeiro pedido
 
@@ -207,7 +209,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.3 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.3.4 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |

@@ -56,7 +56,8 @@ class GlobalInstall(unittest.TestCase):
         plan = self.manage(apply=False)
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(set(plan["plugins"]), {"harness:desktop","harness:headless","harness:web",
-                                               "opencode","codex","claude","cursor","vscode"})
+                                               "opencode","codex","claude","cursor","vscode",
+                                               "skill:agents","skill:claude","skill:copilot"})
         self.assertEqual(self.manage()["action"], "installed")
         self.assertNotIn(b"private-test-value", (self.home/user_install.RECEIPT).read_bytes())
         self.assertIn(b"native/opencode.mjs", self.oc.read_bytes())
@@ -75,6 +76,56 @@ class GlobalInstall(unittest.TestCase):
         self.assertEqual(json.loads(self.claude.read_bytes()), {"env":{"keep":"private-test-value"},"other":True})
         self.assertFalse(self.oc.exists())
         self.assertEqual(set(self.snapshot()), set(before))
+        self.assertEqual(self.registry.read(), ("existing", 1))
+
+    def test_global_skill_upgrade_and_uninstall(self):
+        shared = self.profile/".agents/skills/baliza/SKILL.md"
+        claude = self.profile/".claude/skills/baliza/SKILL.md"
+        copilot = self.profile/".copilot/skills/baliza/SKILL.md"
+        replacement = self.base/"next-skill.md"
+        replacement.write_bytes(b"---\nname: baliza\n---\nNew skill\n")
+        self.manage()
+        self.assertTrue(all(p.is_file() for p in (shared, claude, copilot)))
+        with patch("baliza.install.SOURCE_SKILL", replacement):
+            preview = self.manage(apply=False)
+            self.assertEqual(preview["plugins"]["skill:agents"], "register")
+            self.assertNotEqual(shared.read_bytes(), replacement.read_bytes())
+            self.manage()
+            self.assertEqual(shared.read_bytes(), replacement.read_bytes())
+            self.assertEqual(self.manage()["action"], "unchanged")
+        self.manage("uninstall")
+        self.assertTrue(all(not p.exists() for p in (shared, claude, copilot)))
+
+    def test_foreign_and_edited_skills_are_preserved(self):
+        shared = self.profile/".agents/skills/baliza/SKILL.md"
+        shared.parent.mkdir(parents=True)
+        shared.write_bytes(b"foreign")
+        before = self.snapshot()
+        with self.assertRaises(ValueError):
+            self.manage()
+        self.assertEqual(before, self.snapshot())
+        shared.unlink()
+        self.manage()
+        shared.write_bytes(b"manual change")
+        before = self.snapshot()
+        self.assertEqual(self.manage("doctor")["plugins"]["skill:agents"], "conflict")
+        with self.assertRaises(ValueError):
+            self.manage("uninstall")
+        self.assertEqual(before, self.snapshot())
+
+    def test_skill_write_failure_rolls_back_already_written_profiles(self):
+        before = self.snapshot()
+        shared = self.profile/".agents/skills/baliza/SKILL.md"
+        claude = self.profile/".claude/skills/baliza/SKILL.md"
+        real = profiles.atomic
+        def write(path, blob):
+            if path == claude:
+                self.assertTrue(shared.is_file())
+                raise PermissionError("locked")
+            return real(path, blob)
+        with patch.object(profiles, "atomic", side_effect=write), self.assertRaises(PermissionError):
+            self.manage()
+        self.assertEqual(before, self.snapshot())
         self.assertEqual(self.registry.read(), ("existing", 1))
 
     def test_conflict_with_user_file_prevents_partial_install(self):

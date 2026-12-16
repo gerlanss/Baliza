@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from .install import atomic, safe
+from .install import atomic, digest, safe
 
 EMPTY_CONFIGS = {
     "empty": b'{}\n',
@@ -75,6 +75,12 @@ def discover(profile, appdata, home, previous):
         for path in harness_profile.targets(dsh, plugin):
             name = "harness:" + path.parent.name
             result[name] = Target(profile, path, "harness")
+    # OpenCode and Harness also discover the shared agents directory.
+    result["skill:agents"] = Target(profile, profile / ".agents/skills/baliza/SKILL.md", "skill")
+    if "claude" in result or "skill:claude" in previous:
+        result["skill:claude"] = Target(profile, profile / ".claude/skills/baliza/SKILL.md", "skill")
+    if "vscode" in result or "skill:copilot" in previous:
+        result["skill:copilot"] = Target(profile, profile / ".copilot/skills/baliza/SKILL.md", "skill")
     return result
 
 
@@ -108,6 +114,30 @@ def plan(command, home, roots, previous):
                 raise ValueError("perfil anterior indisponível")
             target = targets[name]
             before = target.read()
+            if target.client == "skill":
+                # A receipt owns an exact content hash, not the whole directory.
+                old_hash = previous.get(name)
+                if owned and (not isinstance(old_hash, str) or not old_hash.startswith("sha256:")):
+                    raise ValueError("registro da skill inválido")
+                if owned and before is not None and digest(before) != old_hash[7:]:
+                    raise ValueError("skill modificada pelo usuário")
+                if removing:
+                    after = None
+                else:
+                    from .install import SOURCE_SKILL
+                    after = SOURCE_SKILL.read_bytes()
+                    if not owned and before is not None:
+                        if before == after:
+                            statuses[name] = "external"
+                            continue
+                        raise ValueError("skill existente não gerenciada")
+                    record[name] = "sha256:" + digest(after)
+                if before == after:
+                    statuses[name] = "absent" if removing else "registered"
+                else:
+                    pending.append((target, before, after))
+                    statuses[name] = "remove" if removing else "register"
+                continue
             origin = previous[name] if owned else ownership(before)
             if origin not in ("new", "shared", *EMPTY_CONFIGS):
                 raise ValueError("registro de plugin inválido")

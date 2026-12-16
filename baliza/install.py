@@ -31,7 +31,8 @@ PORTABLE_LAYOUTS={"0.8.0-preview.1":RUNTIME_PREVIEW1, "0.8.0-preview.2":RUNTIME_
                   "1.0.1":RUNTIME_101, "1.0.2":RUNTIME_102, "1.0.3":RUNTIME_103,
                   "1.0.4":RUNTIME_104, "1.0.5":RUNTIME_105, "1.0.6":RUNTIME_106,
                   "1.1.0":RUNTIME_106, "1.1.1":RUNTIME_106, "1.2.0":RUNTIME_106,
-                  "1.3.0":RUNTIME_130, "1.3.1":RUNTIME_130, "1.3.2":RUNTIME_130, __version__:FILES}
+                  "1.3.0":RUNTIME_130, "1.3.1":RUNTIME_130, "1.3.2":RUNTIME_130,
+                  "1.3.3":RUNTIME_130, __version__:FILES}
 SOURCE_SKILL=SOURCES/"resources"/"SKILL.md"
 MATCH={"SessionStart":"^startup$|^resume$", "PostToolUse":"^(Bash|apply_patch|Edit|Write)$", "Stop":None}
 
