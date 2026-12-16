@@ -142,7 +142,7 @@ def main(argv=None):
     for cmd,help_text in (("install","instalação"),("uninstall","remoção"),("doctor","diagnóstico")):
         phase=s.add_parser(cmd,help=f"{help_text} local dos hooks ou da CLI do usuário no Windows")
         phase.add_argument("--user",action="store_true",
-                           help="CLI e PATH do usuário do Windows, sem ativar hooks")
+                           help="CLI, PATH e plugins globais dos clientes detectados no Windows")
         phase.add_argument("--agent",choices=("codex",),default="codex")
         if cmd!="doctor":
             opt=phase.add_mutually_exclusive_group()

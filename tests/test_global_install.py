@@ -1,0 +1,185 @@
+"""Exercise Windows profile setup without access to the operator's settings."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from baliza import global_hook, preference, profiles, user_install
+
+
+class Registry:
+    value = ("existing", 1)
+
+    def read(self):
+        return self.value
+
+    def replace(self, before, after):
+        assert self.value == before
+        self.value = after
+
+
+class GlobalInstall(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="perfil local ")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.profile = self.base / "user"
+        self.home = self.base / "Programs/Baliza"
+        self.roots = self.profile, self.profile / "AppData/Roaming"
+        self.registry = Registry()
+        self.enterContext(patch("shutil.which", return_value=None))
+        for d in (".cursor", ".copilot", ".codex", ".claude", ".config/opencode", ".dsh"):
+            (self.profile/d).mkdir(parents=True)
+        self.codex = self.profile/".codex/hooks.json"
+        self.claude = self.profile/".claude/settings.json"
+        self.oc = self.profile/".config/opencode/plugins/baliza.js"
+        self.codex.write_bytes(b'{"hooks":{}}\r\n')
+        self.claude.write_bytes(b'{"env":{"keep":"private-test-value"}}\n')
+        self.project = self.base/"Pasta vazia"
+        self.project.mkdir()
+
+    def manage(self, command="install", apply=True):
+        return user_install.manage(command, apply, self.home, self.registry, roots=self.roots)
+
+    def snapshot(self):
+        return {p.relative_to(self.base):p.read_bytes() for p in self.base.rglob("*") if p.is_file()}
+
+    def test_preview_install_refresh_remove_and_preserve_other_changes(self):
+        before = self.snapshot()
+        plan = self.manage(apply=False)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(set(plan["plugins"]), {"harness:desktop","harness:headless","harness:web",
+                                               "opencode","codex","claude","cursor","vscode"})
+        self.assertEqual(self.manage()["action"], "installed")
+        self.assertNotIn(b"private-test-value", (self.home/user_install.RECEIPT).read_bytes())
+        self.assertIn(b"native/opencode.mjs", self.oc.read_bytes())
+        self.assertEqual(self.manage()["action"], "unchanged")
+        self.assertTrue(self.manage("doctor")["ok"])
+        self.oc.unlink()
+        self.assertFalse(self.manage("doctor")["ok"])
+        self.assertEqual(self.manage()["action"], "updated")
+        self.assertTrue(self.oc.is_file())
+        user = json.loads(self.claude.read_bytes())
+        user["other"] = True
+        self.claude.write_text(json.dumps(user), encoding="utf8")
+        self.assertTrue(self.manage("doctor")["ok"])
+        self.assertEqual(self.manage("uninstall")["action"], "removed")
+        self.assertEqual(json.loads(self.codex.read_bytes()), {"hooks":{}})
+        self.assertEqual(json.loads(self.claude.read_bytes()), {"env":{"keep":"private-test-value"},"other":True})
+        self.assertFalse(self.oc.exists())
+        self.assertEqual(set(self.snapshot()), set(before))
+        self.assertEqual(self.registry.read(), ("existing", 1))
+
+    def test_conflict_with_user_file_prevents_partial_install(self):
+        self.oc.parent.mkdir()
+        self.oc.write_bytes(b"unrelated plugin")
+        before = self.snapshot()
+        with self.assertRaises(ValueError):
+            self.manage()
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.manage("doctor")["plugins"]["opencode"], "conflict")
+
+    def test_drift_blocks_uninstall_and_preserves_modified_plugin(self):
+        self.manage()
+        self.oc.write_bytes(b"edited registration")
+        before = self.snapshot()
+        with self.assertRaises(ValueError):
+            self.manage("uninstall")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_write_error_rolls_back_program_and_profiles(self):
+        before = self.snapshot()
+        real = profiles.atomic
+        def write(path, blob):
+            if path == self.oc:
+                raise PermissionError("locked")
+            return real(path, blob)
+        with patch.object(profiles, "atomic", side_effect=write), self.assertRaises(PermissionError):
+            self.manage()
+        self.assertEqual(self.snapshot(), before)
+
+    def test_registry_errors_roll_back_install_and_uninstall(self):
+        for command in ("install", "uninstall"):
+            if command == "uninstall":
+                self.manage()
+            before = self.snapshot()
+            with patch.object(self.registry, "replace", side_effect=OSError("locked")), self.assertRaises(OSError):
+                self.manage(command)
+            self.assertEqual(self.snapshot(), before)
+
+    def test_simultaneous_settings_edit_is_preserved(self):
+        _, _, changes = profiles.plan("install", self.home, self.roots, {})
+        self.codex.write_text('{"new":true}')
+        before = self.snapshot()
+        with self.assertRaises(ValueError):
+            profiles.write(changes)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_installed_hook_scopes_to_empty_workspaces_without_git(self):
+        self.manage()
+        hook = self.home/"app/baliza/global_hook.py"
+        def run(client, folder):
+            event = dict(hook_event_name="SessionStart",source="startup",cwd=str(folder),
+                         session_id="main",user_prompt="Sim",transcript_path="never read")
+            res = subprocess.run([sys.executable, "-B","-I","-S",str(hook),client],
+                                 input=json.dumps(event).encode(), cwd=self.base, capture_output=True,check=True)
+            return json.loads(res.stdout)
+        for client in ("codex", "claude", "native"):
+            self.assertIn("Quer integrar", run(client,self.project)["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(list(self.project.iterdir()), [])
+        preference.update(self.project,answer="Depois")
+        for client in ("codex","claude","native"):
+            self.assertEqual(run(client,self.project), {})
+            self.assertIn("hookSpecificOutput",run(client,self.base))
+
+    def test_no_assumed_workspace_or_prompt_on_resume(self):
+        event = dict(hook_event_name="SessionStart",source="startup",cwd=str(self.project))
+        for override in [dict(source="resume"),dict(cwd="."),dict(cwd=None),dict(agent_id="child")]:
+            self.assertEqual(global_hook.handle("codex", {**event, **override}), {})
+        cursor = dict(hook_event_name="sessionStart",workspace_roots=[str(self.base),str(self.project)])
+        self.assertEqual(global_hook.handle("cursor",cursor),{})
+        if os.name == "nt":
+            cursor["workspace_roots"] = ["/"+self.project.as_posix()]
+            self.assertIn("additional_context", global_hook.handle("cursor",cursor))
+        self.assertFalse(list(self.project.iterdir()))
+
+    def test_existing_codex_startup_takes_priority(self):
+        group = {"hooks":[{"type":"command","command":"project"}]}
+        for name, data in ((".baliza/install.json",{"groups":{"SessionStart":group}}),
+                           (".codex/hooks.json",{"hooks":{"SessionStart":[group]}})):
+            file = self.project / name
+            file.parent.mkdir()
+            file.write_text(json.dumps(data))
+        event = dict(hook_event_name="SessionStart",source="startup",cwd=str(self.project))
+        self.assertEqual(global_hook.handle("codex", event), {})
+        self.assertIn("hookSpecificOutput",global_hook.handle("claude", event))
+
+    def test_legacy_claude_args_cannot_suppress_a_working_user_hook(self):
+        folder = self.project / ".claude"
+        folder.mkdir()
+        old = {"command": "python", "args": ["runtime/baliza/claude.py", "--startup"]}
+        (folder/"settings.local.json").write_text(json.dumps(
+            {"hooks":{"SessionStart":[{"hooks":[old]}]}}))
+        event = dict(hook_event_name="SessionStart",source="startup",cwd=str(self.project))
+        self.assertIn("hookSpecificOutput",global_hook.handle("claude", event))
+
+    @unittest.skipUnless(shutil.which("node"), "Node unavailable")
+    def test_global_node_adapter_without_git_and_shared_choice(self):
+        self.manage()
+        script = """
+import {integrationPrompt,inspect} from './bridge.mjs';
+import assert from 'node:assert/strict';
+const [other,empty] = process.argv.slice(1);
+assert.equal(await integrationPrompt(other),'');
+assert.match(await integrationPrompt(empty),/Quer integrar/);
+assert.equal(await inspect(empty,'test'),'');
+"""
+        preference.update(self.base,answer="Não")
+        subprocess.run(["node","--input-type=module","-e",script,str(self.base),str(self.project)],
+                       cwd=self.home/"app/baliza/native",check=True,timeout=20)
+        self.assertEqual(list(self.project.iterdir()), [])

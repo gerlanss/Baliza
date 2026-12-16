@@ -1,6 +1,8 @@
-# Compatibilidade da Baliza 1.0.1
+# Compatibilidade da Baliza 1.2.0
 
 ## Integração conduzida pela IA
+
+No Windows, [a instalação do usuário](WINDOWS.md#ativação-global) registra a oferta de integração nos clientes detectados, incluindo Cursor e VS Code com Copilot. O registro não exige um manifesto nem um commit inicial.
 
 O [protocolo de integração](README.md#protocolo-de-integração-para-agentes) usa a mesma CLI nos clientes com acesso ao terminal. Com a integração do cliente carregada, Codex e Claude Code usam `SessionStart`, o Harness usa `agent/pre-step` e o OpenCode 1 usa os eventos experimentais de mensagens e sistema. A orientação pede à IA que ofereça a integração no primeiro pedido se a escolha ainda estiver pendente. A mesma preferência local é lida pelos clientes que usarem a mesma raiz. Em zCode, Kimi e clientes genéricos, o agente deve carregar `BALIZA.md` para receber a instrução inicial. O guia `consult.py` permite consultar a preferência e o plano. A CLI de origem registra a resposta e aplica as mudanças autorizadas.
 
@@ -70,7 +72,7 @@ Fora do Python, a análise é lexical. A resolução de chamadas usa escopo e im
 
 O Sema oferece [quatro integrações de execução](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/agentGuard/install.ts#L50-L53) e documenta [clientes que leem instruções em Markdown](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/README.md#L240-L251). O Retoma também inclui um [adaptador Harness](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061/integrations/harness).
 
-| Cliente | Entrada da Baliza | Validação realizada |
+| Cliente | Entrada local da Baliza | Validação realizada |
 | --- | --- | --- |
 | Codex | `--portable install --dry-run` e, após revisão, `--portable install --apply` | Instalação local reversível, eventos de sessão, edição e encerramento simulados. |
 | Claude Code | `--portable bundle --agent claude --output PASTA_NOVA` | Configuração de exemplo com `SessionStart` e `PostToolUse` de `Edit` e `Write`. [Eventos de teste](tests/test_claude.py) seguem o [formato documentado](https://code.claude.com/docs/en/hooks#posttooluse-decision-control). |
@@ -78,7 +80,7 @@ O Sema oferece [quatro integrações de execução](https://github.com/gerlanss/
 | DeepSeek Harness | `--portable bundle --agent harness --output PASTA_NOVA` | Oferta inicial, aviso de buscas repetidas e revisão no passo seguinte. |
 | zCode, Kimi e outros clientes de terminal | `--portable bundle --agent zcode`, `kimi` ou `generic` com `--output PASTA_NOVA` | Guia `BALIZA.md` e lançador `consult.py` para consulta manual. Sem ativação automática. |
 
-Os pacotes são gerados em uma pasta nova fora do projeto avaliado e referenciam sua raiz original. No Claude Code, revise o grupo de `settings.local.json` do pacote antes de mesclá-lo às configurações locais do cliente. Preserve o caminho do pacote. Nenhum desses comandos concede confiança ou altera perfis globais. A entrega da orientação inicial e do aviso de buscas repetidas foi verificada no OpenCode 1 e no DeepSeek Harness nativos com um provedor local simulado. O aviso depende de resultados de ferramentas e não detecta espera pelo modelo antes da primeira chamada.
+Os pacotes locais opcionais são gerados em uma pasta nova fora do projeto avaliado e referenciam sua raiz original. No Claude Code, revise o grupo de `settings.local.json` do pacote antes de mesclá-lo às configurações locais do cliente. Preserve o caminho do pacote. Nenhum desses comandos concede confiança ou altera perfis globais. A entrega da orientação inicial e do aviso de buscas repetidas foi verificada no OpenCode 1 e no DeepSeek Harness nativos com um provedor local simulado. O aviso depende de resultados de ferramentas e não detecta espera pelo modelo antes da primeira chamada.
 
 ## Consultas e evidência
 

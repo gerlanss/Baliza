@@ -94,14 +94,16 @@ class UserInstallTests(unittest.TestCase):
                 self.assertIn(b"checkout.py", result.stdout)
 
     def test_upgrade_adds_search_adapter_without_changing_path(self):
-        old = tuple(name for name in user_install.RESOURCES if name != "search-loop.mjs")
-        with patch.object(user_install, "RESOURCES", old), patch.object(user_install, "__version__", "1.0.6"):
+        old = {path: data for path, data in user_install.payload().items()
+               if "/native/" not in path and not path.endswith("/search-loop.mjs")}
+        with patch.object(user_install, "payload", return_value=old), patch.object(user_install, "__version__", "1.0.6"):
             self.manage("install", True)
         path = self.registry.read()
         module = self.home / "app/baliza/resources/search-loop.mjs"
         self.assertFalse(module.exists())
         self.assertEqual(self.manage("install", True)["action"], "updated")
         self.assertTrue(module.is_file())
+        self.assertTrue((self.home / "app/baliza/native/search-loop.mjs").is_file())
         self.assertEqual(self.registry.read(), path)
         self.assertEqual(len(self.registry.writes), 1)
         self.assertTrue(self.manage("doctor")["ok"])

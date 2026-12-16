@@ -80,6 +80,7 @@ export function apply(ctx, config) {
     if (user) {
       sessions.delete(session);
       if (!first || user.role !== "user" || started.has(session) ||
+          decision.messages.some(x => x.source?.kind === "baliza-integration") ||
           session.header?.delegationDepth > 0 || session.header?.parentSessionId) return decision;
       started.add(session);
       const text = await integrationPrompt(directory);

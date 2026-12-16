@@ -1,5 +1,21 @@
 # Estado do piloto
 
+## Baliza 1.2.0
+
+Passaram os 541 testes da Baliza.
+
+A instalação de usuário no Windows registrou a oferta em seis clientes, incluindo os perfis desktop, web e headless do Harness. A segunda prévia de instalação não indicou mudanças. O teste de desinstalação em perfis descartáveis preservou outras configurações, inclusive edições feitas depois da instalação. Falhas simuladas na gravação de um perfil ou do PATH acionaram a reversão.
+
+| Cliente | Verificação da instalação global |
+| --- | --- |
+| OpenCode 1.14.30 | O cliente nativo descobriu o plugin pelo diretório global. A pergunta chegou ao provedor local numa pasta vazia sem Git. Com a escolha salva, a pergunta foi suprimida. |
+| DeepSeek Harness 0.3.0-rc.2 | O modo headless entregou a pergunta uma vez, respeitou a resposta salva e voltou a oferecer a integração em outro projeto. Verificamos a composição do perfil web e a configuração do desktop, sem iniciar a interface gráfica. |
+| Claude Code 2.1.69 | O provedor local recebeu a orientação inicial em pasta vazia e ficou sem ela após a resposta. A abertura não criou arquivos no projeto. |
+| Codex 0.177.4 | O servidor do cliente reconheceu a configuração de usuário sem erros. A confiança no novo gancho ficou pendente de revisão humana em `/hooks`. |
+| Cursor e VS Code com Copilot | Testamos a invocação por PowerShell com eventos simulados, incluindo pastas com espaços e acentos. A exibição no chat dos editores não foi verificada. |
+
+Os ensaios dos clientes usaram perfis de teste e, quando necessário, um provedor local com respostas programadas. A verificação do registro no disco é independente da decisão de cada modelo de seguir a orientação.
+
 ## Baliza 1.1.1
 
 Passaram os 514 testes da Baliza. A verificação de abertura da conversa usou eventos simulados nos pacotes do Codex e do Claude Code. Para zCode, Kimi e clientes genéricos, os testes conferiram as instruções e a consulta da preferência no guia gerado.

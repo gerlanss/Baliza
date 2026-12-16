@@ -22,6 +22,25 @@ O campo `in_user_path` indica se o diretório está no PATH salvo. `available_in
 
 Para atualizar, repita o comando de instalação com a distribuição nova. Para remover, confira `baliza uninstall --user --dry-run` e aplique com `baliza uninstall --user --apply`. O instalador preserva entradas de PATH preexistentes e recusa sobrescrever arquivos gerenciados alterados.
 
+## Ativação global
+
+`install --user --apply` registra a Baliza nos perfis padrão detectados pela pasta de configuração ou pelo executável disponível. Abra uma conversa nova na pasta que quer usar. O cliente que já estava aberto pode precisar de reinicialização. O registro global dispensa atalhos e não integra projetos sem uma resposta afirmativa. A cada projeto corresponde uma escolha em `.baliza/preferences/integracao.txt`, compartilhada pelos clientes que abrirem a mesma pasta.
+
+| Cliente | Registro no perfil do usuário | Observação |
+| --- | --- | --- |
+| Codex | `.codex/hooks.json` | Revise e autorize o gancho `SessionStart` da Baliza em [`/hooks`](https://learn.chatgpt.com/docs/hooks). Sem a revisão, o cliente pode ignorá-lo. |
+| Claude Code | `.claude/settings.json` | O [gancho de início](https://code.claude.com/docs/en/hooks#sessionstart) depende da confiança do cliente na pasta. |
+| DeepSeek Harness | `.dsh/profiles/<perfil>/cordis.patch.yml` | O instalador trata desktop, web, headless e os perfis adicionais reconhecidos. |
+| OpenCode 1 | `.config/opencode/plugins/baliza.js` | Descoberta automática do módulo local. O adaptador foi validado na versão 1.14.30. |
+| Cursor | `.cursor/hooks.json` | O [gancho](https://cursor.com/docs/hooks) exige uma pasta de trabalho inequívoca. |
+| VS Code com Copilot | `.copilot/hooks/baliza.json` | Use o agente [Copilot compatível com hooks pessoais](https://code.visualstudio.com/docs/agent-customization/hooks). |
+
+O campo `plugins` de `baliza doctor --user` mostra os registros encontrados. `registered` confirma a configuração em disco. A confiança, a versão compatível e a execução do hook são controladas pelo cliente. Configurações redirecionadas para diretórios personalizados podem usar outros arquivos. A CLI não modifica permissões, políticas nem as instruções globais do usuário.
+
+A primeira oferta consulta apenas a preferência local e as configurações necessárias para evitar duplicação. Não exige Git, manifesto ou código existente. O modelo deve fazer a pergunta, aguardar e registrar a resposta real com `baliza preference --answer`. As verificações de edição dos plugins globais do Harness e OpenCode exigem uma integração local aceita e aplicada e uma base Git compatível. Os avisos de buscas repetidas funcionam no próprio adaptador.
+
+Para incluir um cliente instalado depois, repita `baliza install --user --apply`. A remoção com `baliza uninstall --user --apply` desfaz os registros gerenciados e mantém as preferências de cada projeto. Se encontrar um conflito com alterações manuais, o instalador preserva a configuração e informa o cliente envolvido.
+
 ## Testar no Harness ou no OpenCode
 
 Com a CLI da Baliza e o cliente desejado disponíveis no PATH, escolha um dos comandos abaixo. Uma execução prepara uma pasta temporária nova com o projeto de exemplo, o plugin e um lançador. Nenhum cliente abre durante a preparação.
@@ -45,11 +64,11 @@ O comando `--check` confere o exemplo sem chamar um modelo. A geração de respo
 
 ## Ativação em cada projeto
 
-A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks do Codex e a preferência de integração continuam locais a cada projeto. Sem `--user`, os comandos `install`, `doctor` e `uninstall` tratam apenas desses hooks e dos arquivos associados.
+A CLI no PATH permite consultar qualquer pasta autorizada. Os hooks locais adicionais do Codex e a preferência de integração continuam separados por projeto. Sem `--user`, os comandos `install`, `doctor` e `uninstall` tratam apenas desses hooks e dos arquivos associados.
 
 ### Projetos multilíngues
 
-A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.1.1`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
+A partir da pasta da Baliza, confira `python -B -m baliza --version`. A versão esperada é `1.2.0`. A [integração conduzida pelo agente](README.md#protocolo-de-integração-para-agentes) começa em `preference` e funciona sem Git. A instalação dos ganchos do Codex exige um repositório Git independente com um commit inicial.
 
 ```powershell
 $projeto = 'C:\caminho\do\projeto'
@@ -80,7 +99,7 @@ python -B -m baliza --root $projeto doctor
 python -B -m baliza --root $projeto check --test-status
 ```
 
-Confira a versão `1.1.1` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6 e da 1.1.0. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
+Confira a versão `1.2.0` em `doctor`. O procedimento reconhece instalações da 0.6.0, 0.7.0, das três prévias da 0.8.0, da 0.9.0, da 1.0.0, da 1.0.1, da 1.0.2, da 1.0.3, da 1.0.4, da 1.0.5, da 1.0.6, da 1.1.0 e da 1.1.1. A ativação e a confiança dos hooks continuam sob controle do cliente. Para o experimento de concentração em Python, defina `$env:BALIZA_CONCENTRATION='1'` na sessão que iniciar o cliente. A CLI oferece o aviso diretamente com `check --concentration`.
 
 Em projetos já integrados, a preferência e o registro de reversão sobrevivem à troca do runtime. O agente pode conferir `review --changed`, `debt`, `scenarios --changed` e `sync` após atualizar. Com a integração autorizada, `sync --apply` atualiza apenas o mapa e a referência dele no registro de reversão. O próximo `Stop` também tenta essa atualização. O diagnóstico local aparece em `doctor`, no campo `last_stop.map_status`. Consulte as [condições de manutenção do mapa](README.md#manutenção-do-mapa).
 

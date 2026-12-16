@@ -1,4 +1,4 @@
-"""Windows CLI distribution. Independent of Codex hooks and project state."""
+"""Reversible Windows CLI, user PATH and client registrations."""
 import os
 from pathlib import Path
 import shutil
@@ -11,7 +11,9 @@ from .install import digest, encoded, parse, safe, transaction
 SOURCE = Path(__file__).resolve().parents[1]
 RECEIPT = "cli-install.json"
 COMMAND = "bin/baliza.cmd"
-MODULES = RUNTIME_FILES + ("user_install.py", "user_path.py", "demo.py", "bundle.py", "claude.py")
+MODULES = RUNTIME_FILES + ("user_install.py", "user_path.py", "demo.py", "bundle.py", "claude.py",
+                           "profiles.py", "global_hook.py", "chat_profiles.py", "editor_profiles.py",
+                           "harness_profile.py")
 RESOURCES = ("SKILL.md", "bridge.mjs", "search-loop.mjs", "harness/cordis.patch.yml",
              "harness/index.mjs", "opencode/index.mjs")
 EXAMPLES = ("AGENTS.md", "architecture.json", "orders/__init__.py", "orders/pricing.py",
@@ -40,7 +42,12 @@ def payload():
     names = [*("baliza/" + m for m in MODULES),
              *("baliza/resources/" + r for r in RESOURCES),
              *("example/" + e for e in EXAMPLES)]
-    return {COMMAND: launcher(), **{"app/" + name: safe(SOURCE, name).read_bytes() for name in names}}
+    files = {COMMAND: launcher(), **{"app/" + name: safe(SOURCE, name).read_bytes() for name in names}}
+    native = "app/baliza/native/"
+    for item in ("bridge.mjs", "search-loop.mjs", "harness/index.mjs", "opencode/index.mjs"):
+        files[native + item.replace("/index.mjs", ".mjs")] = files["app/baliza/resources/" + item]
+    files[native + "project.json"] = encoded(dict(mode="user", python=sys.executable, timeoutMs=35000))
+    return files
 
 
 def previous(home):
@@ -82,23 +89,32 @@ def clear_empty(home, names):
             pass  # Preserve unowned entries, including user-created files.
 
 
-def commit(home, changes, registry, before, after):
+def commit(home, changes, registry, before, after, plugins=(), removing=False):
+    from . import profiles
     original = {}
     for name in changes:
         path = safe(home, name)
         original[name] = path.read_bytes() if path.is_file() else None
-    transaction(home, changes)
-    if before == after:
-        return
+    completed = []
+    installed = False
     try:
-        registry.replace(before, after)
+        if removing:
+            completed = profiles.write(plugins)
+        transaction(home, changes)
+        installed = True
+        if not removing:
+            completed = profiles.write(plugins)
+        if before != after:
+            registry.replace(before, after)
     except (ValueError, OSError):
-        transaction(home, original)
+        if installed:
+            transaction(home, original)
+        profiles.restore(completed)
         clear_empty(home, changes)
         raise
 
 
-def manage(command, apply, home, registry):
+def manage(command, apply, home, registry, *, roots=None):
     state, old = previous(home)
     before = registry.read()
     folder = home / "bin"
@@ -106,10 +122,18 @@ def manage(command, apply, home, registry):
     changed = sorted(name for name, blob in old.items()
                      if blob is None or digest(blob) != state["files"][name])
     result = dict(scope="user", directory=str(home), command=str(home / COMMAND))
+    registrations, statuses, pending = {}, {}, []
+    if roots is not None:
+        from .profiles import plan
+        registrations, statuses, pending = plan(command, home, roots, (state or {}).get("plugins", {}))
+        result["plugins"] = statuses
+        if "codex" in statuses and command != "uninstall":
+            result["codex_review"] = "Revise o gancho da Baliza em /hooks. O registro não concede confiança."
     if command == "doctor":
+        ready = all(v in ("registered", "external") for v in statuses.values())
         return dict(result, installed=bool(state), changed_files=changed,
                     version=(state or {}).get("version"), in_user_path=present,
-                    ok=bool(state and not changed and present))
+                    ok=bool(state and not changed and present and ready))
     if changed:
         raise ValueError("arquivos da CLI alterados, preservados para revisão com doctor --user")
     if command == "uninstall":
@@ -131,14 +155,19 @@ def manage(command, apply, home, registry):
                       files={name:digest(content) for name, content in files.items()},
                       added=not present or bool(state and state["added"]),
                       created=before is None or bool(state and state["created"]))
-        if record == state and present:
+        if roots is not None:
+            record["plugins"] = registrations
+        if record == state and present and not pending:
             return dict(result, action="unchanged", version=__version__, path_change=False)
         changes = {**dict.fromkeys(old.keys() - files.keys()), **files, RECEIPT:encoded(record)}
         action = ("updated" if state else "installed") if apply else "plan"
     else:
         raise ValueError("comando inválido")
     if apply:
-        commit(home, changes, registry, before, after)
+        commit(home, changes, registry, before, after, pending, command == "uninstall")
+        for name, status in statuses.items():
+            if status in ("remove", "register"):
+                statuses[name] = "removed" if status == "remove" else "registered"
         if command == "uninstall":
             clear_empty(home, changes)
     return dict(result, action=action, version=__version__, path_change=after != before)
@@ -150,7 +179,12 @@ def windows(command, apply):
     base = Path(os.environ["LOCALAPPDATA"])
     if not base.is_absolute():
         raise ValueError("LOCALAPPDATA inválida")
-    result = manage(command, apply, base / "Programs" / "Baliza", user_path.UserPath())
+    profile = Path(os.environ.get("USERPROFILE", ""))
+    appdata = Path(os.environ.get("APPDATA", ""))
+    if not profile.is_absolute() or not appdata.is_absolute():
+        raise ValueError("perfil de usuário inválido")
+    result = manage(command, apply, base / "Programs" / "Baliza", user_path.UserPath(),
+                    roots=(profile, appdata))
     if command == "doctor":
         visible = shutil.which("baliza")
         result["available_in_session"] = bool(visible and Path(visible).resolve() == Path(result["command"]))

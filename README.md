@@ -1,22 +1,22 @@
 # Baliza
 
-## Baliza 1.1.1
+## Baliza 1.2.0
 
 A Baliza ajuda agentes de IA a entender um projeto, localizar regras e aplicar mudanças com validação local. A IA pergunta se pode integrar a Baliza, lembra a resposta por projeto e conduz as etapas técnicas.
 
 ### Instalação no Windows
 
-Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na raiz desta distribuição. A CLI entra automaticamente no PATH do usuário. Abra um terminal novo e confira com `baliza --version` e `baliza doctor --user`. Os [hooks do Codex e a integração](WINDOWS.md) são configurados separadamente por projeto.
+Com Python 3.11+ e Git, rode `python -B -m baliza install --user --apply` na raiz desta distribuição. A CLI entra automaticamente no PATH do usuário. Abra um terminal novo e confira com `baliza --version` e `baliza doctor --user`. O instalador registra a Baliza nos [perfis de usuário compatíveis](WINDOWS.md#ativação-global). Reinicie os clientes abertos. No Codex, revise o novo gancho em `/hooks`.
 
 ### Pergunta de integração no primeiro pedido
 
-Com o adaptador ativo, o Codex, o Claude Code, o DeepSeek Harness e o OpenCode 1 recebem a mesma orientação antes da edição. Se ainda não houver uma [escolha neste projeto](#uma-escolha-por-projeto), a IA deve perguntar se pode integrar a Baliza. Uma resposta registrada vale para os outros clientes que abrirem a mesma raiz. Nos clientes que dependem de Markdown, carregue `BALIZA.md` nas instruções do agente para seguir esse fluxo.
+Abra a pasta normalmente e inicie uma conversa nova. A instalação do usuário atende Codex, Claude Code, DeepSeek Harness, OpenCode 1, Cursor e VS Code com o agente Copilot. A pergunta funciona inclusive em uma pasta vazia e sem Git. A abertura não cria arquivos no projeto. Se ainda não houver uma [escolha neste projeto](#uma-escolha-por-projeto), a IA deve perguntar se pode integrar a Baliza. Uma resposta registrada vale para os outros clientes que abrirem a mesma raiz. Nos clientes que dependem de Markdown, carregue `BALIZA.md` nas instruções do agente para seguir esse fluxo.
 
 ### Buscas sem resultado no OpenCode 1 e no DeepSeek Harness
 
 Quando o agente insiste em buscas vazias, a Baliza pede que ele confira a pasta e identifique os arquivos ausentes antes de ampliar o escopo. A IA recebe **um único aviso por sequência**. Um acerto permite que um novo problema seja avisado. O adaptador não cancela o modelo nem bloqueia ferramentas.
 
-Para experimentar no Windows, use `baliza demo --agent harness` ou `baliza demo --agent opencode`. Cada comando cria um projeto descartável e informa o caminho de um [lançador local](WINDOWS.md#testar-no-harness-ou-no-opencode). A instalação da CLI no PATH, sozinha, não ativa o adaptador nas suas conversas.
+Para testar opcionalmente em um projeto descartável no Windows, use `baliza demo --agent harness` ou `baliza demo --agent opencode`. Cada comando cria um projeto descartável e informa o caminho de um [lançador local](WINDOWS.md#testar-no-harness-ou-no-opencode). O uso normal com os perfis globais dispensa esses lançadores.
 
 ### Experimento Pawline
 
@@ -187,7 +187,7 @@ O modo portátil localiza símbolos, relaciona chamadas e aponta rotas e imports
 
 ## Projetos Python com manifesto
 
-A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.1.1 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
+A Baliza verifica os contratos entre módulos Python e ajuda a localizar regras antes de editar. A 1.2.0 mantém o manifesto na versão 1. Nenhum campo novo ou serviço externo é necessário.
 
 | Momento | Comportamento |
 | --- | --- |
@@ -374,7 +374,7 @@ O instalador Codex faz merge de grupos locais compatíveis e registra a configur
 
 A skill orienta antes da edição. SessionStart dá contexto curto; PostToolUse revisa edições e terminal pelas ferramentas documentadas e devolve só feedback. Stop pode pedir uma tentativa de correção. Nenhum deles impede ou desfaz uma escrita já feita. Mantenha os testes e o `check --json` no CI. [Documentação dos hooks do Codex](https://learn.chatgpt.com/docs/hooks).
 
-### Pacotes preliminares para outros runtimes
+### Pacotes locais opcionais para outros runtimes
 
 `bundle --agent harness --output PASTA_NOVA` e `bundle --agent opencode --output PASTA_NOVA` empacotam a mesma CLI com um adaptador isolado e uma skill. Informe `--root PROJETO_DE_TESTE` antes de `bundle`. A pasta de saída fica fora do checkout. Ambos ficam **inativos**; a geração não altera perfis e não instala npm packages. Gere-os no computador em que vai testar, pois guardam o caminho do projeto e do Python.
 
@@ -385,7 +385,7 @@ A skill orienta antes da edição. SessionStart dá contexto curto; PostToolUse 
 
 O Harness também reconhece os códigos de leitura de arquivo ausente e de caminho que não é arquivo regular. O OpenCode reconhece a listagem de pasta vazia. Leituras com erro que não geram `tool.execute.after` ficam invisíveis ao adaptador. Uma espera antes da primeira ferramenta fica fora do alcance dos dois. Os [ensaios](RESULTADOS.md) usaram os clientes reais com um provedor simulado localmente.
 
-Os pacotes são cópias independentes. Ao atualizar a CLI, gere outro pacote e aponte o cliente para ele. A troca de versão não modifica pacotes nem perfis existentes.
+Os pacotes criados com `bundle` são cópias independentes. Ao atualizar a CLI, gere outro pacote e aponte o cliente para ele. A atualização com `install --user` mantém os registros globais e atualiza o runtime compartilhado.
 
 
 ## Resultado do check e da sessão

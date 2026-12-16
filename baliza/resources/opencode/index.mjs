@@ -62,7 +62,7 @@ async function server({directory} = {}) {
       if (!request?.prompt) return;
       remember(id);
       if (!Array.isArray(output?.system) || !inProject(directory)) return;
-      output.system.push(request.prompt);
+      if (!output.system.includes(request.prompt)) output.system.push(request.prompt);
       if (request.first) remember(id, {waiting: true});
     },
     "tool.execute.after": async (input, output) => {
@@ -77,7 +77,7 @@ async function server({directory} = {}) {
         sessions.set(id, loop);
         // Bound memory even if a client never signals idle or deletion.
         if (sessions.size > 128) sessions.delete(sessions.keys().next().value);
-        if (loop.add(query)) output.output += "\n\n" + notice;
+        if (loop.add(query) && !output.output.endsWith(notice)) output.output += "\n\n" + notice;
         return;
       }
       sessions.delete(id);
