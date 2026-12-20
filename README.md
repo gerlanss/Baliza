@@ -1,5 +1,31 @@
 # Baliza
 
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20OtimiTare-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/otimitare)
+
+**Local tooling that helps AI coding agents navigate a codebase instead of
+guessing.** Baliza maps your project, points the agent at the right files,
+contracts and tests before it edits, and flags gaps in test coverage.
+Analysis and planning run locally.
+
+Works with Codex, Claude Code, DeepSeek Harness, OpenCode, Cursor and
+VS Code (Copilot agent).
+
+In one controlled run (the [Pawline experiment](lab/README.md),
+[video, 3m55s](https://youtu.be/8z4yoMhl8CY)), the agent without Baliza
+caught 1 of 3 planted defects; the agent with Baliza caught 3 of 3.
+One run, not a benchmark — the protocol is in the repo.
+
+## Install (Windows)
+
+Python 3.11+ and Git, then from the root of this distribution:
+
+    python -B -m baliza install --user --apply
+
+Then `baliza --version` and `baliza doctor --user` in a new terminal.
+Full guide: [WINDOWS.md](WINDOWS.md).
+
+---
+
 ## Baliza 1.5.0
 
 Baliza helps AI agents understand projects, locate rules, and apply changes with local validation. The AI asks whether to integrate Baliza, remembers the answer per project, and carries out the technical steps.
