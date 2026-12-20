@@ -159,7 +159,7 @@ class Health(unittest.TestCase):
         data = health(self.man, collect(self.man))
         self.assertEqual(data["growth"], [])
         self.assertEqual(data["impact"][0]["dependents"], ["payment", "web"])
-        self.assertEqual(data["skipped"], [dict(path="shop/orders.py", reason="base não analisável")])
+        self.assertEqual(data["skipped"], [dict(path="shop/orders.py", reason="baseline cannot be analyzed")])
 
     def test_cli_defaults_and_bounded_text_agree_with_json(self):
         self.put("tests/test_orders.py", "from shop.orders import save\n")

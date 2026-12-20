@@ -141,11 +141,15 @@ def changed(project, paths, ref, *, editing=False):
 
 
 def hints(items):
+    from .placement import language
+    from .project_map import _finding_note
+    lang = language()
     for row in items:
         if row["confidence"] != "high":
             continue
+        prefix = "Line" if lang == "en" else "Linha"
         yield dict(row, severity="aviso", category="organization",
-                   note=f"Linha {row['line']}: {row['note']}")
+                   note=f"{prefix} {row['line']}: {_finding_note(row, lang)}")
 
 
 def project_hint(root, paths, ref):
@@ -167,6 +171,7 @@ def report(project, args):
     """Deliberately short output. Per-file details are available through explain."""
     from .portable_cli import _changes
     from .risk import rank
+    from .project_map import _finding_note
     if args.limit < 1:
         raise ValueError("the limit must be positive")
     if args.file and args.file not in project.records:
@@ -185,20 +190,20 @@ def report(project, args):
     result = dict(scope="new" if args.changed else "project", partial=partial or bool(project.skipped),
                   files=len(project.records), total=len(rows), by_rule=dict(Counter(r["rule"] for r in rows)),
                   findings=rank(project, rows, focus=focus, limit=args.limit))
+    result["findings"] = [dict(row, note=_finding_note(row, "en")) for row in result["findings"]]
     if revision:
         result["base"] = revision
     if args.file:
-        result.update(path=args.file, responsibility=responsibilities.describe(project, args.file),
+        result.update(path=args.file, responsibility=responsibilities.describe(project, args.file, language="en"),
                       sources=list(flow.sources(project, audit(project), path=args.file))[:args.limit])
     from .maintenance import collect, integrated
     if args.file or args.changed and integrated(project):
         selection = {args.file} if args.file else selected
-        for important, row in collect(project, selection):
+        for important, row in collect(project, selection, language="en"):
             if args.file or important and "key" in row:
                 result["maintenance"] = row
                 break
     if args.format == "text":
-        from .project_map import _finding_note
         print(f"{result['total']} review findings · {result['files']} sources · static analysis")
         if result["partial"]:
             print("Partial read. Query the full diagnosis with scan and review.")
@@ -208,7 +213,7 @@ def report(project, args):
             file = result["maintenance"]["path"]
             print(f"Maintenance · maintain --file {file}")
         for row in result["findings"]:
-            print(f"{row['path']}:{row['line']} · {_finding_note(row, 'en')}")
+            print(f"{row['path']}:{row['line']} · {row['note']}")
             why = " · ".join(row["reasons"][:3])
             if why:
                 print(f"  Priority {row['score']} · {why}")

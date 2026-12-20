@@ -207,7 +207,7 @@ class Portable(unittest.TestCase):
             proc = subprocess.run(["node","--input-type=module","-e",code,str(self.root),agent],
                                   cwd=out,capture_output=True,check=True)
             self.assertIn(b"import_local",proc.stdout)
-            self.assertIn(b"Quer integrar a Baliza neste projeto?",proc.stdout)
+            self.assertIn(b"Would you like to integrate Baliza into this project?",proc.stdout)
 
     def test_manual_guides_do_not_change_project_instructions(self):
         self.put("AGENTS.md","Regra local.")

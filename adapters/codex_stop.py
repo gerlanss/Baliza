@@ -24,13 +24,13 @@ def result(root: Path, event: dict) -> dict:
         if p.returncode==0:
             return {}
         if p.returncode==2:
-            return {"decision":"block","reason":"Não consegui verificar o manifesto do piloto. Rode o comando de checagem e resolva o erro antes de concluir."}
+            return {"decision":"block","reason":"Could not verify the pilot manifest. Run the check command and resolve the error before finishing."}
         rows=json.loads(p.stdout)["findings"]
         reasons=[f"{x['rule']} {x['path']}: {x['note']}" for x in rows if x["severity"]=="erro"]
         if reasons:
-            return {"decision":"block","reason":"Cheque a arquitetura antes de concluir:\n"+"\n".join(reasons[:6])}
+            return {"decision":"block","reason":"Check the architecture before finishing:\n"+"\n".join(reasons[:6])}
     except (OSError,subprocess.TimeoutExpired,ValueError,KeyError):
-        return {"systemMessage":"Checagem automática indisponível; não trate isso como aprovação da arquitetura."}
+        return {"systemMessage":"Automatic checking is unavailable. Do not treat this as architecture approval."}
     return {}
 
 def main():

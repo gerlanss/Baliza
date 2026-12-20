@@ -419,14 +419,14 @@ def _repetition(caller, callee, index, call, before, inside):
         common.append(a[0])
     if not common:
         return
-    actions = " e ".join(common)
-    data = "o resultado" if passed else "a mesma entrada"
-    note = f"{name} aplica {actions} e passa {data} a {target}, que repete o preparo."
+    actions = " and ".join(common)
+    data = "the result" if passed else "the same input"
+    note = f"{name} applies {actions} and passes {data} to {target}, which repeats the preparation."
     if (before["steps"] != inside["steps"] and "filter" in common and "map" not in common
             and all(any(step[0] == "map" for step in op["steps"]) for op in (before, inside))):
-        note += " As chamadas a map diferem. Confira as conversões ao compartilhar o filtro."
+        note += " The map calls differ. Check the conversions before sharing the filter."
     else:
-        note += " Avalie reutilizar o resultado."
+        note += " Consider reusing the result."
     related = [dict(path=dest, name=target, line=inside["line"]),
                dict(path=path, name=target, line=call["line"])]
     key = _digest("preparo_repetido", caller, callee, index, before["steps"][:len(common)], passed)
@@ -571,17 +571,17 @@ def sources(project, findings, path=None, target=None):
     for (source, name), (item, row) in selected.items():
         destinations = sorted(targets[source, name])
         users, tests, contracts = _evidence(graph, project, source, name)
-        evidence = ["exportado" if not source.endswith(".py") else "público"]
+        evidence = ["exported" if not source.endswith(".py") else "public"]
         if users:
-            evidence.append(f"referências em {users} arquivo{'s' if users > 1 else ''}")
+            evidence.append(f"references in {users} file{'s' if users > 1 else ''}")
         if tests:
-            evidence.append(f"{tests} arquivo{'s' if tests > 1 else ''} de teste")
+            evidence.append(f"{tests} test file{'s' if tests > 1 else ''}")
         if contracts:
-            evidence.append(f"{contracts} contrato{'s' if contracts > 1 else ''}")
-        where = " e ".join(PurePosixPath(p).name for p in destinations[:2])
-        action = {"tipo_repetido": "derivar o tipo do retorno de",
-                  "regra_repetida_na_interface": "compartilhar a regra de"}.get(row["rule"], "reutilizar")
-        note = f"Avalie {action} {name} em {where} ({', '.join(evidence)})."
+            evidence.append(f"{contracts} contract{'s' if contracts > 1 else ''}")
+        where = " and ".join(PurePosixPath(p).name for p in destinations[:2])
+        action = {"tipo_repetido": "deriving the return type of",
+                  "regra_repetida_na_interface": "sharing the rule in"}.get(row["rule"], "reusing")
+        note = f"Consider {action} {name} in {where} ({', '.join(evidence)})."
         results.append(dict(path=source, name=name, line=item["line"], confidence=row["confidence"],
                             note=note, for_paths=destinations, consumers=users,
                             tests=tests, contracts=contracts, exported=True))

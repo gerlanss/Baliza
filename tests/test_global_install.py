@@ -266,7 +266,7 @@ import {integrationPrompt,inspect} from './bridge.mjs';
 import assert from 'node:assert/strict';
 const [other,empty] = process.argv.slice(1);
 assert.equal(await integrationPrompt(other),'');
-assert.match(await integrationPrompt(empty),/Quer integrar/);
+assert.match(await integrationPrompt(empty),/Would you like to integrate Baliza/);
 assert.equal(await inspect(empty,'test'),'');
 """
         preference.update(self.base,answer="Não")

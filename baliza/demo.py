@@ -31,7 +31,7 @@ def client_demo(root, agent):
     launcher = folder / "Testar-Baliza.cmd"
     script = r'''@echo off
 setlocal DisableDelayedExpansion
-cd /d "%~dp0projeto" || exit /b 1
+cd /d "%~dp0project" || exit /b 1
 for %%F in (payments\checkout.py orders\pricing.py tests\test_checkout.py architecture.json .git\HEAD ..\plugin\index.mjs ..\plugin\search-loop.mjs ..\plugin\project.json ..\CONFIG_FILE) do (
   if not exist "%%F" (
     echo Incomplete test project. Missing %%F.
@@ -52,7 +52,7 @@ def create(agent="codex"):
     if not (source/"architecture.json").is_file():
         raise ValueError("run demo from the unpacked ZIP, not the copied runtime")
     tmp=Path(mkdtemp(prefix="baliza-demo-")).resolve()
-    root=tmp/"projeto"
+    root=tmp/"project"
     empty=tmp/"empty-git-template"
     empty.mkdir()
     shutil.copytree(source,root,ignore=shutil.ignore_patterns("__pycache__"))

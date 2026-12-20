@@ -39,13 +39,20 @@ class Manifest:
     def match(self, p: str) -> Module | None:
         return next((m for m in self.modules.values() if p.startswith(m.root + "/")), None)
 
-    def header(self, mod: Module) -> str:
+    def header(self, mod: Module, *, language="en") -> str:
         incoming = sorted(m.name for m in self.modules.values() if mod.name in m.calls)
         def fmt(s): return ", ".join(s) if s else "—"
-        return "\n".join([START, f"# Módulo: {mod.name}",
-          f"# Responsabilidade: {mod.responsibility}", f"# Entrada: {mod.entry}",
-          f"# Chamado por: {fmt(incoming)}", f"# Pode chamar: {fmt(mod.calls)}",
-          f"# Testes: {fmt(mod.tests)}", f"# Atenção: {mod.caveat or '—'}", END])
+        labels = (("Módulo", "Responsabilidade", "Entrada", "Chamado por", "Pode chamar", "Testes", "Atenção")
+                  if language == "pt" else
+                  ("Module", "Responsibility", "Entry point", "Called by", "May call", "Tests", "Caution"))
+        values = (mod.name, mod.responsibility, mod.entry, fmt(incoming), fmt(mod.calls),
+                  fmt(mod.tests), mod.caveat or "—")
+        return "\n".join([START, *(f"# {label}: {value}" for label, value in zip(labels, values)), END])
+
+    def header_matches(self, source: str, mod: Module) -> bool:
+        """Both generated formats are valid; any content mismatch is still stale."""
+        return any(with_header(source, self.header(mod, language=language)) == source
+                   for language in ("en", "pt"))
 
 def confined(root: Path, item: str) -> Path:
     if not isinstance(item, str) or not item or "\\" in item or item.startswith("/") or re.match(r"^[a-zA-Z]:", item):

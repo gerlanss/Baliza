@@ -72,7 +72,7 @@ def main(argv=None):
     maintain.add_argument("--apply",action="store_true",help="synchronize integration-managed paths")
     maintain.add_argument("--preview",action="store_true",help="preview path updates")
     maintain.add_argument("--remove",action="store_true",help="remove only intact path notes")
-    maintain.add_argument("--language",choices=("pt","en"),default="pt")
+    maintain.add_argument("--language",choices=("pt","en"),default="en")
     output_options(maintain)
     for name,desc in (("debt","compare metrics with the Git base"),
                       ("scenarios","locate conditions and associated tests"),
@@ -310,7 +310,7 @@ def main(argv=None):
                 codec="utf-8-sig" if blob.startswith(b"\xef\xbb\xbf") else "utf-8"
                 text=blob.decode(codec).replace("\r\n","\n")
                 out=with_header(text,man.header(module))
-                if text!=out:
+                if text!=out and (a.write or not man.header_matches(text, module)):
                     stale.append(module.entry)
                     if a.write:
                         path.write_text(out,encoding=codec,newline="\r\n" if b"\r\n" in blob else "\n")
@@ -352,7 +352,7 @@ def main(argv=None):
                 if suggestions:=integrated_validation(man.workspace,paths,reference):
                     tests["suggestions"]=suggestions
         if a.format == "text":
-            print(f"baliza {__version__} · manifesto sha256:{man.sha256}")
+            print(f"baliza {__version__} · manifest sha256:{man.sha256}")
             if count<2:
                 print(f"Coverage: {count} module(s); there are no module boundaries to verify.")
             if not fs:
@@ -364,8 +364,9 @@ def main(argv=None):
                 inputs=coverage["test_inputs"]
                 print("Files affecting the evidence:",", ".join(inputs) if inputs else "unavailable")
                 print("Coverage of individual behaviors was not measured.")
+            severity_labels = {"aviso": "warning", "erro": "error", "dívida": "debt"}
             for f in fs:
-                print(f"{f['severity'].upper()} [{f['rule']}] {f['path']}: {f['note']}")
+                print(f"{severity_labels.get(f['severity'], f['severity']).upper()} [{f['rule']}] {f['path']}: {f['note']}")
         else:
             print(json.dumps({"ok":ok,"status":("violacao" if not ok else "sem_fronteiras" if count<2 else "aprovado_parcial" if unmapped else "aprovado"),"checker_version":__version__,"manifest_sha256":man.sha256,"coverage":coverage,"findings":fs,**tests},ensure_ascii=True,indent=2))
         return 0 if ok else 1

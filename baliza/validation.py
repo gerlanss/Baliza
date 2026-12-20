@@ -79,9 +79,9 @@ def _node(project, *, loader):
         return None
     if not all(_argument(path) and _regular(project.root, path) for path in files):
         return None
-    source = files[0] if len(files[0]) <= 100 else "arquivo de teste"
+    source = files[0] if len(files[0]) <= 100 else "test file"
     extra = f" e mais {len(files)-1}" if len(files) > 1 else ""
-    evidence = f"node:test em {source}{extra}" + (" com tsx local" if loader else "")
+    evidence = f"node:test in {source}{extra}" + (" with local tsx" if loader else "")
     return dict(kind="tests", argv=argv, evidence=evidence)
 
 
@@ -110,7 +110,7 @@ def _python(project):
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         return None
     if directory:
-        evidence = "unittest declarado em architecture.json"
+        evidence = "unittest declared in architecture.json"
     else:
         for path in sorted(project.records):
             name = PurePosixPath(path)
@@ -119,7 +119,7 @@ def _python(project):
                 continue
             if _argument(path) and _uses_unittest(project.files[path]) and _regular(project.root, path):
                 directory = name.parts[0]
-                evidence = f"unittest em {path}" if len(path) <= 100 else f"unittest em {directory}/"
+                evidence = f"unittest in {path}" if len(path) <= 100 else f"unittest in {directory}/"
                 break
     if not directory or not _argument(directory) or not confined(project.root, directory).is_dir():
         return None
@@ -144,7 +144,7 @@ _NODE_LOADERS = (["--import", "tsx"], ["--import=tsx"])
 
 
 def _node_command(exe, args):
-    # Even `node arquivo.js --test` is just script execution.
+    # Even `node file.js --test` is just script execution.
     while args:
         if args[0] == "--test":
             if any(args[1:len(p)+1] == p for p in _NODE_LOADERS):

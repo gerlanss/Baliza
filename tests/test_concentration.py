@@ -37,7 +37,7 @@ class Concentration(unittest.TestCase):
         for match in (True, False):
             source = dispatch(31, 27, match=match)
             note, = warnings(source)
-            self.assertIn("Linha 1: perform() trata 31 alternativas de action, 27", note)
+            self.assertIn("Line 1: perform() handles 31 cases for action, 27", note)
             self.assertNotIn("Sem base", note)
             self.assertEqual(warnings(source, dispatch(31, 27)), [])
 
@@ -54,7 +54,7 @@ class Concentration(unittest.TestCase):
         inner = textwrap.indent(dispatch(6, 6, name="nested"), "    ")
         self.assertFalse(warnings(outer + inner))
         method = "class Api:\n" + textwrap.indent("async " + dispatch(10, 5, selector="self.action"), "    ")
-        self.assertIn("Api.perform() trata 10 alternativas de self.action", warnings(method)[0])
+        self.assertIn("Api.perform() handles 10 cases for self.action", warnings(method)[0])
         source = outer + textwrap.indent(dispatch(10, 7, name="nested"), "    ")
         self.assertIn("perform.nested()", warnings(source)[0])
 
@@ -73,7 +73,7 @@ class Concentration(unittest.TestCase):
         self.assertFalse(warnings(dispatch(13, 9), old))
         self.assertTrue(warnings(dispatch(12, 10), old))
         self.assertFalse(warnings(dispatch(10, 5), dispatch(9, 5)))
-        self.assertIn("Sem base comparável", warnings(old, "def broken(")[0])
+        self.assertIn("No comparable baseline", warnings(old, "def broken(")[0])
 
     def test_clinic_growth_only_alerts_when_local_logic_increases(self):
         for match in (False, True):
@@ -81,7 +81,7 @@ class Concentration(unittest.TestCase):
                 base = dispatch(31, 27, match=match)
                 local = dispatch(33, 29, match=match)
                 delegated = dispatch(33, 27, match=match)
-                self.assertIn("33 alternativas de action, 29", warnings(local, base)[0])
+                self.assertIn("33 cases for action, 29", warnings(local, base)[0])
                 self.assertEqual(warnings(delegated, base), [])
                 self.assertEqual(warnings(delegated, local), [])
                 self.assertEqual(warnings(dispatch(10, 5, match=match), dispatch(9, 5, match=match)), [])
@@ -113,7 +113,7 @@ class Concentration(unittest.TestCase):
             files, ref = scope(root, "HEAD", True)
             analyzed = set()
             row, = check(man, files, ref, audit=True, concentration=True, analyzed=analyzed)
-            self.assertIn("Sem base comparável", row["note"])
+            self.assertIn("No comparable baseline", row["note"])
             self.assertIn(path, analyzed)
             self.assertNotIn("tests/test_checkout.py", analyzed)
             self.assertFalse((root / ".baliza").exists())

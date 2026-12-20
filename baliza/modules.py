@@ -40,13 +40,13 @@ def append_module(blob, row):
     raise ValueError("missing modules")
 
 
-def mapped_entry(original, header, path, previous=None):
+def mapped_entry(original, header, path, previous=()):
     """A marker inside a string or around code must never replace manual Python."""
     text = original.decode("utf-8-sig")
     newline = "\r\n" if "\r\n" in text else "\n"
     if START in text:
         old_map = text[text.index(START):text.find(END) + len(END)].replace("\r\n", "\n")
-        if old_map not in (header, previous):
+        if old_map not in (header, *previous):
             raise ValueError(f"map differs in {path}; review the generated section before creating the module")
     updated = with_header(text, header.replace("\n", newline))
     if newline == "\r\n":
@@ -95,7 +95,8 @@ def create(man, name, *, responsibility, public, tests, depends=(), caveat="", a
         original = path.read_bytes() if path.exists() else None
         if key != name and original is None:
             raise ValueError(f"missing entry: {current.entry}")
-        previous = man.header(current) if key != name else None
+        previous = (tuple(man.header(current, language=lang) for lang in ("en", "pt"))
+                    if key != name else ())
         after, defined = mapped_entry(original or b"", candidate.header(current), current.entry, previous)
         if key == name:
             pending = sorted(mod.public - defined)

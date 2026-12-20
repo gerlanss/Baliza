@@ -73,7 +73,7 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(set(statuses(row)), {"mode = min", "mode = max", "a < b", "a = b", "a > b"})
         self.assertEqual(set(statuses(row).values()), {"observed"})
         self.assertEqual(row["gaps"], 0)
-        self.assertIn("cobertura", row["note"])
+        self.assertIn("coverage", row["note"])
 
     def test_ambiguous_dynamic_incomplete_or_unlinked(self):
         files = {"rate.js": "export const rate = n => n >= 0;",

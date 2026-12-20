@@ -378,15 +378,15 @@ def _findings(man, index, path, record):
         for line, source, field in info.get("searches", []):
             hint = _lookup(man, index, path, source, field)
             if hint is not None:
-                note = f"{source[0]} monta uma coleção para buscar um item."
-                note += " " + (hint + "." if hint else "Confira se a consulta aceita filtro.")
+                note = f"{source[0]} builds a collection to look up a single item."
+                note += " " + (hint + "." if hint else "Check whether the query supports filtering.")
                 yield row("single_lookup", line, note, source[0] + "." + field, bool(hint))
         for line, depth in info.get("loops", []):
-            finding = row("query_in_loop", line, "SELECT dentro de laço. Confira se cabe uma busca em lote.")
+            finding = row("query_in_loop", line, "SELECT inside a loop. Check whether the queries can be batched.")
             finding["depth"] = depth
             yield finding
         for line, first in info.get("repeats", []):
-            yield row("repeated_query", line, f"SELECT também presente na linha {first} da mesma transação.")
+            yield row("repeated_query", line, f"The same transaction also runs this SELECT on line {first}.")
 
 
 def analyze(man, index, *, previous=None):

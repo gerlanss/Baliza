@@ -90,7 +90,7 @@ def _python(text, name, target):
     lines[first:last] = [f"from {module} import {name} as {name}"]
     result = "\n".join(lines)
     for code in (result, moved):
-        compile(code, "<extração>", "exec", dont_inherit=True)
+        compile(code, "<extraction>", "exec", dont_inherit=True)
     return result, moved
 
 

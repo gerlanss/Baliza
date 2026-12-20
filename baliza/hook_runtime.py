@@ -204,7 +204,7 @@ def fingerprint(*parts):
 def issue_key(row):
     """Moving a line is silent. More severe, larger or repeated findings can be new."""
     rule=row["rule"]
-    text=re.sub(r"^Linha \d+:\s*","",row["note"])
+    text=re.sub(r"^(?:Line|Linha) \d+:\s*","",row["note"])
     primary=0
     if row.get("category") in {"organization","validation"} and SAFE_SHA.fullmatch(str(row.get("key",""))):
         text=row["key"]
@@ -212,17 +212,17 @@ def issue_key(row):
             # A more specific warning may replace a generic one, never the reverse.
             primary=SIZE_STEP
     elif rule=="concentracao_logica":
-        metric=re.match(r"(.+?\(\)) trata (\d+) alternativas de (.+?), (\d+) com ",text)
+        metric=re.match(r"(.+?\(\)) (?:trata|handles) (\d+) (?:alternativas de|cases for) (.+?), (\d+) (?:com|with) ",text)
         if metric:
             text=metric[1]+" "+metric[3]
             primary=int(metric[4])
     elif rule=="protecao_candidata":
         # A reference moving in the peer file does not change the proposed guard.
-        text=text.partition("? Veja ")[0]
+        text=re.split(r"\? (?:Veja|See) ", text, maxsplit=1)[0]
     elif rule=="consulta_excessiva":
         text=re.sub(r":\d+(?=\))","",text)
     elif rule in {"tamanho","teto_linhas","legado_desmembrar","legado_emergencial"}:
-        metric=re.match(r"(\d+) linhas\b",text)
+        metric=re.match(r"(\d+) (?:lines|linhas)\b",text)
         if metric:
             rule="tamanho"
             primary=int(metric[1])

@@ -59,7 +59,7 @@ class Limits(unittest.TestCase):
         health = json.loads(self.cli("health", "--limit", "1", "--json"))
         self.assertEqual(health["limits"], rows[:1])
         self.assertEqual(health["totals"]["limits"], 3)
-        self.assertIn("long.ts · 1001 linhas", self.cli("health", "--format", "text"))
+        self.assertIn("long.ts · 1001 lines", self.cli("health", "--format", "text"))
 
     def test_valid_manifest_only_honors_exact_exclusions(self):
         for path in ("src/generated.py", "tests/generated.py"):
@@ -98,7 +98,7 @@ class Limits(unittest.TestCase):
         result = json.loads(self.cli("check", "--editing", code=1))
         self.assertEqual([r["rule"] for r in result["findings"]],
                          ["legado_desmembrar", "teto_linhas", "tamanho"])
-        self.assertTrue(result["findings"][0]["note"].startswith("1006 linhas"))
+        self.assertTrue(result["findings"][0]["note"].startswith("1006 lines"))
 
     def test_import_and_pressure_share_the_baseline(self):
         header = "import {old} from './absent';\n"

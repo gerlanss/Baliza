@@ -52,7 +52,7 @@ def _functions(man, index, previous, groups):
     fields = defaultdict(set)
     for path, file in sorted(index.items()):
         if file["error"]:
-            groups["skipped"].append(dict(path=path, reason="arquivo não analisável"))
+            groups["skipped"].append(dict(path=path, reason="source cannot be analyzed"))
             continue
         if file["is_test"] or not file["module"]:
             continue
@@ -183,16 +183,16 @@ def _comparison(man, index, changed, ref, skipped, *, bodies=False):
         try:
             raw = originals[path]
             if raw is None:
-                raise ValueError("base indisponível")
+                raise ValueError("baseline unavailable")
             old = analyze_source(path, raw.decode("utf-8-sig"), fingerprint=bodies)
             if old["error"]:
-                raise ValueError("fonte anterior inválida")
+                raise ValueError("invalid baseline source")
             if bodies:
                 tree = ast.parse(man.path(path).read_text(encoding="utf-8-sig"), filename=path)
                 fingerprints(index[path], tree)
             previous[path] = old
         except (OSError, ValueError, SyntaxError, RecursionError):
-            item = dict(path=path, reason="base não analisável")
+            item = dict(path=path, reason="baseline cannot be analyzed")
             if item not in skipped:
                 skipped.append(item)
     return previous
@@ -205,7 +205,7 @@ def health(man, index, *, base="HEAD", limit=10, tests=False, changed_only=False
     groups = {key: [] for key in LABELS if key != "test_gaps"}
     if tests:
         groups = {"test_gaps": [], "skipped": [
-            dict(path=p, reason="arquivo não analisável") for p,r in index.items() if r["error"]]}
+            dict(path=p, reason="source cannot be analyzed") for p,r in index.items() if r["error"]]}
     prior = _comparison(man, index, changed, ref, groups["skipped"], bodies=tests) if changed_only or not tests else {}
     if not tests:
         _functions(man, index, prior, groups)
@@ -264,9 +264,7 @@ def _describe(key, row):
         return f"{', '.join(row['fields'])} · {row['count']} operations · {locations}"
     if key == "private_tests":
         return f"{row['path']} · {row['imported']} ({row['module']})"
-    reason = {"arquivo não analisável": "source cannot be analyzed",
-              "base não analisável": "baseline cannot be analyzed"}.get(row["reason"], row["reason"])
-    return f"{row['path']} · {reason}"
+    return f"{row['path']} · {row['reason']}"
 
 
 def render(data):

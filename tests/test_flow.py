@@ -97,7 +97,7 @@ function run(x) { const normalized = normalizeItems(x); return evaluate(x); }"""
         files["ui.js"] = files["ui.js"].replace("evaluate(x)", "evaluate(normalized)")
         files["lib.js"] = "export const normalizeItems = input => input.trim().toLowerCase();"
         row, = flow.audit(project(files))
-        self.assertIn("o resultado", row["note"])
+        self.assertIn("the result", row["note"])
 
     def test_python_comprehension_sort_and_import_aliases(self):
         for expr in ("[item.key for item in rows if item.enabled]", "sorted(rows, reverse=True)",

@@ -1,11 +1,11 @@
 # arquitetura:mapa-inicio
-# Módulo: payments
-# Responsabilidade: Use the public quote to assemble the charge.
-# Entrada: payments/__init__.py
-# Chamado por: —
-# Pode chamar: orders
-# Testes: tests/test_checkout.py
-# Atenção: No external payments or access to order storage.
+# Module: payments
+# Responsibility: Use the public quote to assemble the charge.
+# Entry point: payments/__init__.py
+# Called by: —
+# May call: orders
+# Tests: tests/test_checkout.py
+# Caution: No external payments or access to order storage.
 # arquitetura:mapa-fim
 
 from .checkout import checkout

@@ -5,7 +5,7 @@ import os
 from dataclasses import dataclass,asdict
 from pathlib import PurePosixPath
 from .concentration import observations
-from .manifest import Manifest, Module, with_header
+from .manifest import Manifest, Module
 from .git_scope import before, before_many
 from .import_forms import dynamics, entry_reexports, package_target, source_relative_path
 
@@ -28,14 +28,14 @@ def names_and_lines(man: Manifest, path: str, text: str, changed: set[str], ref:
     if n>LIMIT:
         legacy = old is not None and len(old.splitlines())>LIMIT
         if path not in changed:
-            f=Finding("dívida","legado_pendente",path,f"{n} linhas; split in a dedicated task with a characterization test.")
+            f=Finding("dívida","legado_pendente",path,f"{n} lines; split in a dedicated task with a characterization test.")
         elif legacy and path in man.urgent and n<=len(old.splitlines()):
-            f=Finding("aviso","legado_emergencial",path,f"{n} linhas; temporary exception {man.urgent[path]['issue']}; splitting remains required.")
+            f=Finding("aviso","legado_emergencial",path,f"{n} lines; temporary exception {man.urgent[path]['issue']}; splitting remains required.")
         else:
-            f=Finding("erro","legado_desmembrar" if legacy else "teto_linhas",path,f"{n} linhas; limit {LIMIT}. Separate responsibilities and update tests and links.")
+            f=Finding("erro","legado_desmembrar" if legacy else "teto_linhas",path,f"{n} lines; limit {LIMIT}. Separate responsibilities and update tests and links.")
         findings.append(f)
     elif n>=WARNING and path in changed:
-        findings.append(Finding("aviso","tamanho",path,f"{n} linhas; consider splitting by responsibility before {LIMIT}."))
+        findings.append(Finding("aviso","tamanho",path,f"{n} lines; consider splitting by responsibility before {LIMIT}."))
 
 def targets(tree: ast.AST, module: str, package: bool):
     current = module if package else module.rpartition(".")[0]
@@ -79,7 +79,7 @@ def private_attribute_uses(tree: ast.Module, external_ports: dict[str,Module], p
                 continue
             for node in ast.walk(tree):
                 if isinstance(node,ast.Attribute) and isinstance(node.value,ast.Name) and node.value.id==exposed and node.attr not in port.public:
-                    yield Finding("erro","atributo_privado",path,f"Linha {node.lineno}: {port.name}.{node.attr} is not part of the public contract.")
+                    yield Finding("erro","atributo_privado",path,f"Line {node.lineno}: {port.name}.{node.attr} is not part of the public contract.")
 
 def dotted(path: str) -> str:
     q=path.removesuffix(".py").replace("/",".")
@@ -128,11 +128,11 @@ class _Review:
                 return
             sev="aviso" if man.unmapped=="warn" else "erro"
             findings.append(Finding(sev,"fora_do_manifesto",path,"Declare the module boundary or test path in the manifest."))
-        if path in self.required and with_header(text,man.header(src))!=text:
+        if path in self.required and not man.header_matches(text, src):
             findings.append(Finding("erro","mapa_desatualizado",path,"Explicitly generate the header from the manifest."))
         try: tree=tree or ast.parse(text,filename=path)
         except SyntaxError as e:
-            findings.append(Finding("erro","sintaxe",path,f"Linha {e.lineno}: {e.msg}"))
+            findings.append(Finding("erro","sintaxe",path,f"Line {e.lineno}: {e.msg}"))
             return
         self.analyzed.add(path)
         if self.concentration and (path in changed or (self.audit and not ref)):
@@ -151,7 +151,7 @@ class _Review:
         pkg = dotted(path) if path.endswith("/__init__.py") else dotted(path).rpartition(".")[0]
         if path in self.required:
             for lineno, local, imported in entry_reexports(tree, src.public):
-                findings.append(Finding("erro","reexport_privado",path,f"Linha {lineno}: {local} exposes {imported}; define a public operation instead of aliasing a private symbol."))
+                findings.append(Finding("erro","reexport_privado",path,f"Line {lineno}: {local} exposes {imported}; define a public operation instead of aliasing a private symbol."))
         def named(base,sym,line):
             if base:
                 lookups[base]=self.indexed.get(base)
@@ -168,7 +168,7 @@ class _Review:
                 volatile=True
                 check_file_loader(man,self.graph,findings,src,path,ref_call)
             elif ref_call.module is None:
-                findings.append(Finding("erro","import_dinamico_indeterminado",path,f"Linha {ref_call.line}: use a verifiable literal name or static import in the contract."))
+                findings.append(Finding("erro","import_dinamico_indeterminado",path,f"Line {ref_call.line}: use a verifiable literal name or static import in the contract."))
             else:
                 named(ref_call.module,ref_call.attribute,ref_call.line)
         return volatile
@@ -190,7 +190,7 @@ def _advice(man,context,previous,protections,performance):
         for item in analyze(man,context,previous=previous):
             if item["confidence"]=="high":
                 yield Finding("aviso","consulta_excessiva",item["path"],
-                               f"Linha {item['line']}: {item['symbol']} · {item['note']}")
+                               f"Line {item['line']}: {item['symbol']} · {item['note']}")
     if protections:
         from .similarity import missing_guards
         for path,old in previous.items():
@@ -319,11 +319,11 @@ def library_findings(man, owner, path, tree):
                 seen.add((lib,num))
                 where=", ".join(sorted(rule["allowed"]))
                 extra=f" ({rule['reason']})" if rule["reason"] else ""
-                yield Finding("erro","biblioteca_restrita",path,f"Linha {num}: {lib} can only be imported in: {where}{extra}.")
+                yield Finding("erro","biblioteca_restrita",path,f"Line {num}: {lib} can only be imported in: {where}{extra}.")
 
 def check_named(man,indexed,graph,findings,src,path,base,sym,num):
     if base is None:
-        findings.append(Finding("erro","import_relativo_invalido",path,f"Linha {num}: the import exits the Python package root."))
+        findings.append(Finding("erro","import_relativo_invalido",path,f"Line {num}: the import exits the Python package root."))
         return
     candidate = f"{base}.{sym}" if sym else base
     dst_path=indexed.get(candidate) or indexed.get(base)
@@ -336,15 +336,15 @@ def check_named(man,indexed,graph,findings,src,path,base,sym,num):
     if src.name==dst.name:
         return
     if dst.name not in src.calls:
-        findings.append(Finding("erro","fronteira",path,f"Linha {num}: {src.name} cannot call {dst.name}."))
+        findings.append(Finding("erro","fronteira",path,f"Line {num}: {src.name} cannot call {dst.name}."))
     if base!=dotted(dst.entry) or (sym is not None and (sym not in dst.public or candidate in indexed)):
-        findings.append(Finding("erro","interface_privada",path,f"Linha {num}: use the public contract of {dst.name}, not {candidate}."))
+        findings.append(Finding("erro","interface_privada",path,f"Line {num}: use the public contract of {dst.name}, not {candidate}."))
 
 
 def check_file_loader(man,graph,findings,src,path,reference):
     raw=source_relative_path(reference.file,path)
     def fail(rule,note):
-        findings.append(Finding("erro",rule,path,f"Linha {reference.line}: {note}"))
+        findings.append(Finding("erro",rule,path,f"Line {reference.line}: {note}"))
     if not raw or "\\" in raw or re.match(r"^[a-zA-Z]:",raw) or raw.startswith("/") or "\x00" in raw:
         fail("import_caminho_indeterminado","import by package name instead of an unverifiable path.")
         return
@@ -354,7 +354,7 @@ def check_file_loader(man,graph,findings,src,path,reference):
         for part in PurePosixPath(raw).parts:
             if part=="..":
                 if not parts:
-                    raise ValueError("caminho fora da raiz")
+                    raise ValueError("path outside the root")
                 parts.pop()
             elif part!=".":
                 parts.append(part)
@@ -362,7 +362,7 @@ def check_file_loader(man,graph,findings,src,path,reference):
         normalized="/".join(parts)
         target=man.path(normalized)
         if not target.is_file() or target.suffix!=".py":
-            raise ValueError("arquivo Python não encontrado")
+            raise ValueError("Python file not found")
     except (OSError,ValueError):
         fail("import_caminho_nao_confiavel","the path does not point to a regular, confined Python file.")
         return

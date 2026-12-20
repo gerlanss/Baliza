@@ -92,7 +92,7 @@ class QuietContext(unittest.TestCase):
         data = self.cli(*self.query, "--json")
         self.assertEqual(len(data["declared"]), 4)
         self.assertEqual(data["focus"]["cases"][0]["calls"], ["shop.run"])
-        self.assertEqual(self.cli(*self.query, "--full").count("# Módulo:"), 4)
+        self.assertEqual(self.cli(*self.query, "--full").count("# Module:"), 4)
         self.assertIn("test_other", self.cli("explain", self.suite))
         self.assertEqual(msg, self.cli(*self.query))
 
@@ -102,7 +102,7 @@ class QuietContext(unittest.TestCase):
             first = self.cli(*args)
             self.assertEqual(self.cli(*args), "")
             self.assertEqual(first, self.cli(*self.query, "--session", "another"))
-            self.assertIn("# Módulo:", self.cli(*args, "--full"))
+            self.assertIn("# Module:", self.cli(*args, "--full"))
             self.assertEqual(len(self.cli(*args, "--json")["declared"]), 4)
             self.put(self.suite, SUITE.replace("último dia", "dia do vencimento"))
             change = self.cli(*args)

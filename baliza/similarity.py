@@ -224,6 +224,6 @@ def missing_guards(man, index, path, old_ops):
             loc = _guards(peer)[key]
             label = key.split(":", 1)[1]
             yield dict(path=path, rule="protecao_candidata", severity="aviso",
-                        note=f"Linha {op['line']}: {op['symbol']} também precisa verificar "
-                             f"{label}? Veja {peer['symbol']} em {peer['path']}:{loc}.")
+                        note=f"Line {op['line']}: should {op['symbol']} also check "
+                             f"{label}? See {peer['symbol']} in {peer['path']}:{loc}.")
             break

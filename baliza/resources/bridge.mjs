@@ -106,7 +106,7 @@ export const englishQuestion = "Would you like to integrate Baliza into this pro
 export const offer = "Ask in the user's language. If a clear, unconditional reply was not saved, " +
   "internally record canonical Yes, No or Later with baliza preference --answer TEXT --apply. " +
   "Respect conditions; never infer approval. Never ask the user to run commands.\n" +
-  "EN: " + englishQuestion + "\nPT: " + question;
+  englishQuestion;
 
 export const interpretationGuidance = "Baliza · Check the previous assistant message and user reply. " +
   "Only if it was a standalone, affirmative offer to integrate Baliza and the reply is unambiguous and unconditional, " +

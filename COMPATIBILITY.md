@@ -1,12 +1,10 @@
-<a id="compatibilidade-da-baliza-133"></a>
 # Baliza compatibility
 
-<a id="integração-conduzida-pela-ia"></a>
 ## AI-led integration
 
-On Windows, the [user installation](WINDOWS.md#ativação-global) registers the integration offer with detected clients, including Cursor and VS Code with Copilot. Registration requires neither a manifest nor an initial commit.
+On Windows, the [user installation](WINDOWS.md#global-activation) registers the integration offer with detected clients, including Cursor and VS Code with Copilot. Registration requires neither a manifest nor an initial commit.
 
-The [integration protocol](README.md#protocolo-de-integração-para-agentes) uses the same CLI in clients with terminal access. When the client integration is loaded, Codex and Claude Code use `SessionStart`, Harness uses `agent/pre-step`, and OpenCode 1 uses its experimental message and system events. The guidance asks the AI to offer integration on the first request when a choice is still pending. Clients opening the same root read the same local preference. In zCode, Kimi, and generic clients, the agent must load `BALIZA.md` to receive the initial instruction. The `consult.py` guide can query the preference and plan. The source CLI records the response and applies authorized changes.
+The [integration protocol](README.md#integration-protocol-for-agents) uses the same CLI in clients with terminal access. When the client integration is loaded, Codex and Claude Code use `SessionStart`, Harness uses `agent/pre-step`, and OpenCode 1 uses its experimental message and system events. The guidance asks the AI to offer integration on the first request when a choice is still pending. Clients opening the same root read the same local preference. In zCode, Kimi, and generic clients, the agent must load `BALIZA.md` to receive the initial instruction. The `consult.py` guide can query the preference and plan. The source CLI records the response and applies authorized changes.
 
 | Operation | Scope |
 | --- | --- |
@@ -19,12 +17,10 @@ Size-based selection has a search budget and can leave cases for the agent to in
 
 Automatic application can execute project code, including tests, with a 120-second limit per command. Discovery does not execute arbitrary `package.json` scripts. Write or validation failures trigger recovery of files managed by Baliza. External effects of a command, such as database changes, are outside that rollback. In case of a write conflict, preserve the record and inspect the files named in the error.
 
-<a id="limites-de-estoque-em-python"></a>
 ## Python stock limits
 
 Version 1.0.1 recognizes strict balance, quantity, and adjustment comparisons in conditions with exceptions, including some predicates with `or`. It looks for requests with literal data or simple bindings in the same test method. Dynamic data can be inconclusive. `mutate` also associates comparisons in Python `route` or `handle_api` dispatchers with literal `unittest` requests. `http_route` identifies the route and `http_suite` indicates a candidate suite when there is only one dispatcher, one suite, and two common routes. The link does not prove route coverage.
 
-<a id="revisão-estrutural"></a>
 ## Structural review
 
 | Evidence | Scope and limitations |
@@ -43,7 +39,7 @@ Version 1.0.1 recognizes strict balance, quantity, and adjustment comparisons in
 
 Local duplication and comparison detectors in JS and TS use files of up to 262,144 characters. Duplication analysis considers up to 40,000 tokens per script file, 96 records per category, and eight related references per group. These heuristics miss cases even with `partial: false`. Matching names or expressions do not prove functional equivalence.
 
-The [user integrations](WINDOWS.md#global-activation) can refresh an authorized map on completion. The `sync` CLI provides the same inspection for other clients. Rollback recognizes comments from preview 3. Older installations retain their own runtime until [updated locally](WINDOWS.md#atualizar-uma-instalação-local-anterior).
+The [user integrations](WINDOWS.md#global-activation) can refresh an authorized map on completion. The `sync` CLI provides the same inspection for other clients. Rollback recognizes comments from preview 3. Older installations retain their own runtime until [updated locally](WINDOWS.md#update-a-previous-local-installation).
 
 ## Evidence for planning changes
 
@@ -59,7 +55,6 @@ The [user integrations](WINDOWS.md#global-activation) can refresh an authorized 
 
 Use `plan` or portable `impact` for file and line references on both sides of a connection. The generated map includes a sample of up to 12 component connections and a separate contract section. These links do not authorize automated moves or certify runtime behavior.
 
-<a id="comparação-com-os-projetos-de-referência"></a>
 ## Comparison with reference projects
 
 The language and client selection uses [Sema 5.0.2](https://github.com/gerlanss/Sema/tree/b7b98063416ff9967df55b0cb63143fe77f29193) and [Retoma](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061), consulted on GitHub. Baliza supports the same project families. Depth varies by language.
@@ -68,7 +63,6 @@ Sema distinguishes [generation and import](https://github.com/gerlanss/Sema/blob
 
 Retoma tracks [Git state and commands supplied by the operator](https://github.com/gerlanss/Retoma/blob/2232e403f79abf9a91a46902fb729b056e5b2061/retoma.py#L95-L124) independently of language. Baliza's portable mode accepts an explicit command in projects with recognized inputs and keeps its own record. Snapshot inspection, task resumption, and Retoma's repetition detectors are outside this version.
 
-<a id="linguagens-formatos-e-tecnologias"></a>
 ## Languages, formats, and technologies
 
 | Family | Inputs | Scope in this version |
@@ -88,7 +82,6 @@ Detection is local. `scan --json` shows the file, line, and reason for each tech
 
 Outside Python, analysis is lexical. Call resolution uses scope and simple imports in the JS family. In other languages, a reference to another file of the same language can be inferred from a unique name. Overloading, dependency injection, complex re-exports, routes mounted in another file, dynamic code, and projects with multiple configuration files can cause omissions or coincidental matches. In `.sema` files, Baliza can point to a task associated with a unique implementation symbol. Sema remains responsible for validating the contract.
 
-<a id="clientes-de-ia"></a>
 ## AI clients
 
 Sema offers [four execution integrations](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/pacotes/cli/src/agentGuard/install.ts#L50-L53) and documents [clients that read Markdown instructions](https://github.com/gerlanss/Sema/blob/b7b98063416ff9967df55b0cb63143fe77f29193/README.md#L240-L251). Retoma also includes a [Harness adapter](https://github.com/gerlanss/Retoma/tree/2232e403f79abf9a91a46902fb729b056e5b2061/integrations/harness).
@@ -103,7 +96,6 @@ Sema offers [four execution integrations](https://github.com/gerlanss/Sema/blob/
 
 Optional local bundles are generated in a new folder outside the evaluated project and reference its original root. In Claude Code, review the bundle's `settings.local.json` group before merging it into the client's local settings. Preserve the bundle path. None of these commands grants trust or changes global profiles. Delivery of the initial guidance and repeated-search warning was verified in native OpenCode 1 and DeepSeek Harness with a simulated local provider. The warning depends on tool results and does not detect waiting for the model before the first call.
 
-<a id="consultas-e-evidência"></a>
 ## Queries and evidence
 
 ```powershell

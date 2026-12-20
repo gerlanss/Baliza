@@ -73,10 +73,10 @@ def imports(tree, file):
 def decision(lines, line):
     if line < 2:
         return {}
-    match = re.fullmatch(r"\s*#\s*baliza:\s*(decisão|pendente)\s+(.+)", lines[line - 2], re.I)
+    match = re.fullmatch(r"\s*#\s*baliza:\s*(decision|pending|decisão|pendente)\s+(.+)", lines[line - 2], re.I)
     if not match:
         return {}
     note = match[2].strip()[:300]
-    if match[1].casefold() == "pendente":
+    if match[1].casefold() in {"pending", "pendente"}:
         return {"pending": [s.strip() for s in note.split("|") if s.strip()]}
     return {"decision": note}

@@ -186,7 +186,7 @@ def run(args):
     if query:
         data = project.query(args.file, args.symbol, args.line, relation_limit=None)
         if not data["target"] or args.full:
-            data["responsibility"] = responsibilities.describe(project, args.file)
+            data["responsibility"] = responsibilities.describe(project, args.file, language="en")
         if args.cmd == "impact":
             from .decisions import relevant
             if recorded := relevant(project, {args.file}):

@@ -111,7 +111,7 @@ def hook_groups(root,baseline,*,version=__version__,portable=False):
             cmd=shlex.join(argv)
         handler={"type":"command","command":cmd,"timeout":12 if evt=="SessionStart" else CHECK_TIMEOUT+5}
         if not stdlib_only and version!="0.6.0":
-            handler.update(timeout=12,statusMessage="Baliza · projeto")
+            handler.update(timeout=12,statusMessage="Baliza · project")
         if os.name=="nt":
             handler["commandWindows"]=cmd
         groups[evt]={"hooks":[handler]}
@@ -178,11 +178,11 @@ def inspect(root,state):
     mismatches=[evt for evt,group in state["groups"].items() if groups.get(evt,[]).count(group)!=1]
     current_groups=hook_groups(root,state["baseline"],version=state["version"],portable=state.get("portable") is True)
     if current_groups!=state["groups"]:
-        mismatches+=["caminho ou interpretador não corresponde mais"]
+        mismatches+=["path or interpreter no longer matches"]
     return {"installed":True,"version":state["version"],"baseline":state["baseline"],
             "changed_files":drift,"hook_mismatch":mismatches,"last_stop":last_stop(root),
             "codex_in_path":shutil.which("codex") is not None,
-            "trust":"não verificada pela CLI; revise o hook no Codex"}
+            "trust":"not verified by the CLI; review the hook in Codex"}
 
 def transaction(root, changes):
     paths={item:safe(root,item) for item in changes}
@@ -244,7 +244,7 @@ def install(root,apply=False,*,portable=False):
             raise ValueError("hooks.json changed during planning; run again")
         transaction(root,{**files,HOOKS:hook_blob,STATE:encoded(state)})
     return {"action":"installed" if apply else "plan","agent":"codex","files":[*files,HOOKS,STATE],
-            "baseline":baseline,"trust":"o Codex precisa de revisão explícita; não concedida pela CLI"}
+            "baseline":baseline,"trust":"Codex requires explicit hook review; the CLI cannot grant approval"}
 
 def remove(root,apply=False):
     state=read_state(root)

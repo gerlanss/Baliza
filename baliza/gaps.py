@@ -139,12 +139,12 @@ def _scenarios(node, anchors):
 
 def _label(kind, table, field):
     if kind == "update":
-        return f"recusa após alterar {table}.{field}"
+        return f"rejection after changing {table}.{field}"
     if kind == "argument":
-        return f"recusa de valor limite em {field}"
+        return f"boundary-value rejection for {field}"
     if kind == "role":
-        return "recusa com PermissionError"
-    return "chamadas assíncronas concorrentes com asserção"
+        return "rejection with PermissionError"
+    return "concurrent async calls with an assertion"
 
 
 def analyze(man, index, *, previous=None):
@@ -207,7 +207,7 @@ def analyze(man, index, *, previous=None):
         examples = list(hits.values())[:3]
         rows.append(dict(path=op["path"], line=op["line"], symbol=op["symbol"],
                          evidence="candidate", examples=examples,
-                         note="Conferir " + ", ".join(ex["scenario"] for ex in examples) + "."))
+                         note="Check " + ", ".join(ex["scenario"] for ex in examples) + "."))
     return rows
 
 

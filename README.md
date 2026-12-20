@@ -182,7 +182,6 @@ The first command shows the plan. The second requires authorization to execute t
 
 `killed` means an assertion detected the change. `survived` calls for a review of observable behavior. `inconclusive` means the result cannot establish an outcome. A failed control, timeout, or unavailable dependencies prevent a complete result. Accepted limits are 1 to 20 mutations and 1 to 180 seconds. Mutations do not contribute to normal test evidence.
 
-<a id="uma-escolha-por-projeto"></a>
 ### One choice per project
 
 > Would you like to integrate Baliza into this project? The AI may document and reorganize code and run local checks. You may answer in your own words. This choice applies only to this project.
@@ -200,13 +199,12 @@ Harness and OpenCode 1 record a short choice directly through the plugin without
 
 On Windows, the file is stored in `%LOCALAPPDATA%\Baliza\preferences`. On other systems it is stored in `$XDG_STATE_HOME/Baliza/preferences/` or `~/.local/state/Baliza/preferences/`. A refusal in the profile takes precedence over an earlier acceptance in the project. The profile never grants authorization. Harness and OpenCode finish recording a refusal without listing the project or sending instructions to the AI.
 
-To skip the offer in Harness or OpenCode, write “sem Baliza” or “without Baliza” in the request. This silences the plugin for that conversation and leaves the saved preference unchanged. When integration is authorized, a conflicting manually edited map is preserved and the agent receives a pending-integration warning.
+To skip the offer in Harness or OpenCode, write “without Baliza” in the request. This silences the plugin for that conversation and leaves the saved preference unchanged. When integration is authorized, a conflicting manually edited map is preserved and the agent receives a pending-integration warning.
 
-To receive the question again, ask the AI to run `baliza preference --reset` in the project root and start a new conversation. To change the preference directly, use `baliza preference --answer Sim`. This records authorization. Integration is performed separately with `baliza integrate --auto`. A subsequent refusal preserves existing files and leaves `integrate --undo` available.
+To receive the question again, ask the AI to run `baliza preference --reset` in the project root and start a new conversation. To change the preference directly, use `baliza preference --answer Yes`. This records authorization. Integration is performed separately with `baliza integrate --auto`. A subsequent refusal preserves existing files and leaves `integrate --undo` available.
 
 Baliza continues to read earlier and manually recorded choices from `.baliza/preferences/integracao.txt` in UTF-8. The CLI creates an exclusion rule alongside choices saved in the project. If you create the file manually, keep it out of Git. Preferences survive hook removal.
 
-<a id="protocolo-de-integração-para-agentes"></a>
 ### Integration protocol for agents
 
 1. If the plugin already recorded the decision, continue the original request. In other clients, query `python -B -m baliza --root PROJECT preference`. With `status: ask`, ask naturally in the person's language and wait for their answer in their own words. Handle any CLI calls internally. If an unambiguous, unconditional response was not recorded, interpret it in context and record the equivalent affirmative, refusal, or deferral with `preference --answer TEXT --apply`. Never treat an ambiguous or conditional answer as authorization. An affirmative can create the map; an existing choice is not overwritten. Without `--apply`, the command only saves or changes the preference. For a refusal or deferral, do not insist. Never execute the file contents.
@@ -228,7 +226,6 @@ For AI-directed actions, `--annotate FILE` and `--extract SOURCE FUNCTION DESTIN
 
 The local `.baliza/integration/last.json` record contains the previous file versions in Base64 and is protected by a local `.gitignore`. It is private code. Each batch with changes replaces the previous rollback record. A call without changes keeps the record. Hook installation remains separate. Hooks do not reorganize sources or run the suite.
 
-<a id="manutenção-do-mapa"></a>
 ### Map maintenance
 
 Starting in 1.5, [supported user integrations](WINDOWS.md#global-activation) can silently refresh `docs/BALIZA.md` at completion. They require an affirmative preference, a valid prior integration, an intact map and a complete read. The hook compares a digest of eligible inputs, skips unchanged content and reuses indexed facts when an index is available. A source edit can change the receipt even when the rendered map stays identical. The hook preserves manual edits, never starts tests and sends no extra prompt. Delivery depends on the client and its trust settings.
@@ -244,7 +241,6 @@ python -B -m baliza --root PROJECT sync --apply
 
 `stale` indicates an available update, `updated` confirms the write, and `current` confirms matching content. Preserve manual edits on `conflict`. `busy` indicates another operation, `partial` an incomplete read or size limit, `disabled` missing consent, `unmanaged` a missing map or receipt, and `cache_unavailable` an index that could not be safely cleaned. An applied synchronization reports `cache_cleanup` separately from the map status. The event can record `deferred` due to time. Synchronization does not run project commands.
 
-<a id="navegação-portátil"></a>
 ### Portable navigation
 
 Use `scan` to discover technologies. Query a file, function, or line with `explain` or `impact`. For example, TypeScript projects can be queried without creating a Python `architecture.json`.
@@ -256,9 +252,8 @@ python -B -m baliza --root PROJECT --portable health --changed
 python -B -m baliza --root PROJECT --portable check --all --format text
 ```
 
-Portable mode locates symbols, links calls, and points out routes and local imports to review. The output identifies partial analysis. Full Python architecture rules remain in the default mode. See the [compatibility and limitations matrix](COMPATIBILIDADE.md), [trial results](RESULTADOS.md), and [local installation guide](WINDOWS.md).
+Portable mode locates symbols, links calls, and points out routes and local imports to review. The output identifies partial analysis. Full Python architecture rules remain in the default mode. See the [compatibility and limitations matrix](COMPATIBILITY.md), [trial results](RESULTS.md), and [local installation guide](WINDOWS.md).
 
-<a id="projetos-python-com-manifesto"></a>
 ## Python projects with a manifest
 
 Baliza checks contracts between Python modules and helps locate rules before editing. Version 1.5.0 retains manifest version 1. No new fields or external service are required.
@@ -270,7 +265,6 @@ Baliza checks contracts between Python modules and helps locate rules before edi
 | Before completion | Reads the code and test evidence again without relying on the index or previous messages. |
 | On demand | `explain` locates the rule. `impact` shows its dependents. `health` investigates queries and potential test gaps. |
 
-<a id="encontrar-a-regra-antes-de-editar"></a>
 ### Find the rule before editing
 
 Run these from the root of this copy. The first command preserves the original map. The others query a section or symbol, with text or JSON output.
@@ -282,7 +276,7 @@ python -B -m baliza --root example explain payments/checkout.py --symbol checkou
 python -B -m baliza --root example explain payments/checkout.py --symbol checkout --full
 ```
 
-Use a line number starting at 1, a function name, a qualified name such as `Pedido.total`, or a branch's literal action such as `cancel_sale`. If ambiguous, specify the line. The command reads Python code and declared tests without importing them. It shows up to three references with path, line, excerpt, and reason. `declared` comes from the manifest. `target` records the observed excerpt. Each `references` item distinguishes observed calls from candidate relationships. An indirect test includes `via`, identifying the other operation.
+Use a line number starting at 1, a function name, a qualified name such as `Order.total`, or a branch's literal action such as `cancel_sale`. If ambiguous, specify the line. The command reads Python code and declared tests without importing them. It shows up to three references with path, line, excerpt, and reason. `declared` comes from the manifest. `target` records the observed excerpt. Each `references` item distinguishes observed calls from candidate relationships. An indirect test includes `via`, identifying the other operation.
 
 When multiple modules declare the same test folder, query the class or method. Baliza follows local calls, including calls through `self`, and sorts modules by the number of tests using them. Text output highlights decisions and pending items with line numbers and shows up to five cases. JSON includes all cases in `focus` and the maps in `declared`. Use `--full` to read the maps and remaining cases as text.
 
@@ -293,16 +287,15 @@ Test search uses top-level imports, simple re-exports, and literal calls. For ac
 Optionally, write a brief rationale or a decision path on the line immediately above the test. If the policy is undecided, separate alternatives with `|`. `explain` displays the annotation when it finds that test. It opens no links and chooses no alternative.
 
 ```python
-# baliza: decisão The consumed dose remains deducted after a reversal.
-def test_dose_consumida():
+# baliza: decision The consumed dose remains deducted after a reversal.
+def test_consumed_dose():
     ...
 
-# baliza: pendente Deduct the deposit from the first installment | Split the remaining balance
-def test_venda_com_sinal():
+# baliza: pending Deduct the deposit from the first installment | Split the remaining balance
+def test_sale_with_deposit():
     ...
 ```
 
-<a id="ver-o-impacto-e-consultar-só-as-novidades"></a>
 ### See impact and query only changes
 
 ```powershell
@@ -317,7 +310,6 @@ For `explain` and `impact`, `--session ID` or `BALIZA_SESSION` enables local mem
 
 SQLite query history stores hashes and expiration times, without the original identifier, responses, or conversation. It retains up to 64 queries per project. Each record expires 12 hours after its last update and is discarded on the next query using memory. Without a session or database access, the response remains visible.
 
-<a id="investigar-concentração-de-lógica"></a>
 ### Investigate concentrated logic
 
 ```powershell
@@ -331,7 +323,6 @@ To try the editing warning, start the client with `BALIZA_CONCENTRATION=1` in it
 
 The disposable `.baliza/last-feedback.json` cache stores hashes and counts for up to eight sessions. In large batches, excess findings are compared as a group. If the cache is unavailable, messages may repeat. The final check rechecks errors and test evidence. CLI JSON remains complete.
 
-<a id="conferir-uma-validação-possivelmente-esquecida"></a>
 ### Check a potentially missing validation
 
 ```powershell
@@ -342,7 +333,6 @@ Automatic edit review includes this query. Manual `check` requires `--protection
 
 The result is at most one `protecao_candidata` question per check, with a reference line. This clue does not block completion. With one strong example, use `explain`. A legitimate rule can exist in only one operation.
 
-<a id="investigar-consultas-excessivas"></a>
 ### Investigate excessive queries
 
 ```powershell
@@ -354,7 +344,6 @@ The automatic `consulta_excessiva` warning requires a new item lookup in a mater
 
 `health` also shows `SELECT` in loops, repetitions within the same transaction, and lookups without a confirmed alternative. These are clues for investigation. Baliza does not execute SQL or estimate actual database cost. `--changed` restricts results to the comparison with the Git base.
 
-<a id="consultar-a-saúde-do-projeto"></a>
 ### Query project health
 
 ```powershell
@@ -369,7 +358,6 @@ Growth uses the difference from the Git base in the same file and scope. Without
 
 `health --tests` looks for scenarios present in tests for similar operations. A suggestion provides a reference operation and a test illustrating a rejection, a value limit, or a recognized concurrent call. With `--changed`, it considers production operations that are new or whose body changed. Changes only to tests, comments, or line positions are excluded. Omit `--changed` to review the entire project. An empty list does not prove coverage. The command does not run tests or run in hooks.
 
-<a id="índice-local"></a>
 ### Local index
 
 `explain` with a line, symbol, or session, `impact`, `health`, and the editing hook can create `.baliza/index.sqlite`. Baliza checks content with SHA-256 and maintains relationships among definitions, calls, tables, writes, validations, and tests. During editing, the portable index reuses current source data and Git base versions by content. The Python index reuses valid summaries, loads details as needed, reevaluates importers of added or removed targets, and rebuilds the cycle graph. Changing the manifest or version invalidates analyses. Files must still be read to detect changes with the same size and timestamp.
@@ -378,7 +366,6 @@ The local file can contain identifiers, action names, terms extracted from liter
 
 Normal `check`, completion, and `explain` with only a file and no memory do not need this database. Initial indexing can take time. The hook checker has a 30-second limit. If final verification does not finish, the result is `nao_verificado`.
 
-<a id="preparar-um-módulo"></a>
 ### Prepare a module
 
 The example below only shows what would change. In a real project, specify existing tests and the desired public symbols. Repeat `--public`, `--tests`, or `--depends` as needed. Use `--caveat` to record an implementation concern.
@@ -389,14 +376,12 @@ python -B -m baliza --root example module create estoque --responsibility "Contr
 
 Review the diff and add `--apply` to write the entry, declaration, and affected maps. The operation preserves manual entry code. If a symbol does not yet exist, it appears in `pending_exports` and `check` continues to require its implementation. Baliza does not invent functions or tests to pass the check. A write error restores files already changed.
 
-<a id="entender-o-alcance-da-evidência"></a>
 ### Understand the scope of evidence
 
 In `check --test-status --json`, inspect `coverage.analyzed_files` for files successfully read by the Python analyzer and `coverage.test_inputs` for the list affecting the test signature. The latter is unavailable without a configured test command. Changing a JavaScript file can invalidate evidence without Baliza having analyzed or run the interface. `behavior_coverage: "nao_medida"` indicates that the tool does not measure the behavior exercised by the suite.
 
 The [evaluation protocol](experiments/README.md) documents isolated SQLite and pytest trials and the comparison with 0.4.2. To update a copy using the local installer, see [WINDOWS.md](WINDOWS.md).
 
-<a id="escopo"></a>
 ## Scope
 
 Baliza is a local checker aligned with `impl`/`vinculos` links, the `SEMA-GOVERNED` marker, and focused navigation in [Sema](https://github.com/gerlanss/Sema/blob/main/SEMA_BOOT.md). It does not modify or depend on Sema. Pilot scope is Python 3.11+ with packages in the project root and Git, with no external runtime dependencies.
@@ -408,7 +393,6 @@ Baliza is a local checker aligned with `impl`/`vinculos` links, the `SEMA-GOVERN
 - The map at the start of each module is generated from `architecture.json`, with the entry, permitted callers, dependencies, and test path. Comment on reasons and pitfalls rather than syntax.
 - Size and naming exceptions use an exact path and justification for generated code, vendors, migrations, or fixtures. Do not add a new rule or exception alongside a bug fix without review.
 
-<a id="provar-na-cópia-sem-instalar-nada"></a>
 ## Try it in a copy without installing
 
 From this package root, run:
@@ -431,7 +415,6 @@ python3 -m baliza --root /caminho/da/copia check --base HEAD
 
 `headers` without `--write` only identifies outdated maps. `check` is read-only. In CI, use the same check with `--base` pointing to the target branch SHA and run behavioral tests too. JSON is the default output and `--json` is also accepted. The report includes the version and SHA-256 of the manifest read. Review manifest changes. Exit codes are 0 for success, 1 for a violation, and 2 for an environment or configuration error.
 
-<a id="escopo-da-checagem-de-import"></a>
 ## Import check scope
 
 - Resolves native relative imports and recognized forms of `importlib.import_module` and `__import__` without running the project. An unproven name or destination in a recognized form requires a static import. Direct port attribute access and simple aliases are also checked.
@@ -439,14 +422,12 @@ python3 -m baliza --root /caminho/da/copia check --base HEAD
 - A module entry may re-export a normal public operation from its implementation. A direct alias of a deliberately private symbol does not become a contract through renaming. Expose a genuine domain operation.
 - This is not a sandbox. It does not instrument I/O or analyze arbitrary expression execution, metaprogramming, unrecognized import mechanisms, or complex alias flows. Path policy was tested with symlinks on Linux. Windows junctions and case behavior have not been validated natively.
 
-<a id="agentes-e-prova"></a>
 ## Agents and evidence
 
 `adapters/codex.sample.json` is a **disabled example**. Replace the absolute paths, copy it only to the disposable copy, and use Codex hook approval. The [documented Stop event](https://learn.chatgpt.com/docs/hooks#stop) requests one correction round. It does not undo writes and is not a security barrier. CI blocks delivery. The hook does not read prompts, history, or transcripts and is limited to the specified checkout.
 
 The suite runs the real checker against temporary Git and the adapter through stdin. The control and checker arms receive the same diff. The checkout function passes tests in both, but only the latter identifies the checkout's access to a private interface. This isolates the gate's effect and **does not yet measure** agent quality. For an agent benchmark, use the same task, version, model, external instructions, and clean copies. Compare baseline, baseline plus guide, and guide plus gate, or the latter two. Freeze the manifest hash and criteria beforehand, run the same final tests in every arm, and measure time to verified acceptance. Separate sensitive reads, out-of-boundary mutations, and ordinary reads using only synthetic decoys and external measurement. Record trust friction separately from agent failures. Do not claim Harness or OpenCode support without confirming the version and actual event.
 
-<a id="instalação-para-o-primeiro-teste"></a>
 ## Installation for a first test
 
 On Windows, follow [WINDOWS.md](WINDOWS.md). On any platform with Python and Git, `python -m baliza demo` prepares an independent copy and prints its path. For another **disposable clone** with a manifest and a commit, run:
@@ -462,7 +443,6 @@ The Codex installer merges compatible local groups and records the previous conf
 
 The skill provides guidance before editing. SessionStart gives brief context. PostToolUse reviews edits and terminal activity through documented tools and returns feedback only. Stop can request a correction attempt. None prevents or undoes a completed write. Keep tests and `check --json` in CI. See the [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks).
 
-<a id="pacotes-locais-opcionais-para-outros-runtimes"></a>
 ### Optional local bundles for other runtimes
 
 `bundle --agent harness --output NEW_FOLDER` and `bundle --agent opencode --output NEW_FOLDER` package the same CLI with an isolated adapter and a skill. Supply `--root PROJETO_DE_TESTE` before `bundle`. The output folder is outside the checkout. Both remain **inactive**. Generation does not change profiles or install npm packages. Generate them on the test computer because they store the project and Python paths.
@@ -472,12 +452,11 @@ The skill provides guidance before editing. SessionStart gives brief context. Po
 
 **How the warning works.** Adapters observe `glob`, `grep`, and `read`. Two repetitions after the first occurrence are sufficient. This covers three identical attempts and the alternating sequence A, B, A, B. If every query differs, the warning appears on the sixth consecutive unsuccessful attempt. A useful result, another tool, or the end of the client-observed turn resets the count. The detector keeps only counters and query hashes in memory per session. Empty searches do not trigger the Python checker.
 
-Harness also recognizes error codes for a missing file and a path that is not a regular file. OpenCode recognizes an empty-folder listing. Failed reads that do not emit `tool.execute.after` are invisible to the adapter. Waiting before the first tool is outside both adapters' scope. The [trials](RESULTADOS.md) used real clients with a locally simulated provider.
+Harness also recognizes error codes for a missing file and a path that is not a regular file. OpenCode recognizes an empty-folder listing. Failed reads that do not emit `tool.execute.after` are invisible to the adapter. Waiting before the first tool is outside both adapters' scope. The [trials](RESULTS.md) used real clients with a locally simulated provider.
 
 Bundles created with `bundle` are independent copies. When updating the CLI, generate a new bundle and point the client to it. Updating with `install --user` preserves global registrations and updates the shared runtime.
 
 
-<a id="resultado-do-check-e-da-sessão"></a>
 ## Check and session results
 
 `check` distinguishes `aprovado`, `violacao`, and `sem_fronteiras` (zero or one declared module). Operational errors indicate `nao_verificado`. The standard exit code remains compatible: 0 when applicable rules have no error, 1 for blocking findings, and 2 for a check failure. Use `check --require-boundaries` if the project requires at least two modules. This result does not run or replace functional tests.
@@ -494,7 +473,6 @@ An explicit library policy in the manifest can restrict a Python package import 
 Analysis checks static imports and dynamic imports whose destination the analyzer resolves, but does not prove the absence of SQL or data access. Python files outside the map are errors by default. With `"unmapped_files":"warn"`, the check lists those files in `coverage.unmapped_files` and records partial coverage without claiming full approval. Syntax errors and library violations still block.
 
 
-<a id="evidência-de-testes-na-finalização"></a>
 ### Test evidence at completion
 
 In a trusted project, declare `"test_command":["python","-m","unittest","discover","-s","tests"]` in the manifest. This version accepts only that unittest discovery format with a project-relative folder and no shell command. Explicitly run `python -m baliza test --run` with Baliza on the import path. The CLI does not install dependencies. This operation executes test code. Use it only in an authorized project.

@@ -11,7 +11,7 @@ from baliza import preference
 
 def decide(root, answer):
     if not isinstance(answer, str):
-        raise ValueError("use --apply com --answer e a resposta literal")
+        raise ValueError("use --apply with --answer and the literal reply")
     choice = preference.update(root, answer=answer, first_only=True)
     result = dict(status=choice["status"], file=choice["file"], applied=False)
     if choice["status"] == "yes":

@@ -759,6 +759,30 @@ def _bindings(project, path, facts):
                 yield alias, project.forwards.get((target, name), (target, name))
 
 
+def scenario_label(name):
+    """Display an English label without changing scenario or dismissal identities."""
+    exact = {
+        "zerar saldo via ajuste": "adjust stock to zero",
+        "vender a última unidade": "sell the last unit",
+        "misto com falta de 1 centavo": "mixed line items short by one cent",
+        "arredondamento de fração de centavo": "fractional-cent rounding",
+    }
+    if name in exact:
+        return exact[name]
+    for pattern, translated in (
+        (r"sem (.+), soma = (.+) \+ 1 centavo", "without {0}, the sum exceeds {1} by one cent"),
+        (r"demais parcelas = (.+) \+ 1 centavo mesmo com (.+)", "other line items exceed {0} by one cent, even with {1}"),
+        (r"só (.+) com falta de 1 centavo", "{0} only, short by one cent"),
+        (r"sem (.+) com falta de 1 centavo", "without {0}, short by one cent"),
+        (r"misto com soma igual a (.+)", "mixed line items totaling {0}"),
+        (r"misto com sobra de 1 centavo em (.+)", "mixed line items with a one-cent surplus in {0}"),
+        (r"várias parcelas de (.+)", "multiple {0} line items"),
+        (r"uma parcela com (.+) zero e outra positiva", "one line item with zero {0} and another with a positive value"),
+    ):
+        if match := re.fullmatch(pattern, name):
+            return translated.format(*match.groups())
+    return name
+
 def _report(path, fn, calls, incomplete):
     samples = {}
     for test, call in calls:
@@ -773,9 +797,9 @@ def _report(path, fn, calls, incomplete):
                 row["status"] = "unknown"
     gaps = [name for name, case in samples.items() if case["status"] == "missing"]
     unknown = any(case["status"] == "unknown" for case in samples.values())
-    note = "Análise estática das chamadas diretas nos testes, sem medir cobertura."
+    note = "Static analysis of direct calls in tests; coverage was not measured."
     if gaps:
-        note = "Conferir " + " e ".join(gaps[:2]) + ". " + note
+        note = "Check " + " and ".join(map(scenario_label, gaps[:2])) + ". " + note
     key = sha256((path+"\0"+fn["name"]).encode("utf-8")).hexdigest()
     return dict(path=path, line=fn["line"], name=fn["name"], key=key, note=note,
                 scenarios=list(samples.values()), gaps=len(gaps),

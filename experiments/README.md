@@ -1,9 +1,7 @@
-<a id="avaliação-da-baliza"></a>
 # Baliza evaluation
 
 The experiments use synthetic data and are not part of the runtime installed in projects. Run them from the Baliza source root.
 
-<a id="medir-o-índice-local"></a>
 ## Measure the local index
 
 ```powershell
@@ -20,7 +18,6 @@ With `--hooks`, each project receives four consecutive edits through the standar
 
 The JSON reports timings in milliseconds and compares each phase with the previous eight-second limit. The current limit is `hook_timeout_ms`. The measurements exclude complete client integration, functional tests and an AI agent.
 
-<a id="comparar-as-duas-versões"></a>
 ## Compare two versions
 
 ```powershell
@@ -40,14 +37,12 @@ For `explain`, the pilot compares the 0.4.2 map with the line-specific query bef
 
 The edits are fixed. The pilot measures what both CLIs return for the same code. It does not measure agent productivity, reasoning cost or decisions made after a warning. The validator in `cases.py` only accepts known variants. Use the external tests as a specification in an isolated environment to evaluate arbitrary solutions.
 
-<a id="ensaio-com-agentes"></a>
 ### Agent trial
 
 To measure the effect on development, use the tasks in `cases.TASKS` and the order in `pilot.schedule()`. Separate the control, targeted query and warning conditions. Keep the same model, tools, instructions, time limit and number of rounds. Start an empty session for each attempt and do not give the agent the solutions or external tests.
 
 Give the evaluator randomized identifiers without the version or condition. Record time to acceptance, extra commands and repeated messages outside the session. Review which warnings led to useful decisions and count cosmetic changes separately. Repeat the trial in a second project before promoting a warning. One case does not establish a universal threshold.
 
-<a id="relações-sqlite"></a>
 ## SQLite relations
 
 ```powershell
@@ -58,7 +53,6 @@ The sample demonstrates a reference without a foreign key and another that can a
 
 The report identifies candidates by name, column affinity and unique destination, as well as keys that fail to relate both `company_id` values. It does not evaluate every plural form, trigger or application validation. Confirm with disposable data using a nonexistent reference and one from a different company. `tests/test_sqlite_relations.py` demonstrates both rejections with a composite key.
 
-<a id="descoberta-de-testes"></a>
 ## Test discovery
 
 ```powershell

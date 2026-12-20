@@ -15,8 +15,6 @@ FILE = ".baliza/preferences/integracao.txt"
 IGNORE = ".baliza/preferences/.gitignore"
 PRIVATE = b"/integracao.txt\n/.gitignore\n"
 LIMIT = 4096
-OFFER = ("Quer integrar a Baliza neste projeto? A IA poderá documentar e reorganizar "
-         "código e rodar verificações locais.")
 OFFER_EN = ("Would you like to integrate Baliza into this project? The AI may document and reorganize "
             "code and run local checks.")
 QUESTION = OFFER_EN + " You may answer in your own words. This choice applies only to this project."
@@ -165,7 +163,7 @@ def state(root, *, include_answer=False):
     raw = refusal if refusal is not None else _read(root, FILE)
     if raw is None:
         return dict(status="ask", question=QUESTION, options=OPTIONS, allow_free_text=True,
-                    save=["preference", "--answer", "<resposta literal>"], file=FILE)
+                    save=["preference", "--answer", "<literal answer>"], file=FILE)
     answer = _answer(raw)
     status = _classify(answer)
     if refusal is not None and status not in REFUSALS:

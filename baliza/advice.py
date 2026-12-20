@@ -11,8 +11,6 @@ from .test_gate import read_small, write_local_json
 
 FILE = ".baliza/dismissed.json"
 KEY = re.compile(r"[0-9a-f]{64}\Z")
-_STOCK_LABELS = {"zerar saldo via ajuste": "adjust stock to zero",
-                 "vender a última unidade": "sell the last unit"}
 
 
 def _id(*parts):
@@ -40,7 +38,7 @@ def validation(project,paths,ref):
     _, prior = baseline(project,paths,ref)
     if prior is False:
         return []
-    from .scenarios import untested
+    from .scenarios import scenario_label, untested
     unmeasured = {(r["path"],r["name"]) for r in untested(prior)} if prior else set()
     known = {(r["path"],r["name"],s["name"]) for r in groups(prior) for s in r["scenarios"]
              if s["status"]!="observed"} if prior else set()
@@ -57,13 +55,13 @@ def validation(project,paths,ref):
                 first,items=stock_groups.setdefault(r["path"],(r,[]))
                 items.extend(g for g in gaps if g not in items)
                 continue
-            note=f"{r['name']} · no identified test for " + " and ".join(gaps[:2]) + "."
+            note=f"{r['name']} · no identified test for " + " and ".join(map(scenario_label, gaps[:2])) + "."
             result.append(dict(path=r["path"],line=r["line"],rule="lacuna_teste",severity="aviso",
                                category="validation",key=r["key"],note=note))
     # Dynamic inputs remain visible in scenarios without expanding automatic warnings.
     boundaries=[dict(path=r["path"],line=r["line"],rule="lacuna_teste",severity="aviso",
                      category="validation",key=r["key"],
-                     note="Check " + " and ".join(_STOCK_LABELS.get(item, item) for item in items[:2]) +
+                     note="Check " + " and ".join(map(scenario_label, items[:2])) +
                      ". Verify success, zero balance, and rejection without changing the balance.")
                 for r,items in stock_groups.values()]
     return (boundaries+result)[:16]
@@ -93,7 +91,7 @@ def integrated_validation(root, paths, ref):
 
 
 def report(args):
-    from .scenarios import untested
+    from .scenarios import scenario_label, untested
     if args.limit<1:
         raise ValueError("the limit must be positive")
     project=Project(args.root,persist=False)
@@ -119,7 +117,7 @@ def report(args):
             print(f"{r['path']}:{r['line']} · {r['name']}")
             for s in r["scenarios"]:
                 state={"missing":"no example","unknown":"uncertain","observed":"observed"}[s["status"]]
-                print(f"  {state} · {_STOCK_LABELS.get(s['name'], s['name'])}")
+                print(f"  {state} · {scenario_label(s['name'])}")
         if data["partial"]:
             print("Partial read.")
     else:

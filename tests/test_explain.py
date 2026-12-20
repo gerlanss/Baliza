@@ -9,7 +9,7 @@ import unittest
 
 from baliza.__main__ import main
 from baliza.explain import explain, render
-from baliza.manifest import load
+from baliza.manifest import load, with_header
 
 
 ROUTER = """\
@@ -69,6 +69,20 @@ class Explain(unittest.TestCase):
         for path in ("shop/actions.py", "suite/cases.py"):
             self.assertEqual(render(explain(self.man, path)), header)
 
+    def test_exact_legacy_header_remains_valid_but_manual_edits_are_stale(self):
+        module = self.man.modules["shop"]
+        source = self.man.path(module.entry).read_text(encoding="utf-8")
+        legacy = with_header(source, self.man.header(module, language="pt"))
+        self.assertTrue(self.man.header_matches(legacy, module))
+        self.put(module.entry, legacy)
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(main(["--root", str(self.root), "headers"]), 0)
+            self.assertEqual(json.loads(output.getvalue())["stale"], [])
+        self.put(module.entry, legacy.replace("# Módulo: shop", "# Módulo: changed"))
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(main(["--root", str(self.root), "headers"]), 1)
+            self.assertEqual(json.loads(output.getvalue())["stale"], [module.entry])
+
     def test_line_and_operation_find_related_guard_and_indirect_test(self):
         data = explain(self.man, "shop/actions.py", line=9)
         self.assertEqual(data, explain(self.man, "shop/actions.py", symbol="cancel_invoice"))
@@ -118,6 +132,17 @@ class Explain(unittest.TestCase):
         self.assertEqual(pending["pending"], ["Corrigir o registro", "Preservar a cobrança"])
         self.assertIn("Pending decision",render(data))
         self.assertIn("return restore('lot')",data["target"]["excerpt"])
+
+    def test_english_decision_and_pending_aliases(self):
+        older = "decisão Corrigir o lançamento deve preservar o consumo real."
+        for comment, expected in (
+            ("decision Preserve the original consumption", {"decision": "Preserve the original consumption"}),
+            ("pending Fix the record | Preserve the charge", {"pending": ["Fix the record", "Preserve the charge"]}),
+        ):
+            with self.subTest(comment=comment):
+                self.put("suite/cases.py", TESTS.replace(older, comment))
+                row = explain(self.man, "shop/actions.py", line=9)["references"][2]
+                self.assertEqual({key: row[key] for key in ("decision", "pending") if key in row}, expected)
 
     def test_match_literal_and_symbol_have_limited_references(self):
         self.put("shop/actions.py", """\

@@ -17,6 +17,7 @@ _ROUTES = {
     "sale": {"sales", "vendas"},
 }
 _LABELS = {"adjust": "zerar saldo via ajuste", "sale": "vender a última unidade"}
+_LABELS_EN = {"adjust": "adjust stock to zero", "sale": "sell the last unit"}
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
@@ -419,10 +420,10 @@ def audit(project, paths=None):
         refs = [dict(path=row["path"], line=row["line"]) for row in (observed or hits)[:3]]
         case = dict(name=_LABELS[kind], status=status, tests=refs)
         key = sha256("\0".join((path, rule["name"], rule["field"], kind)).encode()).hexdigest()
-        note = {"observed": "Exemplo estático identificado", "unknown": "Exemplo inconclusivo",
-                "missing": "Conferir se há teste para"}[status]
+        note = {"observed": "Static example found", "unknown": "Inconclusive example",
+                "missing": "Check for a test covering"}[status]
         result.append(dict(path=path, line=rule["line"], name=rule["name"], key=key,
                            scenarios=[case], gaps=int(status == "missing"),
                            confidence="medium" if status == "unknown" else "high",
-                           note=f"{note} · {_LABELS[kind]}. Análise estática de requisições."))
+                           note=f"{note} · {_LABELS_EN[kind]}. Static analysis of requests."))
     return result

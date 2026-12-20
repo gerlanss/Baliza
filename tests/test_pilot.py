@@ -159,7 +159,7 @@ class Pilot(unittest.TestCase):
         self.file("payments/path_probe.py","from orders.pricing import quote_order\n")
         red=human()
         self.assertEqual(red.returncode,1)
-        self.assertIn("ERRO [interface_privada] payments/path_probe.py",red.stdout)
+        self.assertIn("ERROR [interface_privada] payments/path_probe.py",red.stdout)
         self.assertIn("interface_privada", self.rules(1))
 
     def test_explain_version_and_manifest_fingerprint(self):
@@ -175,8 +175,8 @@ class Pilot(unittest.TestCase):
         self.assertNotEqual(updated["manifest_sha256"],original["manifest_sha256"])
         explain=call(sys.executable,"-m","baliza","--root",str(self.root),"explain","payments/checkout.py",root=HOME,env=self.env)
         self.assertEqual(explain.returncode,0,explain.stderr)
-        self.assertIn("# Pode chamar: orders",explain.stdout)
-        self.assertIn("# Testes: tests/test_checkout.py",explain.stdout)
+        self.assertIn("# May call: orders",explain.stdout)
+        self.assertIn("# Tests: tests/test_checkout.py",explain.stdout)
 
     def test_header_disagreement_blocks_then_generation_is_idempotent(self):
         self.change(lambda m:m["modules"][0].update(caveat="Não misturar moeda."))

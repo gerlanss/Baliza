@@ -90,7 +90,7 @@ def observations(tree, old: bytes | None, *, has_base: bool):
         prior = previous.get((scope, selector))
         if prior and not state.grew_since(prior):
             continue
-        context = "" if has_base else " Sem base comparável."
-        yield (f"Linha {state.line}: {scope}() trata {state.total} alternativas de {selector}, "
-               f"{state.local} com várias instruções.{context} "
-               "Considere extrair a lógica do ramo alterado para uma função própria.")
+        context = "" if has_base else " No comparable baseline."
+        yield (f"Line {state.line}: {scope}() handles {state.total} cases for {selector}, "
+               f"{state.local} with multiple statements.{context} "
+               "Consider extracting the changed branch into its own function.")

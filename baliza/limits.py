@@ -47,13 +47,13 @@ def audit(project, *, paths=None):
 
 
 def describe(row):
-    size = f"{row['lines']} linhas"
+    size = f"{row['lines']} lines"
     if row["level"] == "error":
-        note = f"{size} (teto de {LIMIT} excedido). Separe responsabilidades com testes."
+        note = f"{size} (over the {LIMIT}-line limit). Separate responsibilities and test the split."
     else:
-        note = f"{size} em um arquivo com teto de {LIMIT}. Avalie uma divisão por responsabilidade."
+        note = f"{size} in a file with a {LIMIT}-line limit. Consider splitting it by responsibility."
     if row["symbols"]:
-        note += " Revise " + ", ".join(row["symbols"]) + "."
+        note += " Review " + ", ".join(row["symbols"]) + "."
     return note
 
 

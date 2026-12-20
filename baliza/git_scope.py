@@ -12,7 +12,7 @@ from . import RUNTIME_FILES
 def git(root: Path, *args, optional=False):
     result = subprocess.run(["git","-C",str(root),*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if result.returncode and not optional:
-        raise ValueError(result.stderr.decode(errors="replace").strip() or "git falhou")
+        raise ValueError(result.stderr.decode(errors="replace").strip() or "git failed")
     return None if result.returncode else result.stdout
 
 def installed_sources(root: Path):
@@ -88,7 +88,7 @@ def _batch(root, option, requests):
     result = subprocess.run(["git", "-C", str(root), "--no-replace-objects", "cat-file", option],
                             input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     if result.returncode:
-        raise ValueError("git cat-file falhou")
+        raise ValueError("git cat-file failed")
     return BytesIO(result.stdout)
 
 
